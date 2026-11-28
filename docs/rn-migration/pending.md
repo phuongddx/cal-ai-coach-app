@@ -4,28 +4,36 @@ A turn that a worker result started cannot address that worker without the rewor
 thread. A turn opens at most five new threads: a further unit of the same worker goes into a
 thread that is already open, with its thread id, or waits for the next turn.
 
-## State on 2026-11-28 at 22:00
+## State on 2026-11-28 at 22:30
 
-`main` is `b1bd279`. Landed tonight: PR 65 (the integration half of the CI), 69, 68 (the sync
-store), 37 (the diary), 63 and 66 (the views under the React Compiler), 71 (the diary rows), 72
-(the snapshot guard in the gate), 67 (the evidence of Today: TD-01 is the first row to reach done
-through its evidence). A merge takes its verdict from the checks of GitHub on the head, an
-independent review, and the owner's read of the evidence.
+`main` is `2383562` (PR 64, PR 70 and PR 74 landed after `b1bd279`). After PR 76 the parity table
+counts 22 done, 64 partial, 2 todo (PL-09, CL-01), 1 n/a.
 
 | Unit | Worker (thread) | State | Next |
 |---|---|---|---|
-| PR 73 (U-80 stage A, the icon) | Worker-G2 (6ab205df) | head `0a8f95b`, RN CI green; the independent review runs | merge; then the parity row PL-17 partial |
-| PR 70 (U-77ce) | Worker-G2 (11b3cc20) | correction 2 running (receipt acd8ba7a): four sentences of the rows and the findings | merge; AU-01 `done` |
-| U-74f (the diary evidence again, PR 62) | Worker-G2 (03d01476) | queued after PR 70; needs the Simulator (free since 21:55) and main (merged first) | the owner opens every row, merges; DY-01 to DY-08 `done` |
-| PR 64 (U-82b) | Worker-G1 (2f0bc688) | the warm-up of the bundle asked (receipt e5e1ae42) | a read of the delta by the owner, merge; then the proof runs by G1 (a dispatch on main first) |
-| PR 58 (U-82, the iOS half) | Worker-G1 (73e61e95) | third correction running (receipt 4b328270): the warm-up, the flow steps under `!cancelled()`, a merge of main; then a run of about an hour | `RN iOS` green with its artifact, a re-read of the flows, merge |
-| U-72c (the picker and the scan under the compiler) | Worker-S1 (1c13f27f) | queued after the capture of PR 67 (receipt 9c8654b7) | review, the checks, merge; then the compiled Jest run becomes the default (an owner pull request) |
-| U-84c (the notes of PR 63 and PR 66) | Worker-S2 (c22ca8d0) | running (receipt 423221dd) | review, merge; then U-78 stage A for S2 (briefs/U-78.md; a new worktree from main) |
-| U-78 (widgets and Live Activity, stage A) | Worker-S2 after U-84c | brief ready | a worktree `rn-u-78` from main, then the line |
-| PR 61 (U-70) | Worker-S1 | corrected at `a1c9c25`; merges LAST | the last merge of main and the lines for the workflows right before the tag |
-| U-73e, U-75e, U-77e | nobody | PR 66 is on main; they need a runner: the Simulator (after U-74f) or GitHub (after PR 64 and its proof) | one at a time on the Simulator, or on GitHub in parallel |
-| U-72e | nobody | waits for U-72c | - |
-| U-24, U-50 | nobody | U-24 after PR 66 (merged): its brief is to write; U-50 needs the accounts of Sentry and PostHog | - |
+| PR 76 (owner: TD-01 and AU-01 done) | owner | head `42f63c2`, checks running | merge on the checks |
+| PR 73 (U-80 stage A, the icon) | Worker-G2 (6ab205df) | correction pushed (`a52325b`): the Android sentence, the steps for Phương, the splash at 1024 px, tRNS, the slash, the fixtures | the owner reads the delta and merges; then PL-17 `partial` and an owner pull request that wires the icon check into the gate and RN CI |
+| U-74f (the diary evidence again, PR 62) | Worker-G2 (03d01476) | on the Simulator since 22:05, main merged at `d48604e` | the owner opens every row, merges; DY-01 to DY-08 `done` |
+| PR 58 (the iOS workflow) | Worker-G1 (73e61e95) | head `70c4c8f`; run 46156534186 in progress since 21:48 | `RN iOS` green with its artifact (the review at 508 kcal), a re-read of the flows, merge |
+| The proof runs of U-82b | Worker-G1 (2f0bc688) | not started at 22:10 (no run of RN Evidence) | a dispatch on main, a cached run, two refs; evidence into `rn/u-82b-proof` |
+| PR 75 (U-72c) | Worker-S1 (1c13f27f) | head `85398a5`, running | review, merge; then the compiled Jest run as the default (an owner pull request) |
+| U-84d (the notes of three reviews) | Worker-S2 (5de9998f) | running (receipt 690a89dc) in `rn-u-84d` | review, merge; then U-78 stage A |
+| U-78 stage A | Worker-S2 after U-84d | worktree `rn-u-78` ready (branch `rn/u-78-widgets-activity`, from main `2383562`) | the line |
+| PR 61 (U-70) | Worker-S1 | `a1c9c25`; merges LAST | the last merge of main and the lines for the workflows right before the tag |
+| U-73e, U-75e, U-77e | nobody | a runner: GitHub when the proof runs are green, otherwise the Simulator after U-74f | U-73e to Worker-S1, U-75e to Worker-G1, U-77e to Worker-G2 |
+| U-72e | nobody | waits for PR 75 | - |
+
+## For the final report (added at 22:30)
+
+- The splash logo is a square tile with sharp corners where the sign-in tile is rounded (review of
+  PR 73, note 4): a judgement of stage B.
+- `docs/design/ember/FRAMES.md` still says the Ember ring icon is not adopted (note 13): the file is
+  Designer's; the app carries the icon since PR 73.
+- Not checked for the icon: whether App Store Connect takes the store PNG without an sRGB, gAMA or
+  iCCP chunk; Xcode receives the `.icon` bundle as `lastKnownFileType = unknown` (the standard
+  output of the SDK: the first line to read if a build fails on the icon).
+- U-77e must look at the Profile tab after a change: `src/app/(tabs)/profile.tsx` reads
+  `model.stats` with no subscription (a view under the React Compiler).
 
 ## The lines the owner writes into threads
 
