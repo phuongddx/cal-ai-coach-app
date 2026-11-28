@@ -1,10 +1,13 @@
 /**
  * The driver-agnostic SQLite handle every repository takes: drizzle's base
- * class parameterized over either result kind (expo-sqlite is async, sql.js
- * is sync) and this app's schema. Both drivers satisfy it, so repositories
- * run unchanged in the app and under Jest (brief U-12: "Repositories take the
- * SQLiteDatabase type from drizzle-orm/sqlite-core, which both drivers
- * satisfy").
+ * class parameterized over either result kind and this app's schema. The
+ * shipped driver (drizzle's expo-sqlite, over expo-sqlite's synchronous API)
+ * runs every statement synchronously, as sql.js does under Jest; the type
+ * still allows an async driver, so no caller may rely on the absence of a gap
+ * between two statements: what must be one unit is one `inTransaction` body.
+ * Both drivers satisfy the type, so repositories run unchanged in the app and
+ * under Jest (brief U-12: "Repositories take the SQLiteDatabase type from
+ * drizzle-orm/sqlite-core, which both drivers satisfy").
  */
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';

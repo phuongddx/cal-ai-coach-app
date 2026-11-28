@@ -207,12 +207,15 @@ describe('DiaryDayView undo queue', () => {
     const model = makeModel(makeSnapshot(), { delete: jest.fn(async () => undefined) });
     await renderQueue(model);
 
-    fireEvent.press(await screen.findByTestId('diary.foodRow'));
-    fireEvent.press(await screen.findByText('Delete item'));
+    await fireEvent.press(await screen.findByTestId('diary.foodRow'));
+    // The press is awaited after the assertion: its handler runs synchronously,
+    // and awaiting it first would drain the deferred timer before the check.
+    const pressing = fireEvent.press(await screen.findByText('Delete item'));
     // The press must not present the sheet in the same tick that closes the
     // sheet on this iOS (the stage-B finding): nothing presents until the
     // deferred tick.
     expect(showActionSheet).not.toHaveBeenCalled();
+    await pressing;
     await waitFor(() => expect(showActionSheet).toHaveBeenCalledTimes(1));
     const [options] = showActionSheet.mock.calls[0] as unknown as [
       { title: string; message: string },
@@ -230,14 +233,14 @@ describe('DiaryDayView undo queue', () => {
     await renderQueue(model);
 
     const rows = await screen.findAllByTestId('diary.foodRow');
-    fireEvent(rows[0], 'longPress');
+    await fireEvent(rows[0], 'longPress');
     const [, callback] = showActionSheet.mock.calls[0] as unknown as [(index: number) => void, (index: number) => void];
     callback(0);
     await waitFor(() => expect(screen.getByTestId('diary.toast.undo')).toBeOnTheScreen());
 
     // An edit saved while the delete toast waits queues behind it.
-    fireEvent.press(rows[1]);
-    fireEvent.press(within(await screen.findByTestId('diary.edit.save')).getByRole('button'));
+    await fireEvent.press(rows[1]);
+    await fireEvent.press(within(await screen.findByTestId('diary.edit.save')).getByRole('button'));
     await waitFor(() => expect(screen.getByText('Overnight Oats deleted')).toBeOnTheScreen());
     expect(screen.queryByText('Changes saved')).toBeNull();
 
@@ -255,14 +258,14 @@ describe('DiaryDayView undo queue', () => {
     await renderQueue(model);
 
     const rows = await screen.findAllByTestId('diary.foodRow');
-    fireEvent(rows[0], 'longPress');
+    await fireEvent(rows[0], 'longPress');
     const [, firstCallback] = showActionSheet.mock.calls[0] as unknown as [(index: number) => void, (index: number) => void];
     firstCallback(0);
     await waitFor(() => expect(screen.getByTestId('diary.toast.undo')).toBeOnTheScreen());
     expect(screen.getByText('Overnight Oats deleted')).toBeOnTheScreen();
 
     // The second delete queues: the first toast keeps its window.
-    fireEvent(rows[1], 'longPress');
+    await fireEvent(rows[1], 'longPress');
     const [, secondCallback] = showActionSheet.mock.calls[1] as unknown as [(index: number) => void, (index: number) => void];
     secondCallback(0);
     // The second delete's enqueue lands its microtask before the assertions.
@@ -285,18 +288,18 @@ describe('DiaryDayView undo queue', () => {
     await renderQueue(model);
 
     const rows = await screen.findAllByTestId('diary.foodRow');
-    fireEvent(rows[0], 'longPress');
-    fireEvent(rows[1], 'longPress');
+    await fireEvent(rows[0], 'longPress');
+    await fireEvent(rows[1], 'longPress');
     const [, firstCallback] = showActionSheet.mock.calls[0] as unknown as [(index: number) => void, (index: number) => void];
     const [, secondCallback] = showActionSheet.mock.calls[1] as unknown as [(index: number) => void, (index: number) => void];
     await act(async () => {
       firstCallback(0);
-      await waitFor(() => expect(screen.getByTestId('diary.toast.undo')).toBeOnTheScreen());
     });
+    await waitFor(() => expect(screen.getByTestId('diary.toast.undo')).toBeOnTheScreen());
     await act(async () => {
       secondCallback(0);
-      await waitFor(() => expect(screen.getByText('Overnight Oats deleted')).toBeOnTheScreen());
     });
+    await waitFor(() => expect(screen.getByText('Overnight Oats deleted')).toBeOnTheScreen());
 
     // The visible toast is the oldest: its Undo undoes the first deleted
     // entry, and only that one — the queued second entry waits its turn.

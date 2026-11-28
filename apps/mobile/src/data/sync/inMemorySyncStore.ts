@@ -2,6 +2,9 @@
  * In-memory `SyncStore` for the engine Jest tests (spec Testing: engine
  * against an in-memory store and a fake transport — no React Native).
  *
+ * It tells the truth of the shipped store: `dueOperations` keeps only the newest pending operation of a
+ * record (U-85), so a test that writes one record twice sees one op travel, as on the device.
+ *
  * The multi-step port methods (`applyPushAcks`, `applyPullPage`) are atomic:
  * they mutate a staged copy and swap it in at the end, so a test hook that
  * throws mid-application behaves like a rolled-back transaction.
@@ -130,6 +133,16 @@ export function createInMemorySyncStore(options: InMemorySyncStoreOptions = {}):
     },
 
     async dueOperations(limit, dueAt) {
+      // As the shipped SQLite store: before the batch is read, only the newest pending operation of a record
+      // stays (an older one is superseded whatever its retry time). Quarantined operations are left alone.
+      const newest = new Map<string, number>();
+      for (const row of state.outboxRows.values()) {
+        if (row.state !== 'pending') continue;
+        newest.set(row.op.recordId, Math.max(newest.get(row.op.recordId) ?? 0, row.queueSeq));
+      }
+      for (const [opId, row] of [...state.outboxRows]) {
+        if (row.state === 'pending' && row.queueSeq < (newest.get(row.op.recordId) ?? 0)) state.outboxRows.delete(opId);
+      }
       const due = [...state.outboxRows.values()]
         .filter((row) => row.state === 'pending' && (row.nextRetryAt === null || row.nextRetryAt <= dueAt))
         .sort((a, b) => a.queueSeq - b.queueSeq)

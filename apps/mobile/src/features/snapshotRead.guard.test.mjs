@@ -7,8 +7,10 @@
  *     run the compiler, so the shape is invisible to `npm test`.
  *  2. `.getSnapshot(` is never CALLED outside the model that defines it. A snapshot is read through
  *     `useSyncExternalStore(model.subscribe, model.getSnapshot)`; `model.getSnapshot()` in a view is
- *     the read of the unfixed day sheet (U-84 A). A reference (`model.getSnapshot` as an argument)
- *     passes.
+ *     the read of the unfixed snapshot (U-84 A). A reference (`model.getSnapshot` as an argument)
+ *     passes. On the tree at cfa35a5 it flags four lines in three files: coach/screens/CoachView.tsx
+ *     (65 and 74, twice), progress/screens/AchievementsView.tsx (61) and
+ *     diary/screens/DiaryDayView.tsx (91).
  *
  * WHAT THIS GUARD CANNOT SEE (the review of U-84, finding B2). It is a text scan, not a compiler.
  *  - Rule 1 looks only at files that contain the text `useSyncExternalStore(`. A component that
@@ -22,6 +24,16 @@
  *    inside a JSX brace or an array, and a call quoted in a string (only comments are blanked,
  *    not strings).
  *  - It scans src/features only; src/app (the Profile tab reads `model.stats` in render) is out.
+ *
+ * THE LIMITS OF RULE 2 (the review of PR 74, note 3). Also a text scan.
+ *  - A file named `*Model.ts` is exempt whole, not only for its own accessor: a model that calls the
+ *    accessor of another model passes.
+ *  - A reference called under another name passes (`const read = model.getSnapshot; read()`, a
+ *    destructured `getSnapshot`), and so do `model.getSnapshot?.()` and `model.getSnapshot!()`,
+ *    because the pattern wants `(` right after the name.
+ *  - A `.getSnapshot(` inside a string literal is flagged: only comments are blanked.
+ *  - A hook path `useXModel.ts` is NOT exempt: it is scanned and its call is flagged (one assertion
+ *    in 'lets a model call its own accessor, and ignores comments' pins it).
  * The reliable check is `npm run test:compiler` with a mounted-change test per view.
  *
  * Run: `npm run test:guard` (Node's own runner, no Jest, no compiler).
@@ -129,6 +141,8 @@ describe('the detector', () => {
   test('lets a model call its own accessor, and ignores comments', () => {
     assert.deepEqual(snapshotCalls(`const x = this.getSnapshot();\nconst y = model.getSnapshot();\n`, 'src/features/x/xModel.ts'), []);
     assert.deepEqual(snapshotCalls(`// model.getSnapshot()\n/* model.getSnapshot() */\n`), []);
+    // A hook (`useXModel.ts`) is scanned, not exempt: its call is flagged.
+    assert.equal(snapshotCalls(`const s = model.getSnapshot();\n`, 'src/features/today/useTodayModel.ts').length, 1);
   });
 });
 
