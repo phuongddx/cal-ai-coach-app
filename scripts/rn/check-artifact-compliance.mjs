@@ -17,7 +17,8 @@
 //   privacy       PrivacyInfo.xcprivacy: tracking false, the 3 collected data types
 //   secrets       no .p8 .p12 .pem .jks .mobileprovision .env inside the bundle
 //   assets mode   the store icon (the top-level `icon`) is a 1024x1024 PNG without an alpha
-//                 channel, and the `.icon` bundle of `ios.icon` has its icon.json
+//                 channel (the color type byte; a `tRNS` chunk fails too), and the `.icon` bundle
+//                 of `ios.icon` has its icon.json
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -32,7 +33,9 @@ const COLLECTED_TYPES = [
 ];
 const FORBIDDEN_FILES = /\.(p8|p12|pem|jks|mobileprovision)$|^\.env(\.|$)/;
 
-const target = process.argv[2];
+// Trailing slashes are stripped so `CoachCal.app/` and `apps/mobile/` pick their modes by the same
+// suffix test as their bare names.
+const target = (process.argv[2] ?? '').replace(/\/+$/, '');
 if (!target || !existsSync(target)) {
   console.error('usage: node scripts/rn/check-artifact-compliance.mjs <path to CoachCal.app | path to apps/mobile>');
   process.exit(2);
@@ -104,13 +107,18 @@ function walk(dir, found = []) {
   return found;
 }
 
-/** Width, height and color type of a PNG file, read from the IHDR header; null when it is not a PNG. */
+/** Width, height, color type and tRNS presence of a PNG file, read from its chunks; null when it is
+ * not a PNG. A `tRNS` chunk adds palette-based transparency the color type byte does not show. */
 function readPngHeader(path) {
   try {
     const b = readFileSync(path);
     if (b.length < 26 || b.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') return null;
     if (b.readUInt32BE(8) !== 13 || b.subarray(12, 16).toString('ascii') !== 'IHDR') return null;
-    return { width: b.readUInt32BE(16), height: b.readUInt32BE(20), colorType: b[25] };
+    let trns = false;
+    for (let off = 8; off + 12 <= b.length; off += 12 + b.readUInt32BE(off)) {
+      if (b.subarray(off + 4, off + 8).toString('ascii') === 'tRNS') trns = true;
+    }
+    return { width: b.readUInt32BE(16), height: b.readUInt32BE(20), colorType: b[25], trns };
   } catch {
     return null;
   }
@@ -140,8 +148,11 @@ function checkIconAssets(appsMobileDir) {
     check(header !== null, 'the store icon is a PNG', storeIcon.path);
     check(header !== null && header.width === 1024 && header.height === 1024, 'the store icon is 1024 by 1024',
       header ? `${header.width}x${header.height}` : 'unreadable');
-    check(header !== null && header.colorType !== 4 && header.colorType !== 6, 'the store icon has no alpha channel',
-      header ? `color type ${header.colorType}` : 'unreadable');
+    check(
+      header !== null && header.colorType !== 4 && header.colorType !== 6 && !header.trns,
+      'the store icon has no alpha channel',
+      header ? `color type ${header.colorType}${header.trns ? ', tRNS chunk present' : ''}` : 'unreadable',
+    );
   }
 
   check(iosIcon !== undefined && iosIcon.path.endsWith('.icon'), 'ios.icon points at the .icon bundle',
