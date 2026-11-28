@@ -1,0 +1,33 @@
+# Platform parity detail (PL-17, app identity)
+
+Rows: PL-02 (composition root, `parity-detail/root.md`), PL-05 (launch arguments,
+`parity-detail/root.md`), PL-17 (the app identity: display name, icon, launch screen, URL scheme,
+deployment target). This file records PL-17.
+
+## PL-17 — the app icon "Ember ring" (U-80, stage A)
+
+Designer's complete set (`docs/design/ember/icon/`, handoff `ICON-COMPOSER.md`, frames 92–102 of
+FRAMES.md) is adopted at the configuration level:
+
+- `apps/mobile/assets/icon/` holds the Icon Composer bundle `AppIcon.icon/` byte for byte
+  (`icon.json`, `Assets/ring.svg`, `Assets/dot.svg`) and the three opaque flat PNGs
+  `AppIcon-{light,dark,tinted}-1024.png`.
+- `app.config.ts`: `ios.icon` = the `.icon` bundle (SDK 58 copies it into the Xcode project and sets
+  `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon`); the top-level `icon` = the flat light PNG
+  (square, opaque, 1024) — the store picture. The splash keeps the ember `#141210` background and
+  shows the ring tile (`assets/brand/ember-ring.png`); the old pre-Ember splash mark is removed.
+
+Evidence: `npx expo prebuild --platform ios --no-install` wrote `ios/CoachCal/AppIcon.icon/`
+identical to the design source, no `appiconset`, no `ios/` entry in `git status`
+(`rn-logs/u-80-prebuild.log`); `node scripts/rn/check-artifact-compliance.mjs apps/mobile` prints
+`ICON-ASSETS-OK` (the new icon-assets check guards the store icon: 1024×1024, no alpha channel).
+Findings: `docs/rn-migration/findings/U-80.md`.
+
+Closed at this stage: the PL-17 note "the current production icon is RGBA and must be flattened for
+the App Store" — the store icon is now the flat light PNG and the compliance check fails if it ever
+carries alpha again.
+
+**Open for stage B (a unit with a build):** the icon on a home screen — light, dark and tinted —
+next to frames 92 and 93; the splash picture on a launch; the back-deployed renditions of the
+`.icon` on iOS 18. The steps only a person does (open the bundle in Icon Composer, compare the six
+appearances with `composer/*.png`, save) are written down for Phương in the findings.
