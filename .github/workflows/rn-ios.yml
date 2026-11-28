@@ -119,17 +119,20 @@ jobs:
           export PATH="$HOME/.maestro/bin:$PATH"
           maestro --version
 
-      - name: Flow 01 — a fresh install shows onboarding (simctl uninstall, then launch)
+      - name: Flow 01 — a fresh install shows onboarding (uninstall, install, launch)
         # A red flow must not hide the four others: the job stays red, every flow answers.
         if: ${{ !cancelled() }}
-        # The fresh state comes from an uninstall, not from Maestro's clearState: a dev client
-        # that MAESTRO launches fails to load the app from Metro ("There was a problem loading
-        # the project", run 46156534186 flow 01), while a simctl launch loads it every time
+        # The fresh state comes from an uninstall followed by a fresh INSTALL of the built app
+        # (a launch of the bundle id after an uninstall alone fails with
+        # FBSOpenApplicationServiceErrorDomain 4 — run 46163225196): a dev client that MAESTRO
+        # launches fails to load the app from Metro ("There was a problem loading the
+        # project", run 46156534186 flow 01), while a simctl launch loads it every time
         # (flows 02, 04, 05 of the same run).
         run: |
           touch "$RUNNER_TEMP/maestro-start-marker"
           sleep 1
           xcrun simctl uninstall "$SIM_UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+          xcrun simctl install "$SIM_UDID" "apps/mobile/build/Build/Products/Debug-iphonesimulator/CoachCal.app"
           sleep 1
           xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
           maestro test .maestro/01-fresh-install-onboarding.yaml
