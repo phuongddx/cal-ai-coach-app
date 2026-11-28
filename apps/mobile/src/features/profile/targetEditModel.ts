@@ -60,6 +60,19 @@ export function reclamped(
   };
 }
 
+/**
+ * What the sheet draws, replaced on every edit (never mutated): the React Compiler treats a value
+ * that keeps its identity as unchanged, so the view reads this object, not the model's getters.
+ */
+export interface TargetEditSnapshot {
+  readonly dailyKcal: number;
+  readonly goalWeightKg: number;
+  readonly clampedGoalWeightKg: number;
+  readonly goalClamped: boolean;
+  readonly isFloored: boolean;
+  readonly macros: MacroSplit;
+}
+
 export class TargetEditModel {
   dailyKcal: number;
   goalWeightKg: number;
@@ -67,14 +80,15 @@ export class TargetEditModel {
   private readonly deps: TargetEditModelDeps;
 
   private revision = 0;
+  private snapshot: TargetEditSnapshot;
   private readonly subscribers = new Set<() => void>();
 
   constructor(deps: TargetEditModelDeps) {
     this.deps = deps;
     this.dailyKcal = deps.initial.dailyKcal;
     this.goalWeightKg = deps.initial.goalWeightKg ?? deps.initial.weightKg ?? 70;
+    this.snapshot = this.publish();
   }
-
   // -- React seam ------------------------------------------------------------
 
   /** Re-renders subscribers on every mutation; snapshot is a stable number. */
@@ -87,8 +101,23 @@ export class TargetEditModel {
 
   readonly getRevision = (): number => this.revision;
 
+  /** The published snapshot — `useSyncExternalStore(model.subscribe, model.getSnapshot)`. */
+  readonly getSnapshot = (): TargetEditSnapshot => this.snapshot;
+
+  private publish(): TargetEditSnapshot {
+    return {
+      dailyKcal: this.dailyKcal,
+      goalWeightKg: this.goalWeightKg,
+      clampedGoalWeightKg: this.clampedGoalWeightKg,
+      goalClamped: this.goalClamped,
+      isFloored: this.isFloored,
+      macros: this.macros(),
+    };
+  }
+
   private touch(): void {
     this.revision += 1;
+    this.snapshot = this.publish();
     for (const listener of [...this.subscribers]) listener();
   }
 
@@ -104,6 +133,23 @@ export class TargetEditModel {
 
   get isFloored(): boolean {
     return this.dailyKcal < this.floorKcal;
+  }
+
+  /**
+   * The engine's clamped read of the displayed goal weight (U-77's guardrail):
+   * `TargetsEngine` has one flat minimum (`minGoalWeightKg`) and no minimum
+   * that depends on the saved height — the frame's height-based healthy floor
+   * is an engine follow-up. When the displayed goal sits under the engine's
+   * minimum, the save clamps and the sheet shows the caution card with the
+   * clamped value; the wheel's own 40…150 range can only carry a sub-floor
+   * goal in from stored data.
+   */
+  get clampedGoalWeightKg(): number {
+    return TargetsEngine.sanitizedGoalWeightKg(this.goalWeightKg);
+  }
+
+  get goalClamped(): boolean {
+    return this.clampedGoalWeightKg !== this.goalWeightKg;
   }
 
   /** The 30/40/30 preview of the current (unclamped display) kcal. */

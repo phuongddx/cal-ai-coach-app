@@ -2,10 +2,12 @@
  * DiaryDayView.swift — the day sheet: date pager, Eaten/Goal/Left summary,
  * the four meal sections with dashed add buttons, the exercise section, the
  * saved toast with Undo, the delete confirmation and the sheet stack (add
- * food, exercise). The kcal clauses collapse through EdSafeCollapse — the
- * components own that policy (I7); the feature holds no ED-safe branch.
+ * food, exercise). The delete/edit undo toasts queue; the window of each
+ * counts from its own appearance. The kcal clauses collapse through
+ * EdSafeCollapse — the components own that policy (I7); the feature holds no
+ * ED-safe branch.
  */
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ActionSheetIOS, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -53,8 +55,10 @@ const SLOT_ICONS: Record<string, IconName> = {
 
 /**
  * The undo toasts of the frames: the delete's (diary.toast.undo) and the edit
- * save's (diary.toast.undoEdit). Each stays five seconds; the undo inside the
- * window is a model write, after the window the toast just leaves.
+ * save's (diary.toast.undoEdit). They queue (the review correction): the
+ * oldest shows first, each stays five seconds counted from the moment it
+ * reaches the front, and the undo inside the window is a model write — after
+ * the window the toast just leaves.
  */
 type UndoToast =
   | { kind: 'delete'; item: DiaryDayItem }
@@ -62,24 +66,46 @@ type UndoToast =
 
 export function DiaryDayView({ model, deps, onCapture }: DiaryDayViewProps) {
   const { colors, radius, space, typography } = useTokens();
-  useSyncExternalStore(model.subscribe, model.getSnapshot, model.getSnapshot);
+  // The view draws the snapshot and nothing else: the model replaces it on every change (U-84).
+  const snapshot = useSyncExternalStore(model.subscribe, model.getSnapshot, model.getSnapshot);
 
   const [editItem, setEditItem] = useState<DiaryDayItem | null>(null);
   const [isExerciseSheetPresented, setIsExerciseSheetPresented] = useState(false);
   const [addFoodSlot, setAddFoodSlot] = useState<string | null>(null);
   const [savedToast, setSavedToast] = useState<SavedReceipt | null>(null);
-  const [undoToast, setUndoToast] = useState<UndoToast | null>(null);
+  const [undoQueue, setUndoQueue] = useState<UndoToast[]>([]);
+  const currentUndo = undoQueue[0] ?? null;
+  // The live queue through a ref (review note 5): a tap processed in the turn
+  // where the front's timer fired reads the current front, not the render's.
+  const undoQueueRef = useRef<UndoToast[]>([]);
+  undoQueueRef.current = undoQueue;
+  // The deferred action sheet's timer handle (review note 4): cleared when the
+  // view unmounts, and the presentation checks the view is still there.
+  const actionSheetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(
+    () => () => {
+      mountedRef.current = false;
+      if (actionSheetTimerRef.current !== null) {
+        clearTimeout(actionSheetTimerRef.current);
+        actionSheetTimerRef.current = null;
+      }
+    },
+    [],
+  );
 
-  // The five-second window: after it the toast leaves and the action is final.
+  // The five-second window of the toast at the front of the queue: it counts
+  // from the moment THIS toast appeared (a later enqueue never resets it).
+  // After it the toast leaves and the action is final.
   useEffect(() => {
-    if (undoToast === null) {
+    if (currentUndo === null) {
       return undefined;
     }
-    const timer = setTimeout(() => setUndoToast(null), UNDO_WINDOW_MS);
+    const timer = setTimeout(() => {
+      setUndoQueue((queue) => queue.slice(1));
+    }, UNDO_WINDOW_MS);
     return () => clearTimeout(timer);
-  }, [undoToast]);
-
-  const snapshot = model.getSnapshot();
+  }, [currentUndo]);
 
   const undo = (receipt: SavedReceipt) => {
     setSavedToast(null);
@@ -88,19 +114,40 @@ export function DiaryDayView({ model, deps, onCapture }: DiaryDayViewProps) {
     }
   };
 
+  const enqueueUndo = (toast: UndoToast) => {
+    setUndoQueue((queue) => [...queue, toast]);
+  };
+
+  /**
+   * The front toast's undo: that one action, then the next toast's window.
+   * The front comes from the live queue (the ref, review note 5), and the
+   * slice applies only while that toast is still the head — a tap processed
+   * in the turn where the front's timer fired cannot slice the queue twice.
+   */
+  const undoCurrent = () => {
+    const front = undoQueueRef.current[0];
+    if (front === undefined) {
+      return;
+    }
+    setUndoQueue((queue) => (queue[0] === front ? queue.slice(1) : queue));
+    if (front.kind === 'delete') {
+      void model.undoDelete(front.item);
+    } else {
+      void model.writeEntry(front.prev.entry, front.prev.detail);
+    }
+  };
+
   /**
    * The d-delete confirmation: the system action sheet. The message keeps its
-   * word — the undo of the frames follows the delete.
+   * word — the undo of the frames follows the delete — and never carries a
+   * kcal figure (ED-safe: the number hides in every mode, review correction).
    */
   const confirmDelete = (item: DiaryDayItem) => {
     const meal = mealName(item.mealSlot);
     ActionSheetIOS.showActionSheetWithOptions(
       {
         title: `Delete ${item.title}?`,
-        message:
-          item.kcal !== null
-            ? `This removes ${item.kcal} kcal from ${meal}. You can undo for 5 seconds.`
-            : `This will remove it from ${meal}. You can undo for 5 seconds.`,
+        message: `This will remove it from ${meal}. You can undo for 5 seconds.`,
         options: ['Delete item', 'Cancel'],
         destructiveButtonIndex: 0,
         cancelButtonIndex: 1,
@@ -110,7 +157,7 @@ export function DiaryDayView({ model, deps, onCapture }: DiaryDayViewProps) {
           return;
         }
         void model.delete(item).then(() => {
-          setUndoToast({ kind: 'delete', item });
+          enqueueUndo({ kind: 'delete', item });
         });
       },
     );
@@ -123,7 +170,7 @@ export function DiaryDayView({ model, deps, onCapture }: DiaryDayViewProps) {
 
   const onEditSaved = (prev: DiaryDayItem, grams: number, name: string) => {
     setEditItem(null);
-    setUndoToast({ kind: 'edit', prev, name, grams });
+    enqueueUndo({ kind: 'edit', prev, name, grams });
   };
 
   return (
@@ -136,27 +183,27 @@ export function DiaryDayView({ model, deps, onCapture }: DiaryDayViewProps) {
             testID="diary.previousDay"
             onPress={() => shiftDay(model, -1)}
           />
-          <Text style={[typography.heading, { color: colors.textPrimary }]}>{model.dayHeading()}</Text>
+          <Text style={[typography.heading, { color: colors.textPrimary }]}>{snapshot.heading}</Text>
           {/* GlassIconButton cannot express `disabled`, which the next-day
               pager needs on today: the same DS glass tokens style a feature
               Pressable that carries the state (findings, U-74 §3). */}
-          <NextDayGlassButton isToday={model.isToday()} onPress={() => shiftDay(model, 1)} />
+          <NextDayGlassButton isToday={snapshot.isToday} onPress={() => shiftDay(model, 1)} />
         </View>
 
         <EdSafeCollapse>
           <View
             accessible
-            accessibilityLabel={`Eaten ${model.eatenKcal()} of ${model.goalKcal() ?? 0}, ${model.leftKcal() ?? 0} remaining`}
+            accessibilityLabel={`Eaten ${snapshot.eatenKcal} of ${snapshot.goalKcal ?? 0}, ${snapshot.leftKcal ?? 0} remaining`}
             style={[
               styles.summaryCard,
               { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radius.lg },
             ]}
           >
-            <SummaryColumn title="Eaten" kcal={model.eatenKcal()} color={colors.textPrimary} />
+            <SummaryColumn title="Eaten" kcal={snapshot.eatenKcal} color={colors.textPrimary} />
             <View style={[styles.divider, { backgroundColor: colors.border }]} />
-            <SummaryColumn title="Goal" kcal={model.goalKcal() ?? 0} color={colors.textPrimary} />
+            <SummaryColumn title="Goal" kcal={snapshot.goalKcal ?? 0} color={colors.textPrimary} />
             <View style={[styles.divider, { backgroundColor: colors.border }]} />
-            <SummaryColumn title="Left" kcal={model.leftKcal() ?? 0} color={colors.accentInk} />
+            <SummaryColumn title="Left" kcal={snapshot.leftKcal ?? 0} color={colors.accentInk} />
           </View>
         </EdSafeCollapse>
 
@@ -171,7 +218,7 @@ export function DiaryDayView({ model, deps, onCapture }: DiaryDayViewProps) {
               </View>
               <EdSafeCollapse>
                 <Text style={[typography.subhead, { color: colors.textSecondary }]}>
-                  {`${model.sectionKcal(section)} kcal`}
+                  {`${section.kcal} kcal`}
                 </Text>
               </EdSafeCollapse>
             </View>
@@ -198,9 +245,9 @@ export function DiaryDayView({ model, deps, onCapture }: DiaryDayViewProps) {
             Exercise
           </Text>
           <EdSafeCollapse>
-            {model.burnedKcal() !== null && (
+            {snapshot.burnedKcal !== null && (
               <Text style={[typography.subhead, { color: colors.textSecondary }]}>
-                {`\u2212${model.burnedKcal()} kcal`}
+                {`\u2212${snapshot.burnedKcal} kcal`}
               </Text>
             )}
           </EdSafeCollapse>
@@ -224,28 +271,22 @@ export function DiaryDayView({ model, deps, onCapture }: DiaryDayViewProps) {
         </View>
       )}
 
-      {undoToast !== null && undoToast.kind === 'delete' && (
+      {currentUndo !== null && currentUndo.kind === 'delete' && (
         <View style={styles.toastOverlay} pointerEvents="box-none" testID="diary.toast.undo">
           <Toast
-            title={`${undoToast.item.title} deleted`}
-            message={`Removed from ${mealName(undoToast.item.mealSlot)}`}
-            onUndo={() => {
-              void model.undoDelete(undoToast.item);
-              setUndoToast(null);
-            }}
+            title={`${currentUndo.item.title} deleted`}
+            message={`Removed from ${mealName(currentUndo.item.mealSlot)}`}
+            onUndo={undoCurrent}
           />
         </View>
       )}
 
-      {undoToast !== null && undoToast.kind === 'edit' && (
+      {currentUndo !== null && currentUndo.kind === 'edit' && (
         <View style={styles.toastOverlay} pointerEvents="box-none" testID="diary.toast.undoEdit">
           <Toast
             title="Changes saved"
-            message={`${undoToast.name} · ${undoToast.grams} g`}
-            onUndo={() => {
-              void model.writeEntry(undoToast.prev.entry, undoToast.prev.detail);
-              setUndoToast(null);
-            }}
+            message={`${currentUndo.name} · ${currentUndo.grams} g`}
+            onUndo={undoCurrent}
           />
         </View>
       )}
@@ -276,7 +317,16 @@ export function DiaryDayView({ model, deps, onCapture }: DiaryDayViewProps) {
               onSaved={onEditSaved}
               onDelete={(item) => {
                 setEditItem(null);
-                confirmDelete(item);
+                // The action sheet waits a tick: presenting it in the same
+                // handler that closes the sheet swallows the presentation on
+                // this iOS (the stage-B finding). The handle is kept and the
+                // view's unmount clears it; a gone view never presents (note 4).
+                actionSheetTimerRef.current = setTimeout(() => {
+                  actionSheetTimerRef.current = null;
+                  if (mountedRef.current) {
+                    confirmDelete(item);
+                  }
+                }, 0);
               }}
             />
           )}
