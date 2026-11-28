@@ -2,7 +2,7 @@
  * The undo of the diary (the delete's and the edit's) through the real sync
  * engine against the fake server (the D4 rules: an upsert wins only with a
  * later `updatedAt`; a tombstone is stored with its own time). The review's
- * second correction, T1 to T4: after the undo the record is never left with
+ * second correction, T1 to T4 (T5, the clock that steps back, U-84d): after the undo the record is never left with
  * zero pending ops and the restored entry carries the undo's time, so the
  * server tombstone can never out-argue it.
  */
@@ -30,7 +30,8 @@ type Harness = {
   deps: DiaryDeps;
   model: ReturnType<typeof createDiaryDayModel>;
   dispatch: () => Promise<void>;
-  holdNextPush: () => void;
+  /** Holds the next push; resolves once the engine is INSIDE it (it has read its ops). */
+  holdNextPush: () => Promise<void>;
   releaseIfHeld: () => void;
 };
 
@@ -39,11 +40,15 @@ async function makeHarness(): Promise<Harness> {
   const server = new FakeServer();
   let release: (() => void) | null = null;
   let held: Promise<void> | null = null;
+  let enteredPush: (() => void) | null = null;
 
   /** Wraps the fake server so a test can hold the next push (the in-flight case). */
   const transport: SyncTransport = {
     push: async (operations) => {
-      if (held !== null) await held;
+      if (held !== null) {
+        enteredPush?.();
+        await held;
+      }
       return server.push(operations);
     },
     pull: async (cursor) => server.pull(cursor, 50),
@@ -86,6 +91,9 @@ async function makeHarness(): Promise<Harness> {
     holdNextPush() {
       held = new Promise<void>((resolve) => {
         release = resolve;
+      });
+      return new Promise<void>((resolve) => {
+        enteredPush = resolve;
       });
     },
     releaseIfHeld() {
@@ -131,7 +139,7 @@ async function seedEntry(harness: Harness, title: string): Promise<DiaryEntryDet
   return detail;
 }
 
-describe('the diary undo through the sync engine (the second correction, T1 to T4)', () => {
+describe('the diary undo through the sync engine (the second correction, T1 to T5)', () => {
   // T1, after the ack: the delete's tombstone is on the server and the local
   // op is gone. The undo must re-record with the undo's time so the upsert
   // beats the tombstone — the entry survives push, ack, pull.
@@ -174,8 +182,9 @@ describe('the diary undo through the sync engine (the second correction, T1 to T
     const item = harness.model.items('dinner')[0];
 
     await harness.model.delete(item);
-    harness.holdNextPush();
+    const pushEntered = harness.holdNextPush();
     const dispatching = harness.dispatch(); // the engine reads the tombstone op; the push waits
+    await pushEntered; // the engine has read its batch: the undo meets a push in flight, not an unread op
 
     await harness.model.undoDelete(item);
     harness.releaseIfHeld();
@@ -243,5 +252,36 @@ describe('the diary undo through the sync engine (the second correction, T1 to T
     expect(stored?.confidence).toBe(0.61);
     expect(stored?.source).toBe('scan');
     expect(stored?.scanId).toBe('scan-1');
+  }, 30_000);
+
+  // T5, the clock steps back: the tombstone is acknowledged (no pending op is left to
+  // carry its time) and the device clock then reads EARLIER than the time of the
+  // tombstone, inside the five seconds of the toast. The stamp of the undo must still
+  // be later than the tombstone's, or the server keeps the tombstone and the loser
+  // path writes it back over the restored entry.
+  it('T5 an undo after the delete is acknowledged, with a clock earlier than the tombstone: the server and the local row keep the live entry', async () => {
+    const harness = await makeHarness();
+    const detail = await seedEntry(harness, 'Spaghetti Bolognese');
+    const item = harness.model.items('dinner')[0];
+    const deleteMs = harness.fixture.clock().getTime() + 10_000;
+
+    harness.fixture.setClock(deleteMs);
+    await harness.model.delete(item);
+    await harness.dispatch(); // the server holds the tombstone at deleteMs; the local op is acked away
+    expect(await countRows(harness.deps.db, 'pending_ops')).toBe(0);
+    expect(harness.server.records.get(detail.entryId)?.deleted).toBe(true);
+
+    harness.fixture.setClock(deleteMs - 3_000); // the device clock steps back inside the toast
+    await harness.model.undoDelete(item);
+    await harness.dispatch(); // pushes the undo's upsert; the next pull must not bring the tombstone back
+    await harness.dispatch();
+
+    const serverRecord = harness.server.records.get(detail.entryId);
+    expect(serverRecord?.deleted).toBe(false);
+    expect(serverRecord?.updatedAt).toBe(deleteMs + 1);
+    const entry = await fetchDiaryEntry(harness.deps.db, detail.entryId);
+    expect(entry?.deletedAt).toBeNull();
+    expect(entry?.updatedAt.getTime()).toBe(deleteMs + 1);
+    expect(await countRows(harness.deps.db, 'pending_ops')).toBe(0);
   }, 30_000);
 });

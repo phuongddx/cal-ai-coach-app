@@ -3,8 +3,10 @@
  * mounted (U-84 B). The app compiles with the React Compiler, which treats a value that keeps its
  * identity as unchanged: a screen that subscribes, throws the result away and reads `model.draft.goal`
  * or `model.reveal` in render draws the old values after the model moves. Jest does not compile, so
- * these cases only go red under `npm run test:compiler`; they are green under `npm test` on both
- * versions of the screens.
+ * a freeze of that shape is invisible to `npm test`. Five of the nine cases (BodyMetrics,
+ * GoalWeightPace, PrivacyHealth, PlanReveal hero, flow view) were green compiled before the fix too
+ * (findings/U-84.md §6); the others were red under `npm run test:compiler` only. All nine are green
+ * under `npm test` on both versions of the screens, and pin the behavior over the snapshot in both runs.
  *
  * Dual-react preamble: jest-expo pins `react-native` but not `react`; app-side requests are
  * re-pointed onto the renderer's copy. See findings/U-22.md.
@@ -22,10 +24,13 @@ jest.mock('react/jsx-runtime', () => {
 
 import { act, render, screen } from '@testing-library/react-native';
 
+import { ACTIVITY_MULTIPLIER } from '@coachcal/core';
+
 import { setEdSafeMode } from '../../design';
 
 import { ActivityDietScreen } from './ActivityDietScreen';
 import { BodyMetricsScreen } from './BodyMetricsScreen';
+import { GeneratingPlanScreen } from './GeneratingPlanScreen';
 import { GoalPickerScreen } from './GoalPickerScreen';
 import { GoalWeightPaceScreen } from './GoalWeightPaceScreen';
 import { OnboardingFlowView } from './OnboardingFlowView';
@@ -76,6 +81,19 @@ describe('Onboarding screens over the real model, model changing while mounted',
     });
 
     expect(screen.getByRole('button', selected)).toBeOnTheScreen();
+  });
+
+  it('GeneratingPlanScreen: an activity level chosen on the model moves the activity line of the formula', async () => {
+    const model = makeModel();
+    await render(<GeneratingPlanScreen model={model} />);
+    expect(screen.getByText(`× Moderately active ${ACTIVITY_MULTIPLIER.moderate}`)).toBeOnTheScreen();
+
+    await act(async () => {
+      model.selectActivityLevel('active');
+    });
+
+    expect(screen.getByText(`× Very active ${ACTIVITY_MULTIPLIER.active}`)).toBeOnTheScreen();
+    expect(screen.queryByText(`× Moderately active ${ACTIVITY_MULTIPLIER.moderate}`)).toBeNull();
   });
 
   it('BodyMetricsScreen: a birth year that fails the age gate shows the gate line and blocks Continue', async () => {

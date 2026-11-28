@@ -22,11 +22,15 @@ import {
   MEAL_SLOTS,
   type CorrectionKind,
   type MealSlot,
+  type PickedFood,
   type ResultItem,
+  type ReviewFigures,
   type ScanActivityPort,
   type ScanCapture,
+  type ScanItem,
   type ScanPersistence,
   type ScanState,
+  type ScanStateInput,
   type ThumbSource,
 } from './scanTypes';
 
@@ -62,49 +66,106 @@ const INITIAL_TITLE = 'Scanned meal';
 // ---------------------------------------------------------------------------
 
 /** Deterministic recompute from CURRENT grams — never the fixture's kcal. */
-export function itemKcalOf(state: ScanState, itemId: number): number {
+export function itemKcalOf(state: ScanStateInput, itemId: number): number {
   const found = state.result?.items.find((candidate) => candidate.id === itemId);
   return found === undefined ? 0 : KcalArithmetic.mealKcal(found.source.per100g.kcal, found.grams);
 }
 
-export function mealKcalOf(state: ScanState): number {
+export function mealKcalOf(state: ScanStateInput): number {
   return (state.result?.items ?? []).reduce((total, candidate) => total + itemKcalOf(state, candidate.id), 0);
 }
 
 /** Protein, carbs and fat of the meal from the CURRENT grams, whole grams (the review's macro dots). */
-export function mealMacrosOf(state: ScanState): { proteinG: number; carbsG: number; fatG: number } {
+export function mealMacrosOf(state: ScanStateInput): { proteinG: number; carbsG: number; fatG: number } {
   const items = state.result?.items ?? [];
   const sum = (pick: (per100g: ResultItem['source']['per100g']) => number): number =>
     Math.round(items.reduce((total, candidate) => total + KcalArithmetic.macroGrams(pick(candidate.source.per100g), candidate.grams), 0));
   return { proteinG: sum((per100g) => per100g.proteinG), carbsG: sum((per100g) => per100g.carbsG), fatG: sum((per100g) => per100g.fatG) };
 }
 
-export function hasHiddenFat(state: ScanState): boolean {
+export function hasHiddenFat(state: ScanStateInput): boolean {
   return state.result?.items.some((candidate) => candidate.source.hiddenFatLikely) ?? false;
 }
 
 /** The chip's "+{kcal} added": the recomputed contribution of the not-fully-visible items already in the total. */
-export function hiddenFatAddedKcal(state: ScanState): number {
+export function hiddenFatAddedKcal(state: ScanStateInput): number {
   return (state.result?.items ?? [])
     .filter((candidate) => candidate.source.hiddenFatLikely)
     .reduce((total, candidate) => total + itemKcalOf(state, candidate.id), 0);
 }
 
-export function hasUnresolved(state: ScanState): boolean {
+export function hasUnresolved(state: ScanStateInput): boolean {
   return state.result?.items.some((candidate) => candidate.isUnresolved) ?? false;
 }
 
 /** How many items still need the user's answer: the count the disabled Save names ("Resolve 1 item to save"). */
-export function unresolvedCount(state: ScanState): number {
+export function unresolvedCount(state: ScanStateInput): number {
   return state.result?.items.filter((candidate) => candidate.isUnresolved).length ?? 0;
 }
 
-export function isSaveEnabled(state: ScanState): boolean {
+export function isSaveEnabled(state: ScanStateInput): boolean {
   return state.result !== null && state.result.items.length > 0 && !hasUnresolved(state) && !state.isAnalyzing && !state.isSaving && state.savedEntryIds.length === 0;
 }
 
-function initialState(mealSlot: MealSlot): ScanState {
+/**
+ * Every figure the review draws, from the CURRENT grams. Computed once per change and published in the
+ * snapshot, so a view reads a value, never a method of the (stable, mutable-looking) model.
+ */
+export function reviewFiguresOf(state: ScanStateInput): ReviewFigures {
+  const itemKcal: Record<number, number> = {};
+  for (const candidate of state.result?.items ?? []) itemKcal[candidate.id] = itemKcalOf(state, candidate.id);
   return {
+    itemKcal,
+    mealKcal: mealKcalOf(state),
+    macros: mealMacrosOf(state),
+    hasHiddenFat: hasHiddenFat(state),
+    hiddenFatAddedKcal: hiddenFatAddedKcal(state),
+    hasUnresolved: hasUnresolved(state),
+    unresolvedCount: unresolvedCount(state),
+    isSaveEnabled: isSaveEnabled(state),
+  };
+}
+
+function withReview(input: ScanStateInput): ScanState {
+  return { ...input, review: reviewFiguresOf(input) };
+}
+
+/**
+ * "Add a missing item": a picked catalog row as an item of the review. A per-serving custom food is converted
+ * to per-100g so that its serving still reads the kcal of the serving; the figures are kept exact (not rounded
+ * to whole kcal like a server item) because they are the person's own. The row's serving is the first guess of
+ * the grams (100 g without one); kcal and macros are then recomputed from the grams like every item (I6).
+ */
+function pickedScanItem(food: PickedFood): ScanItem {
+  const serving = food.servingGrams !== null && food.servingGrams > 0 ? food.servingGrams : null;
+  const scale = food.basis === 'per_serving' && serving !== null ? 100 / serving : 1;
+  const per100g = {
+    kcal: food.kcal * scale,
+    proteinG: food.proteinG * scale,
+    carbsG: (food.carbsG ?? 0) * scale,
+    fatG: (food.fatG ?? 0) * scale,
+    fiberG: (food.fiberG ?? 0) * scale,
+  };
+  const grams = serving ?? 100;
+  return {
+    label: food.name,
+    grams,
+    gramsBasis: serving === null ? 'estimated' : 'packaged-serving',
+    confidence: 1,
+    hiddenFatLikely: false,
+    source: 'none',
+    per100g,
+    kcal: KcalArithmetic.mealKcal(per100g.kcal, grams),
+    proteinG: KcalArithmetic.macroGrams(per100g.proteinG, grams),
+    carbsG: KcalArithmetic.macroGrams(per100g.carbsG, grams),
+    fatG: KcalArithmetic.macroGrams(per100g.fatG, grams),
+    fiberG: KcalArithmetic.macroGrams(per100g.fiberG, grams),
+    unresolved: false,
+  };
+}
+
+function initialState(mealSlot: MealSlot): ScanState {
+  return withReview({
     phase: { kind: 'capture' },
     result: null,
     isAnalyzing: false,
@@ -119,7 +180,7 @@ function initialState(mealSlot: MealSlot): ScanState {
     goalKcal: null,
     streakCount: null,
     freezesLeft: 0,
-  };
+  });
 }
 
 export function createScanModel(options: ScanModelOptions) {
@@ -133,9 +194,11 @@ export function createScanModel(options: ScanModelOptions) {
   // `analyzeTask`/`workTask` of the Swift model: a generation, bumped on cancel and on every start.
   let generation = 0;
   let activityId: string | null = null;
+  // The next item id of the review: a counter, so an id is never reused after a removal.
+  let nextItemId = 0;
 
-  function set(patch: Partial<ScanState>): void {
-    state = { ...state, ...patch };
+  function set(patch: Partial<ScanStateInput>): void {
+    state = withReview({ ...state, ...patch });
     for (const listener of listeners) listener();
   }
 
@@ -192,7 +255,9 @@ export function createScanModel(options: ScanModelOptions) {
       grams: source.grams,
       isUnresolved: source.unresolved,
       correction: null,
+      isPicked: false,
     }));
+    nextItemId = items.length;
     set({
       result: { scanId: response.scanId, items, scanConfidence: response.scanConfidence },
       mealTitle: INITIAL_TITLE,
@@ -263,6 +328,21 @@ export function createScanModel(options: ScanModelOptions) {
     set({ result: { ...result, items: result.items.filter((candidate) => candidate.id !== itemId) } });
   }
 
+  /**
+   * "Add a missing item": the picked row joins the review as one more item. Returns its id (never reused after
+   * a removal), or null when there is no review to add to.
+   */
+  function addItem(food: PickedFood): number | null {
+    const result = state.result;
+    if (result === null) return null;
+    const id = nextItemId;
+    nextItemId += 1;
+    const source = pickedScanItem(food);
+    const added: ResultItem = { id, source, grams: source.grams, isUnresolved: false, correction: null, isPicked: true };
+    set({ result: { ...result, items: [...result.items, added] } });
+    return id;
+  }
+
   // MARK: - Save / Undo
 
   async function save(): Promise<void> {
@@ -297,11 +377,12 @@ export function createScanModel(options: ScanModelOptions) {
             carbsG: KcalArithmetic.macroGrams(per100g.carbsG, candidate.grams),
             fatG: KcalArithmetic.macroGrams(per100g.fatG, candidate.grams),
             fiberG: KcalArithmetic.macroGrams(per100g.fiberG, candidate.grams),
-            confidence: candidate.source.confidence,
+            // A picked catalog food was chosen, not estimated: no confidence and no scan behind it.
+            confidence: candidate.isPicked ? null : candidate.source.confidence,
             hiddenFatLikely: candidate.source.hiddenFatLikely,
-            source: 'scan',
+            source: candidate.isPicked ? 'manual' : 'scan',
             unresolved: candidate.isUnresolved,
-            scanId: result.scanId,
+            scanId: candidate.isPicked ? null : result.scanId,
           },
         };
       });
@@ -427,6 +508,7 @@ export function createScanModel(options: ScanModelOptions) {
     setGrams,
     captureCorrection,
     removeItem,
+    addItem,
     setMealTitle: (title: string) => set({ mealTitle: title }),
     setMealSlot: (slot: MealSlot) => set({ mealSlot: MEAL_SLOTS.includes(slot) ? slot : state.mealSlot }),
     setDescribeText: (text: string) => set({ describeText: text }),
@@ -434,14 +516,16 @@ export function createScanModel(options: ScanModelOptions) {
     save,
     undo,
 
-    itemKcal: (itemId: number) => itemKcalOf(state, itemId),
-    mealKcal: () => mealKcalOf(state),
-    mealMacros: () => mealMacrosOf(state),
-    hasHiddenFat: () => hasHiddenFat(state),
-    hiddenFatAddedKcal: () => hiddenFatAddedKcal(state),
-    hasUnresolved: () => hasUnresolved(state),
-    unresolvedCount: () => unresolvedCount(state),
-    isSaveEnabled: () => isSaveEnabled(state),
+    // Getters for tests and non-view callers. A view must read `state.review` instead (the compiler caches
+    // `model.method()` calls on the model's stable identity).
+    itemKcal: (itemId: number) => state.review.itemKcal[itemId] ?? 0,
+    mealKcal: () => state.review.mealKcal,
+    mealMacros: () => state.review.macros,
+    hasHiddenFat: () => state.review.hasHiddenFat,
+    hiddenFatAddedKcal: () => state.review.hiddenFatAddedKcal,
+    hasUnresolved: () => state.review.hasUnresolved,
+    unresolvedCount: () => state.review.unresolvedCount,
+    isSaveEnabled: () => state.review.isSaveEnabled,
   };
 }
 

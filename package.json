@@ -12,6 +12,8 @@
   },
   "scripts": {
     "test": "npm run test --workspaces --if-present",
+    "test:guard": "npm run test:guard --workspaces --if-present",
+    "test:compliance": "node scripts/rn/check-artifact-compliance.mjs apps/mobile && node --test scripts/rn/check-artifact-compliance.test.mjs",
     "typed-routes": "node scripts/rn/gen-typed-routes.mjs",
     "typecheck": "npm run typed-routes && npm run typecheck --workspaces --if-present",
     "api": "npm run dev --workspace @coachcal/api",

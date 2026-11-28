@@ -51,11 +51,13 @@ that has to be repeated in briefs belongs here.
    Jest case per old test case, same behavior sentence as the test name.
 10. The verdict of a merge comes from GitHub Actions (PR 65, 2026-11-28). Before you report,
     `gh pr checks <number>` shows the check `RN CI` green in both jobs on the head of your pull
-    request (typecheck, Jest and the parity gate; the API suites against PostgreSQL 17, the smoke
-    and the sync scripts), and `RN iOS` green when your pull request changes the app under
+    request (typecheck, Jest, with the mobile suites under the React Compiler, the snapshot guard of
+    the mobile app, the compliance check of the artifact and the parity gate; the API
+    suites against PostgreSQL 17, the smoke and the sync scripts), and `RN iOS` green when your pull request changes the app under
     `apps/mobile` and that workflow is on `main`. Quote them in the report. Run
     `bash scripts/rn/gate.sh` at the repo root only when a check is red and you need its log on
-    the machine: it runs `npm test`, `npm run typecheck` and `npm run parity:check`, one gate on
+    the machine: it runs `npm test`, `npm run test:guard`, `npm run test:compliance`,
+    `npm run typecheck` and `npm run parity:check`, one gate on
     the machine at a time (another unit's gate makes it wait), and prints the last lines of each.
     Never run the three commands outside it while another unit may be running its own, and never
     run a gate while a Simulator session holds `/tmp/coachcal-rn-sim.lock` (rule 24): the machine

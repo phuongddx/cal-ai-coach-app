@@ -49,6 +49,16 @@ jobs:
         # 15 s default of apps/mobile fire on snapshot-matrix suites that pass on a fresh runner.
         run: npm run test --workspaces --if-present -- --testTimeout=120000
 
+      # The snapshot guard of the mobile app (unit U-84): no view under src/features throws away
+      # the snapshot of its store or reads the model beside it under the React Compiler.
+      - name: Snapshot guard
+        run: npm run test:guard
+
+      # The store icon and the icon bundle of the mobile app (unit U-80): the script of the
+      # compliance check runs only where it is called, so the gate and this job call it.
+      - name: Artifact compliance
+        run: npm run test:compliance
+
       - name: Parity gate
         run: npm run parity:check
 

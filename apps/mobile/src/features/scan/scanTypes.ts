@@ -47,6 +47,40 @@ export type ResultItem = {
   grams: number;
   isUnresolved: boolean;
   correction: Correction | null;
+  /** True for an item the person added through "Add a missing item" (a catalog row, not a scan result). */
+  isPicked: boolean;
+};
+
+/**
+ * What the picker hands over: the shape of the diary's `FoodSearchRow`, declared here so the scan model does
+ * not import the diary feature. `basis` is 'per_100g' (catalog food) or 'per_serving' (custom food).
+ */
+export type PickedFood = {
+  name: string;
+  kcal: number;
+  proteinG: number;
+  carbsG?: number;
+  fatG?: number;
+  fiberG?: number;
+  basis: string;
+  servingGrams: number | null;
+};
+
+/**
+ * Every figure the review draws, recomputed from the CURRENT grams and published inside the immutable
+ * snapshot (the U-84 pattern): the view reads these, it never calls a getter on the model in render, because
+ * the React Compiler memoizes `model.method()` on the stable model identity and would keep the first answer.
+ */
+export type ReviewFigures = {
+  /** Kcal of each item, keyed by item id. */
+  itemKcal: Readonly<Record<number, number>>;
+  mealKcal: number;
+  macros: { proteinG: number; carbsG: number; fatG: number };
+  hasHiddenFat: boolean;
+  hiddenFatAddedKcal: number;
+  hasUnresolved: boolean;
+  unresolvedCount: number;
+  isSaveEnabled: boolean;
 };
 
 export type ScanResult = {
@@ -79,7 +113,12 @@ export type ScanState = {
   goalKcal: number | null;
   streakCount: number | null;
   freezesLeft: number;
+  /** Derived from the fields above on every change; never set by hand. */
+  review: ReviewFigures;
 };
+
+/** `ScanState` before its derived figures: what the pure selectors read. */
+export type ScanStateInput = Omit<ScanState, 'review'>;
 
 /** What the saved card shows besides the toast. */
 export type SavedContext = {
