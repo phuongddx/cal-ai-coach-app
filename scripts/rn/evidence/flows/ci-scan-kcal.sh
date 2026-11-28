@@ -13,6 +13,14 @@
 set -uo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib.sh"
 
+# axe tap --label failed twice on the shutter of run 46193353982 while the screen was up
+# (the guidance text was in the dump), so: try the direct label tap first, then the dump-
+# centered tap of the same label (the spike-proven way for elements whose label tap misses).
+tap_button() { # label
+  tap_label "$1" && return 0
+  tap_label_xy "$1"
+}
+
 sim_boot
 sim_appearance light
 app_open "Today" 120 --ccFixtureCapture --ccScanScenario 200
@@ -22,19 +30,19 @@ tap_label "Scan food" || true
 sleep 2
 # The capture screen has no title; its guidance line is the proof that it mounted.
 wait_for_text "Fit the whole plate in the frame" 30 || true
-tap_label "Capture photo, button"
+tap_button "Capture photo, button"
 if ! wait_for_text "464 kcal" 10; then
-  tap_label "Capture photo, button"
+  tap_button "Capture photo, button"
   require_text "464 kcal" 20
 fi
 shot PL-12 ci-scan-kcal-464
 
 step "three taps on the plus: 320 g -> 350 g, 145 kcal/100 g -> 508"
-tap_label "Increase grams"
-tap_label "Increase grams"
-tap_label "Increase grams"
+tap_button "Increase grams"
+tap_button "Increase grams"
+tap_button "Increase grams"
 if ! wait_for_text "508 kcal" 10; then
-  tap_label "Increase grams" || true
+  tap_button "Increase grams" || true
   require_text "508 kcal" 20
 fi
 shot PL-12 ci-scan-kcal-508
