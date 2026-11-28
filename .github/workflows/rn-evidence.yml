@@ -6,8 +6,12 @@ name: RN Evidence
 # on its own branch (docs/rn-migration/findings/U-82b.md holds the three commands).
 #
 # The built app comes from a Debug xcodebuild whose DerivedData is cached under the hash of
-# everything the native build reads; a run after an unchanged native setup restores it and the
-# build step prints the hit and the duration.
+# everything the native build reads. Restore and save are separate: the save step runs even when
+# the job goes red later, so a failed first run still leaves the build behind for the retry. A
+# run after an unchanged native setup restores it, and the build step prints the hit and the
+# duration. The job gets 120 minutes: PR 58's runs measured 43 and 49 minutes up to the
+# installed app on the same image (build 33 and 38, first boot 6 and 5) before axe, the seed,
+# the flows, the upload and the cache save.
 
 on:
   workflow_dispatch:
@@ -28,7 +32,7 @@ jobs:
   evidence:
     name: Evidence flows on the Simulator
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
@@ -55,12 +59,12 @@ jobs:
         working-directory: apps/mobile
         run: npx expo prebuild --platform ios
 
-      - name: Cache the Simulator build
+      - name: Restore the Simulator build from the cache
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: apps/mobile/build
-          key: rn-evidence-build-${{ hashFiles('package-lock.json', 'apps/mobile/package.json', 'apps/mobile/app.config.ts', 'apps/mobile/modules/**', 'apps/mobile/plugins/**') }}
+          key: rn-evidence-build-${{ hashFiles('package-lock.json', 'apps/mobile/package.json', 'apps/mobile/app.config.ts', 'apps/mobile/modules/**', 'apps/mobile/plugins/**', 'apps/mobile/assets/**', 'apps/mobile/src/widgets/**') }}
 
       - name: Build the app for the Simulator
         working-directory: apps/mobile
@@ -78,6 +82,15 @@ jobs:
             build
           echo "build duration: $(( $(date +%s) - started ))s"
 
+      - name: Save the Simulator build into the cache
+        # Right after the build: a red seed, a failed flow or a timeout below still leaves the
+        # entry behind, so the retry is warm. Skipped when the restore hit (the key exists).
+        if: always() && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: apps/mobile/build
+          key: rn-evidence-build-${{ hashFiles('package-lock.json', 'apps/mobile/package.json', 'apps/mobile/app.config.ts', 'apps/mobile/modules/**', 'apps/mobile/plugins/**', 'apps/mobile/assets/**', 'apps/mobile/src/widgets/**') }}
+
       - name: Pick and boot the device (iPhone 17 Pro on the newest runtime of the image)
         run: |
           UDID="$(bash scripts/rn/ci/pick-evidence-device.sh)"
@@ -94,7 +107,8 @@ jobs:
           # The formula lives in a tap (the machine's 2.1.1 comes from the same one).
           brew tap cameroncooke/axe
           brew install cameroncooke/axe/axe
-          axe --version
+          mkdir -p artifacts
+          axe --version | tee artifacts/axe-version.txt
 
       - name: Seed the demo persona (the state flow 01 part 2 leaves behind)
         # run-all.sh does not install or seed; a subset without flow 01 needs a store whose gate
@@ -110,16 +124,18 @@ jobs:
           bash scripts/rn/ci/wait-metro.sh 180 "$RUNNER_TEMP/metro-seed.log"
           xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" --ccSeedNoTargets
           sleep 2
-          xcrun simctl openurl "$SIM_UDID" "$DEV_URL" || true
           seeded=0
-          for i in $(seq 1 240); do
+          # 300 s: the first bundle build of the seed Metro can be slow on a cold runner.
+          for i in $(seq 1 300); do
             if axe describe-ui --udid "$SIM_UDID" 2>/dev/null | grep -qF "Spaghetti Bolognese"; then
               seeded=1
               break
             fi
-            # Every 20 s: re-open the URL (a slow first bundle), tap the "Open in CoachCal?"
-            # dialog away when it is up, and retry the seed link. Silent when not there.
-            if [ "$((i % 20))" -eq 0 ]; then
+            # The seed link goes out from the first iterations, not only later: the app may sit
+            # on Today while the persona still loads. Every 10 s: the dev URL (a slow first
+            # bundle), the seed link, and the "Open in CoachCal?" dialog tapped away when it is
+            # up. Silent when the dialog is not there.
+            if [ "$((i % 10))" -eq 1 ]; then
               xcrun simctl openurl "$SIM_UDID" "$DEV_URL" >/dev/null 2>&1 || true
               axe tap --label Open --udid "$SIM_UDID" >/dev/null 2>&1 || true
               xcrun simctl openurl "$SIM_UDID" "coachcal:///?seed=1" >/dev/null 2>&1 || true
@@ -128,7 +144,7 @@ jobs:
             sleep 1
           done
           if [ "$seeded" -ne 1 ]; then
-            echo "FAIL: the demo persona was not seeded within 240 s"
+            echo "FAIL: the demo persona was not seeded within 300 s"
             axe describe-ui --udid "$SIM_UDID" 2>/dev/null | head -40 || true
             exit 1
           fi
@@ -147,6 +163,7 @@ jobs:
           fi
 
       - name: Run the evidence flows (run-all starts its own Metro; exit code = failed expectations)
+        id: flows
         env:
           FLOWS: ${{ inputs.flows }}
           COACHCAL_APP_PATH: ${{ github.workspace }}/apps/mobile/build/Build/Products/Debug-iphonesimulator/CoachCal.app
@@ -167,11 +184,18 @@ jobs:
               cp -R "$path" "artifacts/evidence/$path"
             fi
           done < <(git status --porcelain -z -- docs/rn-migration/evidence)
-          cp -R docs/rn-migration/evidence/transcripts artifacts/evidence/transcripts 2>/dev/null || true
+          # The transcripts say how the flows went; a job that never reached the flows (a red
+          # build, a red seed, a red device step) must not upload the committed green
+          # run-all.txt of a machine run.
+          if [ "${{ steps.flows.outcome }}" != "skipped" ]; then
+            cp -R docs/rn-migration/evidence/transcripts artifacts/evidence/transcripts 2>/dev/null || true
+          fi
           # The Metro log of run-all (COACHCAL_LOG_DIR) and the seed phase's Metro log.
           mkdir -p artifacts/rn-logs
           cp -R "$RUNNER_TEMP/rn-logs"/. artifacts/rn-logs/ 2>/dev/null || true
           cp "$RUNNER_TEMP/metro-seed.log" artifacts/rn-logs/metro-seed.log 2>/dev/null || true
+          # One line per step: status and outcome of the whole job, for reading a red run fast.
+          echo '${{ toJSON(steps) }}' | jq -r 'to_entries[] | "\(.key): \(.value.status) / outcome \(.value.outcome // "-")"' > artifacts/steps.txt 2>/dev/null || true
           echo "collected:"; find artifacts -type f | head -40
 
       - name: Upload the evidence artifact
