@@ -234,3 +234,4 @@ ts	unit	state	branch	pr	head	by	evidence
 2026-11-28T14:34:51Z	owner-parity-2130	open	rn/owner-parity-2130	71	0f6eaa3	CoachCal (owner)	documentation only: DY-08 todo to partial, DY-01 to DY-07 say what PR 37 and PR 63 put on main and that their evidence is PR 62; parity-check 89 rows, 0 problem(s)
 2026-11-28T14:34:51Z	owner-gate-guard	open	rn/owner-gate-guard	72	-	CoachCal (owner)	the snapshot guard joins the root scripts, the test job of RN CI, scripts/rn/gate.sh and rule 10; npm run test:guard passes on the tree (6 tests); the compiled Jest run waits for the scan (U-72c); RN CI on the head runs the new step
 2026-11-28T14:34:51Z	messages	unsent	-	-	-	-	four messages wait since 21:27 because the agents server answers unauthorized: the correction of PR 63 and PR 66 to Worker-S2, the correction of PR 70 to Worker-G2, U-72c to Worker-S1 after the capture, the re-capture of the diary to Worker-G2 after U-80; the text is in pending.md
+
