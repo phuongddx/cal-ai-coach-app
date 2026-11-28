@@ -30,7 +30,8 @@ type Harness = {
   deps: DiaryDeps;
   model: ReturnType<typeof createDiaryDayModel>;
   dispatch: () => Promise<void>;
-  holdNextPush: () => void;
+  /** Holds the next push; resolves once the engine is INSIDE it (it has read its ops). */
+  holdNextPush: () => Promise<void>;
   releaseIfHeld: () => void;
 };
 
@@ -39,11 +40,15 @@ async function makeHarness(): Promise<Harness> {
   const server = new FakeServer();
   let release: (() => void) | null = null;
   let held: Promise<void> | null = null;
+  let enteredPush: (() => void) | null = null;
 
   /** Wraps the fake server so a test can hold the next push (the in-flight case). */
   const transport: SyncTransport = {
     push: async (operations) => {
-      if (held !== null) await held;
+      if (held !== null) {
+        enteredPush?.();
+        await held;
+      }
       return server.push(operations);
     },
     pull: async (cursor) => server.pull(cursor, 50),
@@ -86,6 +91,9 @@ async function makeHarness(): Promise<Harness> {
     holdNextPush() {
       held = new Promise<void>((resolve) => {
         release = resolve;
+      });
+      return new Promise<void>((resolve) => {
+        enteredPush = resolve;
       });
     },
     releaseIfHeld() {
@@ -174,8 +182,9 @@ describe('the diary undo through the sync engine (the second correction, T1 to T
     const item = harness.model.items('dinner')[0];
 
     await harness.model.delete(item);
-    harness.holdNextPush();
+    const pushEntered = harness.holdNextPush();
     const dispatching = harness.dispatch(); // the engine reads the tombstone op; the push waits
+    await pushEntered; // the engine has read its batch: the undo meets a push in flight, not an unread op
 
     await harness.model.undoDelete(item);
     harness.releaseIfHeld();

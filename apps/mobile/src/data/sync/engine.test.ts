@@ -203,11 +203,11 @@ describe('sync engine', () => {
     engine.setForcedOffline(false);
     const result = await engine.sync();
     expect(result.status).toBe('synced');
-    expect(result.pushed).toBe(3);
+    expect(result.pushed).toBe(1); // as the shipped store: only the newest op of the record (the tombstone) travels
 
     const serverRecordB = server.records.get(meal.id);
     expect(serverRecordB?.deleted).toBe(true);
-    expect(serverRecordB?.serverVersion).toBe(3);
+    expect(serverRecordB?.serverVersion).toBe(1);
     expect(await store.outboxCount()).toBe(0);
     expect(await store.getMeal(meal.id)).toBeNull();
   });

@@ -137,7 +137,7 @@ describe('U-85: the local fields of an entry written twice before its dispatch s
     t.server.pushError = new SyncError('offline', 'the device is offline');
 
     await expect(t.engine.dispatch()).rejects.toBeInstanceOf(SyncError);
-    expect((await t.pendingIds()).length).toBeGreaterThan(0); // the failed push lost nothing: the outbox still holds the write
+    expect(await t.pendingIds()).toHaveLength(1); // after the failed push exactly one op is left: the newest write, the older one was superseded
     expect(await fetchDiaryEntryDetail(t.fixture.db, ENTRY_ID)).toMatchObject({ grams: 180, source: 'scan' });
 
     t.fixture.setClock(T0 + 60_000); // past the backoff of the failed attempt
@@ -163,6 +163,7 @@ describe('U-85: the local fields of an entry written twice before its dispatch s
 
     const result = await t.engine.dispatch();
 
+    expect(result.pushed).toBe(1); // only the tombstone travels: the two upserts behind it are superseded
     expect(result.poisoned).toBe(0);
     expect(t.engine.lastResult().status).toBe('synced');
     expect(await t.pendingIds()).toEqual([]);
@@ -180,8 +181,9 @@ describe('U-85: the local fields of an entry written twice before its dispatch s
     await t.remove(T0 + 1_000); // the delete
     await t.write('Salad', T0 + 2_000, scannedDetail('Salad', 220, 180)); // the undo logs it again under the same id
 
-    await t.engine.dispatch();
+    const result = await t.engine.dispatch();
 
+    expect(result.pushed).toBe(1); // only the newest write travels: the tombstone behind it is superseded
     expect(await t.pendingIds()).toEqual([]);
     expect(t.server.records.get(ENTRY_ID)).toMatchObject({ name: 'Salad', kcal: 180, deleted: false, updatedAt: T0 + 2_000 });
     expect(await fetchDiaryEntry(t.fixture.db, ENTRY_ID)).toMatchObject({ displayText: 'Salad', deletedAt: null });
