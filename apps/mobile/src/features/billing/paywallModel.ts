@@ -9,8 +9,9 @@
  * detail are whatever the injected loader returned (`null` renders "Price
  * unavailable"), so the screen can never show a sample price (D13).
  *
- * React surface: the model bumps a `revision` on every mutation, so the screen
- * subscribes with `useSyncExternalStore(model.subscribe, model.getRevision)`.
+ * React surface: every mutation publishes a new snapshot (`publish()`), so the screen
+ * subscribes with `useSyncExternalStore(model.subscribe, model.getSnapshot)` and reads
+ * only that snapshot (U-84).
  */
 
 /** One plan option exactly as the store reported it — no invented fields. */
@@ -42,6 +43,15 @@ export interface PaywallModelDeps {
   purchase: (optionId: string) => Promise<void>;
 }
 
+/**
+ * What the paywall draws, replaced on every mutation (never mutated): the React Compiler treats a
+ * value that keeps its identity as unchanged, so the view reads this object, not the model's fields.
+ */
+export interface PaywallSnapshot {
+  readonly state: PaywallState;
+  readonly restoreError: string | null;
+}
+
 export class PaywallModel {
   state: PaywallState = { kind: 'loading' };
 
@@ -51,15 +61,17 @@ export class PaywallModel {
   private readonly deps: PaywallModelDeps;
 
   private revision = 0;
+  private snapshot: PaywallSnapshot;
   private readonly subscribers = new Set<() => void>();
 
   constructor(deps: PaywallModelDeps) {
     this.deps = deps;
+    this.snapshot = this.publish();
   }
 
   // -- React seam ------------------------------------------------------------
 
-  /** Re-renders subscribers on every mutation; snapshot is a stable number. */
+  /** Re-renders subscribers on every mutation; `getSnapshot` returns the snapshot `publish()` replaced. */
   readonly subscribe = (listener: () => void): (() => void) => {
     this.subscribers.add(listener);
     return () => {
@@ -69,8 +81,16 @@ export class PaywallModel {
 
   readonly getRevision = (): number => this.revision;
 
+  /** The published snapshot — `useSyncExternalStore(model.subscribe, model.getSnapshot)`. */
+  readonly getSnapshot = (): PaywallSnapshot => this.snapshot;
+
+  private publish(): PaywallSnapshot {
+    return { state: this.state, restoreError: this.restoreError };
+  }
+
   private touch(): void {
     this.revision += 1;
+    this.snapshot = this.publish();
     for (const listener of [...this.subscribers]) listener();
   }
 
