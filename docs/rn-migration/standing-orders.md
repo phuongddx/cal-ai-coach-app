@@ -104,11 +104,11 @@ that has to be repeated in briefs belongs here.
 23. `bash scripts/rn/evidence/run-all.sh` rewrites the screenshot of every row it covers. After it
     runs, restore the screenshots outside the evidence paths your brief names writable
     (`git checkout -- <path>`): a pull request changes no screenshot outside its own rows.
-24. A Simulator session holds `/tmp/coachcal-rn-sim.lock` (its pid inside) from its first command
-    until it reports: `mkdir /tmp/coachcal-rn-sim.lock && echo $$ > /tmp/coachcal-rn-sim.lock/pid`.
-    A session that finds the folder with a living pid stops and reports; a gate is not run while
-    the folder exists. The session removes the folder when it reports, after Metro is stopped and
-    the Simulator is shut down.
+24. A Simulator session holds `/tmp/coachcal-rn-sim.lock` from its first command until it
+    reports: `mkdir /tmp/coachcal-rn-sim.lock && date > /tmp/coachcal-rn-sim.lock/start`. The
+    folder is the signal: a session that finds it stops and reports, and a gate is not run while
+    it exists. The session removes the folder when it reports, after Metro is stopped and the
+    Simulator is shut down. A folder left by a session that died is the owner's to remove.
 
 ## Report format
 
