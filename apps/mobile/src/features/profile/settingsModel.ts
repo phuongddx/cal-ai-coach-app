@@ -12,9 +12,9 @@
  * never enters this feature (invariant I7) and every screen re-renders through
  * the design hooks.
  *
- * React surface: the model bumps a `revision` on every mutation, so screens
- * subscribe with `useSyncExternalStore(model.subscribe, model.getRevision)`
- * and read the fields directly — the RN counterpart of Swift's `@Observable`.
+ * React surface: every mutation publishes a new snapshot (`publish()`), so screens
+ * subscribe with `useSyncExternalStore(model.subscribe, model.getSnapshot)` and read
+ * only that snapshot (U-84) — the RN counterpart of Swift's `@Observable`.
  */
 
 /** Constructor-injected dependencies (SettingsDetailView's injected closures). */
@@ -119,7 +119,7 @@ export class SettingsModel {
 
   // -- React seam ------------------------------------------------------------
 
-  /** Re-renders subscribers on every mutation; snapshot is a stable number. */
+  /** Re-renders subscribers on every mutation; `getSnapshot` returns the snapshot `publish()` replaced. */
   readonly subscribe = (listener: () => void): (() => void) => {
     this.subscribers.add(listener);
     return () => {

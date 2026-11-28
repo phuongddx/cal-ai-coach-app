@@ -191,7 +191,7 @@ export class OnboardingModel {
 
   // -- React seam ------------------------------------------------------------
 
-  /** Re-renders subscribers on every mutation; snapshot is a stable number. */
+  /** Re-renders subscribers on every mutation; `getSnapshot` returns the snapshot `publish()` replaced. */
   readonly subscribe = (listener: () => void): (() => void) => {
     this.subscribers.add(listener);
     return () => {
