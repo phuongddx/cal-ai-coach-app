@@ -8,9 +8,10 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "prebuild:ios": "expo prebuild --platform ios",
-    "test": "jest",
+    "test": "jest --config jest.compiler.config.js",
     "typecheck": "tsc --noEmit",
-    "test:compiler": "jest --config jest.compiler.config.js",
+    "test:compiler": "npm run test",
+    "test:plain": "jest",
     "test:guard": "node --test src/features/snapshotRead.guard.test.mjs"
   },
   "dependencies": {

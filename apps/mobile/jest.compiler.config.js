@@ -1,6 +1,7 @@
 /**
- * The mobile Jest config with the React Compiler on (`npm run test:compiler`). Everything is the
- * plain config; only the transform of source files changes.
+ * The mobile Jest config with the React Compiler on: the default run of this workspace
+ * (`npm test`; `npm run test:compiler` is its alias). `npm run test:plain` uses `jest.config.js`
+ * without the compiler. Everything is the plain config; only the transform of source files changes.
  */
 const base = require('./jest.config');
 const preset = require('jest-expo/ios/jest-preset');

@@ -51,8 +51,8 @@ that has to be repeated in briefs belongs here.
    Jest case per old test case, same behavior sentence as the test name.
 10. The verdict of a merge comes from GitHub Actions (PR 65, 2026-11-28). Before you report,
     `gh pr checks <number>` shows the check `RN CI` green in both jobs on the head of your pull
-    request (typecheck, Jest, the snapshot guard of the mobile app, the compliance check of the
-    artifact and the parity gate; the API
+    request (typecheck, Jest, with the mobile suites under the React Compiler, the snapshot guard of
+    the mobile app, the compliance check of the artifact and the parity gate; the API
     suites against PostgreSQL 17, the smoke and the sync scripts), and `RN iOS` green when your pull request changes the app under
     `apps/mobile` and that workflow is on `main`. Quote them in the report. Run
     `bash scripts/rn/gate.sh` at the repo root only when a check is red and you need its log on
