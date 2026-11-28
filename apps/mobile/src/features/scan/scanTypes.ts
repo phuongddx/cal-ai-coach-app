@@ -141,11 +141,32 @@ export interface ScanPersistence {
   loadSavedContext(day: string): Promise<SavedContext>;
 }
 
-/** `CoachCalLiveActivityAttributes` content: calories left plus the ED-safe flag, read at save time. */
-export type ScanActivityContent = { caloriesRemaining: number; isEdSafe: boolean };
+/** The three looks of the scan Live Activity (U-78): the scan is read, the result is ready, the scan failed. */
+export type ScanActivityStage = 'processing' | 'ready' | 'failed';
+export type ScanActivityConfidence = 'high' | 'medium' | 'low';
+
+/**
+ * `CoachCalLiveActivityAttributes` content. `caloriesRemaining` and `isEdSafe` are the old contract and keep
+ * their names; the rest is new. In ED-safe mode `kcal` is null: no kilocalorie figure leaves the app (the confidence tier does).
+ */
+export type ScanActivityContent = {
+  caloriesRemaining: number;
+  isEdSafe: boolean;
+  stage: ScanActivityStage;
+  /** The captured still; null for a described meal. The real port copies it into the App Group. */
+  thumb: ThumbSource | null;
+  title: string | null;
+  kcal: number | null;
+  confidence: ScanActivityConfidence | null;
+  itemCount: number | null;
+  failureReason: string | null;
+};
 export type ScanActivityAttributes = { mealSlot: MealSlot };
 
-/** The Live Activity port (PL-12). The real implementation is U-43; the model only calls it. */
+/**
+ * The Live Activity port (PL-12). `start` runs when a scan starts and returns null when the system refuses.
+ * No call may throw into the scan: the model swallows a rejection.
+ */
 export interface ScanActivityPort {
   start(attributes: ScanActivityAttributes, content: ScanActivityContent): Promise<string | null>;
   update(activityId: string, content: ScanActivityContent): Promise<void>;
