@@ -83,16 +83,18 @@ export function DiaryDayView({ model, deps, onCapture }: DiaryDayViewProps) {
   // view unmounts, and the presentation checks the view is still there.
   const actionSheetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = useRef(true);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // Set back to true on every mount: under StrictMode the first cleanup runs
+    // before the real mount and would leave the flag false for good.
+    mountedRef.current = true;
+    return () => {
       mountedRef.current = false;
       if (actionSheetTimerRef.current !== null) {
         clearTimeout(actionSheetTimerRef.current);
         actionSheetTimerRef.current = null;
       }
-    },
-    [],
-  );
+    };
+  }, []);
 
   // The five-second window of the toast at the front of the queue: it counts
   // from the moment THIS toast appeared (a later enqueue never resets it).
