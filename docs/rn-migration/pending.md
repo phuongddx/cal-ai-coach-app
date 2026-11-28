@@ -27,6 +27,32 @@ the merge is computed before with `git merge-tree --write-tree` and compared aft
 | U-72e | nobody | waits for U-72c | - |
 | U-24, U-50 | nobody | U-24 after PR 66 (it touches settings and coach); U-50 needs the accounts of Sentry and PostHog | briefs to write |
 
+## Could not be sent at 21:27: the agents server answered "unauthorized" again
+
+The messages below are written; send them when the server answers. Until then the pulls wait.
+
+- **To Worker-S2 (thread c22ca8d0, rework), after the merges**: the correction of PR 63 and PR 66
+  on the merged heads. ON A: `canInstrument` true or `instrument: false` inward in
+  `apps/mobile/jest.compiler-transformer.js`; the dead spy of `DiaryDayViewSnapshot.test.tsx`
+  removed; the midnight consequence of the today flag written in the findings (or pinned by a
+  test that moves the clock). ON B: the `GeneratingPlanScreen` case and row; the limits of the
+  guard in its header and in section 8, plus the exact rule `model.getSnapshot()` under
+  `src/features` with its test; the three sentences aligned with their tests; the five comments
+  of the models; one paragraph on the values derived from the clock and fixed at publish. Then
+  `npm test`, `npm run test:compiler` (the two failures of the scan are known), `npm run test:guard`
+  quoted on each head; push both; read the check once on each head. Timebox 60 minutes. PR 63
+  (A) is MERGED (35fd2ba): A's notes can land in the branch of B or in the small pull request of
+  the notes of PR 37.
+- **To Worker-G2 (thread 11b3cc20, rework)**: the correction of PR 70 on head `85c2404`, from
+  `reviews/U-77ce-PR-70.md`: findings 2 to 5 (the caret of row 109 said or taken again; the
+  differences of rows 61, 62 and 108 to 111 that the rows do not carry; the reason of the derived
+  row: a 429 carries VALIDATION_ERROR and draws the line of the frame) and notes 6, 7, 8 and 12.
+  Twenty minutes, no Simulator.
+- **To Worker-S1 (thread 1c13f27f or a new thread) after the second capture of PR 67**: U-72c
+  (briefs/U-72c.md): PR 37 and PR 63 are on main, so its condition holds.
+- **To Worker-G2 (a new thread) after U-80 and the correction of PR 70**: the re-capture of the
+  diary rows on PR 62 (the worktree rn-u-74e, a merge of main first), with the Simulator.
+
 ## The lines the owner writes into threads
 
 - To Worker-S1 when PR 63 is merged: "U-72c" (a new branch from the new main).
