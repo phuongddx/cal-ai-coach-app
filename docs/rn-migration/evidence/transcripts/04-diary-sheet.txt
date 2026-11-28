@@ -2,14 +2,14 @@
   ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
 
 === opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=92.333335876464844)
+  ok: found title 'Today' (Heading at y=318)
   ok: app is showing 'Today' (attempt 1)
 
 === deep link: coachcal://diary ===
 
 === the diary sheet shows its date title and the meal sections ===
   ok: the diary sheet is open (date title and Breakfast section)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/DY-01/04-diary-sheet.png (299 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/tmp/DY-01-04-diary-sheet.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/DY-01/04-diary-sheet.png (304 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/DY-01-04-diary-sheet.png
 
 === flow done — 0 failed ===

@@ -1,8 +1,10 @@
-run-all start: 2026-11-27 22:14:38
-worktree: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81
+run-all start: 2026-11-28 20:44:13
+worktree: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce
 simulator: A902237E-29DE-4A6F-9E93-23199FC2107F / app: com.nextlabs.coachcal
 
-########## flow 01-first-launch ##########
+########## flow ember-u-77ce ##########
+
+=== setup: a fresh install, the demo persona (target 2150), light ===
   ok: simulator already booted
   ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
   ok: appearance light
@@ -11,212 +13,135 @@ simulator: A902237E-29DE-4A6F-9E93-23199FC2107F / app: com.nextlabs.coachcal
   ok: uninstalled + installed com.nextlabs.coachcal
   ok: app: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-native/apps/mobile/build-output/CoachCal-dev.app
 
-=== part 1: a fresh install shows onboarding ===
-
 === opening the app via the dev client URL ===
   ok: found title 'Track calories with a photo' (StaticText at y=370)
   ok: app is showing 'Track calories with a photo' (attempt 1)
-  ok: found text: Get started
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/PL-01/fresh-install-after.png (174 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/tmp/PL-01-fresh-install-after.png
-
-=== part 2: seed the demo persona, then show Today ===
 
 === opening the app via the dev client URL with launch arguments: --ccSeedNoTargets ===
   ok: launched com.nextlabs.coachcal with: --ccSeedNoTargets
-  ok: found title 'Today' (Heading at y=92.333335876464844)
+  ok: found title 'Today' (Heading at y=318)
   ok: app is showing 'Today' (attempt 1)
 
 === deep link: coachcal:///?seed=1 ===
-  ok: found title 'Today' (Heading at y=92.333335876464844)
-  ok: found text: Spaghetti Bolognese
+  ok: found title 'Today' (Heading at y=318)
+  ok: found text: calories remaining
 
-=== opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=92.333335876464844)
-  ok: app is showing 'Today' (attempt 1)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/PL-01/01-first-launch-light.png (386 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/tmp/PL-01-01-first-launch-light.png
-
-=== switch to dark ===
-  ok: appearance dark
-  ok: found text: Today
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/PL-01/01-first-launch-dark.png (373 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/tmp/PL-01-01-first-launch-dark.png
-  ok: appearance light
-
-=== flow done — 0 failed ===
-########## flow 01-first-launch: 0 failed ##########
-
-########## flow 02-tabs ##########
-  ok: simulator already booted
-  ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
-
-=== opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=92.333335876464844)
-  ok: app is showing 'Today' (attempt 1)
-
-=== tab: Progress ===
-  tap 'Progress' (RadioButton) at (158, 822) from frame x=110.66666666666669 y=795 w=95 h=54
-  ok: tap at (158, 822)
-  ok: found title 'Progress' (StaticText at y=370)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/PL-01/02-tab-progress.png (582 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/tmp/PL-01-02-tab-progress.png
-
-=== tab: Coach ===
-  tap 'Coach' (RadioButton) at (243, 822) from frame x=196.33333333333334 y=795 w=95.000000000000028 h=54
-  ok: tap at (243, 822)
-  ok: found title 'TODAY'S INSIGHTS' (Heading at y=370)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/PL-01/02-tab-coach.png (426 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/tmp/PL-01-02-tab-coach.png
-
-=== tab: Profile ===
-  tap 'Profile' (RadioButton) at (329, 822) from frame x=282 y=795 w=95 h=54
-  ok: tap at (329, 822)
-  ok: found title 'GOALS & TARGETS' (Heading at y=370)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/PL-01/02-tab-profile.png (334 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/tmp/PL-01-02-tab-profile.png
-
-=== back to Today ===
-  tap 'Today' (RadioButton) at (72, 822) from frame x=25 y=795 w=95 h=54
-  ok: tap at (72, 822)
-  ok: found title 'Today' (Heading at y=92.333335876464844)
-
-=== flow done — 0 failed ===
-########## flow 02-tabs: 0 failed ##########
-
-########## flow 03-today-seeded ##########
-  ok: simulator already booted
-  ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
-  ok: appearance light
-
-=== opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=92.333335876464844)
-  ok: app is showing 'Today' (attempt 1)
-
-=== seed via the debug deep link ===
-
-=== deep link: coachcal://debug?action=seed ===
-  ok: found title 'Debug console' (Heading at y=118.66666666666669)
-
-=== deep link: coachcal:/// ===
-  ok: found title 'Today' (Heading at y=92.333335876464844)
-
-=== the seeded meals must be in the tree ===
-  ok: found text: Chicken rice bowl
-  ok: found text: Overnight oats
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/TD-01/03-today-seeded-light.png (387 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/tmp/TD-01-03-today-seeded-light.png
-
-=== seeded Today in dark ===
-  ok: appearance dark
-  ok: found text: Chicken rice bowl
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/TD-01/03-today-seeded-dark.png (375 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/tmp/TD-01-03-today-seeded-dark.png
-  ok: appearance light
-
-=== flow done — 0 failed ===
-########## flow 03-today-seeded: 0 failed ##########
-
-########## flow 04-diary-sheet ##########
-  ok: simulator already booted
-  ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
-
-=== opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=92.333335876464844)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal://diary ===
-
-=== the diary sheet shows its date title and the meal sections ===
-  ok: the diary sheet is open (date title and Breakfast section)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/DY-01/04-diary-sheet.png (299 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/tmp/DY-01-04-diary-sheet.png
-
-=== flow done — 0 failed ===
-########## flow 04-diary-sheet: 0 failed ##########
-
-########## flow 05-debug-console ##########
-  ok: simulator already booted
-  ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
-
-=== opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=92.333335876464844)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal://debug ===
-  ok: found title 'Debug console' (Heading at y=118.66666666666669)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/PL-05/05-debug-console.png (339 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/tmp/PL-05-05-debug-console.png
-
-=== flow done — 0 failed ===
-########## flow 05-debug-console: 0 failed ##########
-
-########## flow 06-launch-args ##########
-  ok: simulator already booted
-  ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
-
-=== opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=92.333335876464844)
-  ok: app is showing 'Today' (attempt 1)
-
-=== --ccForceOffline: the sync engine reports offline ===
-
-=== opening the app via the dev client URL with launch arguments: --ccForceOffline ===
-  ok: launched com.nextlabs.coachcal with: --ccForceOffline
-  ok: found title 'Today' (Heading at y=92.333335876464844)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal://debug ===
-  ok: found title 'Debug console' (Heading at y=118.66666666666669)
-  ok: switch --ccForceOffline on the Debug console (1)
-  ok: found text: Ember offline chip follows the engine: offline
-
-=== --ccDisableAnimations: the switch is set at launch ===
-
-=== opening the app via the dev client URL with launch arguments: --ccDisableAnimations ===
-  ok: launched com.nextlabs.coachcal with: --ccDisableAnimations
-  ok: found title 'Today' (Heading at y=92.333335876464844)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal://debug ===
-  ok: found title 'Debug console' (Heading at y=118.66666666666669)
-  ok: switch --ccDisableAnimations on the Debug console (1)
-
-=== --ccFixtureCapture: the scan flow uses fixtures ===
-
-=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture ===
-  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture
-  ok: found title 'Today' (Heading at y=92.333335876464844)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal://debug ===
-  ok: found title 'Debug console' (Heading at y=118.66666666666669)
-  ok: switch --ccFixtureCapture on the Debug console (1)
-
-=== --ccRequireSignIn: the gate asks for a session (seeded target, no session) ===
+=== the entry step, signed out (--ccRequireSignIn), light (frame 61) ===
 
 === opening the app via the dev client URL with launch arguments: --ccRequireSignIn ===
   ok: launched com.nextlabs.coachcal with: --ccRequireSignIn
-  ok: found title 'Sign in to CoachCal' (StaticText at y=354)
-  ok: app is showing 'Sign in to CoachCal' (attempt 1)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/PL-05/launch-args-require-sign-in.png (116 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/tmp/PL-05-launch-args-require-sign-in.png
+  ok: found title 'Sign in to keep your diary safe' (Heading at y=354)
+  ok: app is showing 'Sign in to keep your diary safe' (attempt 1)
+  ok: the Apple button is drawn (the availability check asks for the capability, not for an account)
+  ok: 'Continue with email' is on screen
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-entry-light.png (188 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-entry-light.png
+  final size: 188 KB
 
-=== deep link: coachcal://debug ===
-  ok: found title 'Debug console' (Heading at y=118.66666666666669)
-  ok: switch --ccRequireSignIn on the Debug console (1)
+=== the entry step in dark (frame 62) ===
+  ok: appearance dark
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-entry-dark.png (188 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-entry-dark.png
+  final size: 188 KB
+  ok: appearance light
 
-=== --ccFreshStart: the local data is wiped, so the gate shows onboarding ===
+=== High Contrast of the entry step (the Simulator's increase_contrast setting, next to 61) ===
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-entry-high-contrast.png (184 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-entry-high-contrast.png
+  final size: 184 KB
 
-=== opening the app via the dev client URL with launch arguments: --ccFreshStart ===
-  ok: launched com.nextlabs.coachcal with: --ccFreshStart
-  ok: found title 'Track calories with a photo' (StaticText at y=370)
-  ok: app is showing 'Track calories with a photo' (attempt 1)
-  ok: found text: Get started
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/PL-05/launch-args-fresh-start.png (174 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/tmp/PL-05-launch-args-fresh-start.png
+=== the e-mail step, an address pasted (frames 108, 109) ===
+  ok: tap --label Continue with email
+  ok: found text: We'll email you a 6-digit code
+Copied 16 bytes to the clipboard of A902237E-29DE-4A6F-9E93-23199FC2107F (sha256 433ea250d519dfd6fb04c61ac7995a5b088c673151b3ab62305137d72eba6fed)
+  ok: found text: minh@example.com
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-email-light.png (131 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-email-light.png
+  final size: 131 KB
+  ok: appearance dark
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-email-dark.png (132 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-email-dark.png
+  final size: 132 KB
+  ok: appearance light
+
+=== the code could not be sent (frames 110, 111): an address the contract refuses ===
+
+=== opening the app via the dev client URL with launch arguments: --ccRequireSignIn ===
+  ok: launched com.nextlabs.coachcal with: --ccRequireSignIn
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=60):
+Simulator device failed to open exp+coachcal://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081.
+Operation timed out
+Underlying error (domain=NSPOSIXErrorDomain, code=60):
+	The operation couldn’t be completed. Operation timed out
+	Operation timed out
+  note: simctl openurl timed out (attempt 1)
+  ok: found title 'Sign in to keep your diary safe' (Heading at y=354)
+  ok: app is showing 'Sign in to keep your diary safe' (attempt 1)
+  ok: tap --label Continue with email
+  ok: found text: We'll email you a 6-digit code
+Copied 17 bytes to the clipboard of A902237E-29DE-4A6F-9E93-23199FC2107F (sha256 f1291f2f44257b0fe09d4e2377745274a47a61f6f758ada926c9680c38ec2eb5)
+  ok: found text: minh@example..com
+  ok: tap --label Send code
+  ok: found text: We couldn't send the code
+  ok: the send-refusal line is on screen
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-code-could-not-be-sent-light.png (150 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-code-could-not-be-sent-light.png
+  final size: 150 KB
+  ok: appearance dark
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-code-could-not-be-sent-dark.png (150 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-code-could-not-be-sent-dark.png
+  final size: 150 KB
+  ok: appearance light
+
+=== a real code, then a wrong one (frames 114, 115) ===
+
+=== opening the app via the dev client URL with launch arguments: --ccRequireSignIn ===
+  ok: launched com.nextlabs.coachcal with: --ccRequireSignIn
+  ok: found title 'Sign in to keep your diary safe' (Heading at y=354)
+  ok: app is showing 'Sign in to keep your diary safe' (attempt 1)
+  ok: tap --label Continue with email
+  ok: found text: We'll email you a 6-digit code
+Copied 16 bytes to the clipboard of A902237E-29DE-4A6F-9E93-23199FC2107F (sha256 433ea250d519dfd6fb04c61ac7995a5b088c673151b3ab62305137d72eba6fed)
+  ok: found text: minh@example.com
+  ok: tap --label Send code
+  ok: found text: Enter the code
+  code A from the API log: 006285
+  ok: six digits in, Verify enabled
+  ok: the wrong code is in the cells
+  ok: tap --label Verify
+  ok: found text: That code is wrong or has expired
+  ok: the wrong-code line is on screen
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-wrong-code-light.png (168 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-wrong-code-light.png
+  final size: 168 KB
+  ok: appearance dark
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-wrong-code-dark.png (168 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-wrong-code-dark.png
+  final size: 168 KB
+  ok: appearance light
+
+=== the six digits of the API log pasted (frames 112, 113) ===
+  ok: tap --label Back
+  ok: found text: We'll email you a 6-digit code
+  ok: back on the e-mail step, the address kept
+  ok: tap --label Send code
+  ok: found text: Enter the code
+  code B from the API log: 737597
+  ok: six digits in, Verify enabled
+  ok: the six digits of the API log are in the cells
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-code-entry-light.png (150 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-code-entry-light.png
+  final size: 150 KB
+  ok: appearance dark
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-code-entry-dark.png (151 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-code-entry-dark.png
+  final size: 151 KB
+  ok: appearance light
+
+=== put the Simulator back: terminate the app, light, contrast off, keyboard setting back ===
+  ok: appearance light
 
 === flow done — 0 failed ===
-########## flow 06-launch-args: 0 failed ##########
+########## flow ember-u-77ce: 0 failed ##########
 
-run-all done: 0 failed (transcripts: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-81/docs/rn-migration/evidence/transcripts)
+run-all done: 0 failed (transcripts: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/transcripts)

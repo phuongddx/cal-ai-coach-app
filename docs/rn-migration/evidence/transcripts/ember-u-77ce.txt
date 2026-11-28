@@ -1,0 +1,139 @@
+
+=== setup: a fresh install, the demo persona (target 2150), light ===
+  ok: simulator already booted
+  ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
+  ok: appearance light
+
+=== fresh install of the built dev client ===
+  ok: uninstalled + installed com.nextlabs.coachcal
+  ok: app: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-native/apps/mobile/build-output/CoachCal-dev.app
+
+=== opening the app via the dev client URL ===
+  ok: found title 'Track calories with a photo' (StaticText at y=370)
+  ok: app is showing 'Track calories with a photo' (attempt 1)
+
+=== opening the app via the dev client URL with launch arguments: --ccSeedNoTargets ===
+  ok: launched com.nextlabs.coachcal with: --ccSeedNoTargets
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal:///?seed=1 ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: found text: calories remaining
+
+=== the entry step, signed out (--ccRequireSignIn), light (frame 61) ===
+
+=== opening the app via the dev client URL with launch arguments: --ccRequireSignIn ===
+  ok: launched com.nextlabs.coachcal with: --ccRequireSignIn
+  ok: found title 'Sign in to keep your diary safe' (Heading at y=354)
+  ok: app is showing 'Sign in to keep your diary safe' (attempt 1)
+  ok: the Apple button is drawn (the availability check asks for the capability, not for an account)
+  ok: 'Continue with email' is on screen
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-entry-light.png (188 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-entry-light.png
+  final size: 188 KB
+
+=== the entry step in dark (frame 62) ===
+  ok: appearance dark
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-entry-dark.png (188 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-entry-dark.png
+  final size: 188 KB
+  ok: appearance light
+
+=== High Contrast of the entry step (the Simulator's increase_contrast setting, next to 61) ===
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-entry-high-contrast.png (184 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-entry-high-contrast.png
+  final size: 184 KB
+
+=== the e-mail step, an address pasted (frames 108, 109) ===
+  ok: tap --label Continue with email
+  ok: found text: We'll email you a 6-digit code
+Copied 16 bytes to the clipboard of A902237E-29DE-4A6F-9E93-23199FC2107F (sha256 433ea250d519dfd6fb04c61ac7995a5b088c673151b3ab62305137d72eba6fed)
+  ok: found text: minh@example.com
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-email-light.png (131 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-email-light.png
+  final size: 131 KB
+  ok: appearance dark
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-email-dark.png (132 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-email-dark.png
+  final size: 132 KB
+  ok: appearance light
+
+=== the code could not be sent (frames 110, 111): an address the contract refuses ===
+
+=== opening the app via the dev client URL with launch arguments: --ccRequireSignIn ===
+  ok: launched com.nextlabs.coachcal with: --ccRequireSignIn
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=60):
+Simulator device failed to open exp+coachcal://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081.
+Operation timed out
+Underlying error (domain=NSPOSIXErrorDomain, code=60):
+	The operation couldn’t be completed. Operation timed out
+	Operation timed out
+  note: simctl openurl timed out (attempt 1)
+  ok: found title 'Sign in to keep your diary safe' (Heading at y=354)
+  ok: app is showing 'Sign in to keep your diary safe' (attempt 1)
+  ok: tap --label Continue with email
+  ok: found text: We'll email you a 6-digit code
+Copied 17 bytes to the clipboard of A902237E-29DE-4A6F-9E93-23199FC2107F (sha256 f1291f2f44257b0fe09d4e2377745274a47a61f6f758ada926c9680c38ec2eb5)
+  ok: found text: minh@example..com
+  ok: tap --label Send code
+  ok: found text: We couldn't send the code
+  ok: the send-refusal line is on screen
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-code-could-not-be-sent-light.png (150 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-code-could-not-be-sent-light.png
+  final size: 150 KB
+  ok: appearance dark
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-code-could-not-be-sent-dark.png (150 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-code-could-not-be-sent-dark.png
+  final size: 150 KB
+  ok: appearance light
+
+=== a real code, then a wrong one (frames 114, 115) ===
+
+=== opening the app via the dev client URL with launch arguments: --ccRequireSignIn ===
+  ok: launched com.nextlabs.coachcal with: --ccRequireSignIn
+  ok: found title 'Sign in to keep your diary safe' (Heading at y=354)
+  ok: app is showing 'Sign in to keep your diary safe' (attempt 1)
+  ok: tap --label Continue with email
+  ok: found text: We'll email you a 6-digit code
+Copied 16 bytes to the clipboard of A902237E-29DE-4A6F-9E93-23199FC2107F (sha256 433ea250d519dfd6fb04c61ac7995a5b088c673151b3ab62305137d72eba6fed)
+  ok: found text: minh@example.com
+  ok: tap --label Send code
+  ok: found text: Enter the code
+  code A from the API log: 006285
+  ok: six digits in, Verify enabled
+  ok: the wrong code is in the cells
+  ok: tap --label Verify
+  ok: found text: That code is wrong or has expired
+  ok: the wrong-code line is on screen
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-wrong-code-light.png (168 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-wrong-code-light.png
+  final size: 168 KB
+  ok: appearance dark
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-wrong-code-dark.png (168 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-wrong-code-dark.png
+  final size: 168 KB
+  ok: appearance light
+
+=== the six digits of the API log pasted (frames 112, 113) ===
+  ok: tap --label Back
+  ok: found text: We'll email you a 6-digit code
+  ok: back on the e-mail step, the address kept
+  ok: tap --label Send code
+  ok: found text: Enter the code
+  code B from the API log: 737597
+  ok: six digits in, Verify enabled
+  ok: the six digits of the API log are in the cells
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-code-entry-light.png (150 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-code-entry-light.png
+  final size: 150 KB
+  ok: appearance dark
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/AU-01/u77ce-code-entry-dark.png (151 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/AU-01-u77ce-code-entry-dark.png
+  final size: 151 KB
+  ok: appearance light
+
+=== put the Simulator back: terminate the app, light, contrast off, keyboard setting back ===
+  ok: appearance light
+
+=== flow done — 0 failed ===
