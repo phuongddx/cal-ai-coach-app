@@ -131,16 +131,24 @@ jobs:
         # before the app asks for it, so it is requested here, after the first Metro start and
         # before any launch of the app — also on a run that restored the cached build: the
         # cache holds the build, not the bundle.
+        #
+        # The URL is the exact request the development client makes (the device-simulator.log of
+        # run 46151551390 of PR 58): the app enters through expo-router, so the plain
+        # /index.bundle answered 404 for fifteen minutes in run 46161288483. The first request
+        # blocks until Metro has built the bundle, so each try may take minutes and the budget
+        # is counted in seconds, not in tries.
         run: |
-          BUNDLE_URL="http://localhost:${METRO_PORT}/index.bundle?platform=ios&dev=true&minify=false&modulesOnly=false&runModule=true"
+          BUNDLE_URL="http://localhost:${METRO_PORT}/node_modules/expo-router/entry.bundle?platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=src/app&transform.reactCompiler=true&unstable_transformProfile=hermes-stable"
           started="$(date +%s)"
           code="000"
-          for i in $(seq 1 90); do
-            code="$(curl -s -o /dev/null -w '%{http_code}' "$BUNDLE_URL" || true)"
+          while [ "$(( $(date +%s) - started ))" -lt 900 ]; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 180 "$BUNDLE_URL" || true)"
+            [ -z "$code" ] && code=000
             if [ "$code" = "200" ]; then
-              echo "bundle warm after $(( $(date +%s) - started ))s (request $i answered 200)"
+              echo "bundle warm after $(( $(date +%s) - started ))s"
               exit 0
             fi
+            echo "bundle not ready (HTTP ${code}), retrying in 10 s"
             sleep 10
           done
           echo "FAIL: metro did not answer 200 for the bundle within 15 minutes (last code: $code)"
