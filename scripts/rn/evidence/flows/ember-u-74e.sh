@@ -9,8 +9,11 @@
 # Light first, then dark, then the ED-Safe launches (--ccEDSafe), then High Contrast; a full
 # re-seed separates the phases, so one phase's "Edited" chip never leaks into a frame that draws
 # none. The diary sheet is dragged to the large detent before its rows (frame 10 is large). The
-# search query goes in through the clipboard paste — `axe type` drops characters against the
-# compiler-memoized controlled input (the stage-B finding, fixed in FoodSearchView).
+# search query goes in with `axe type` after the tap focuses the field (the header comment of the
+# first capture said clipboard paste; the function always typed). The delete confirmations run
+# through the edit sheet's Delete item — the sheet closes and the action sheet presents one tick
+# later (the undo correction on main) — and a queue step captures a second delete's toast taking
+# the front after the first window ends.
 # Screenshots: docs/rn-migration/evidence/DY-0x/u74-*.png; the rows land in
 # docs/rn-migration/evidence/ember/U-74.md (written with scripts/rn/evidence/side-by-side.mjs).
 set -uo pipefail
@@ -149,8 +152,10 @@ fresh_seed_today() {
   app_open "Today" 90
 }
 
-# The query goes in with `axe type` (the field is focused by the tap before it). Before stage B
-# fixed FoodSearchView, React Compiler cached the field value and typing never showed.
+# The query goes in with `axe type` (the field is focused by the tap before it). The clipboard
+# paste through the system Paste callout was tried on the merged code and the callout never
+# appeared (three searches of one run, run 3); `axe type` lands the query on every search but
+# the first of a fresh install, so search_results_ready retries the query once.
 paste_query() {
   axe type rice --udid "$UDID" >/dev/null 2>&1 || { bad "axe type failed"; return 1; }
   sleep 2
@@ -163,7 +168,13 @@ search_results_ready() {
   tap_label_xy "Search foods" || return 1
   sleep 1
   paste_query || return 1
-  wait_for_text "Results for" 20 || return 1
+  if ! wait_for_text "Results for" 20; then
+    echo "  (retrying the search query once)"
+    tap_label_xy "Search foods" || return 1
+    sleep 1
+    paste_query || return 1
+    wait_for_text "Results for" 20 || return 1
+  fi
   tap_label_prefix "Results for" || true
   sleep 1.5
   return 0
@@ -176,7 +187,11 @@ open_search_with_results() {
   wait_for_text "Add food" 15 || return 1
   sleep 1
   tap_label_xy "Search" || return 1
-  wait_for_text "Add to Dinner" 15 || return 1
+  if ! wait_for_text "Add to Dinner" 15; then
+    echo "  (retrying the Search tile once)"
+    tap_label_xy "Search" || true
+    wait_for_text "Add to Dinner" 15 || return 1
+  fi
   sleep 1
   search_results_ready
 }
@@ -248,7 +263,21 @@ close_top_sheet
 wait_for_text "Add to Dinner" 15 || true
 
 step "food search with ED-Safe off (DY-03; the frame 15 draws the ED-Safe state)"
-search_results_ready || bad "the search stack did not reach results"
+# A fresh app open puts this search on the same path as the ED-Safe searches, which pass; the
+# in-stack continuation after the custom-food sheet failed twice on the first query.
+app_open "Today" 60
+open_diary_large
+tap_label_xy "add, Add dinner" || true
+wait_for_text "Add food" 15 || true
+sleep 1
+tap_label_xy "Search" || true
+if ! wait_for_text "Add to Dinner" 15; then
+  echo "  (retrying the Search tile once)"
+  tap_label_xy "Search" || true
+  wait_for_text "Add to Dinner" 15 || true
+fi
+sleep 1
+search_results_ready || bad "the ED-off search did not reach results"
 shot_u74 DY-03 u74-food-search-off-light
 
 step "the manual log sheet with ED-Safe off (DY-05; the frame 16 draws the ED-Safe state)"
@@ -268,8 +297,13 @@ shot_u74 DY-08 u74-edit-light
 close_top_sheet
 wait_for_text "Breakfast" 15 || true
 
-step "the delete confirmation in light (frame 32)"
-axe tap --label "Edit, Spaghetti Bolognese" --hold 1 --udid "$UDID" >/dev/null 2>&1 && ok "long-pressed the food row" || bad "long-press the food row failed"
+step "the delete confirmation in light (frame 32), through the edit sheet's Delete"
+axe tap --label "Edit, Spaghetti Bolognese" --udid "$UDID" >/dev/null 2>&1 && ok "opened the edit sheet" || bad "tap the food row failed"
+wait_for_text "Edit item" 15 || true
+axe swipe --start-x 201 --start-y 700 --end-x 201 --end-y 250 --duration 0.4 --udid "$UDID" >/dev/null 2>&1 || bad "scroll the edit sheet failed"
+sleep 1
+tap_label "Delete, Spaghetti Bolognese" || bad "the edit sheet's Delete button was not reachable"
+sleep 1.5           # the sheet closes first; the action sheet presents one tick later (the correction on main)
 wait_for_text "Delete Spaghetti Bolognese?" 15 || true
 sleep 1
 shot_u74 DY-08 u74-delete-light
@@ -297,6 +331,22 @@ shot_u74 DY-08 u74-undo-light
 axe tap --label "Undo" --udid "$UDID" >/dev/null 2>&1 || true   # best effort: the toast may be gone
 sleep 2
 
+step "the undo queue: a second delete queues its toast behind the first (light)"
+axe tap --label "Edit, Spaghetti Bolognese" --hold 1 --udid "$UDID" >/dev/null 2>&1 && ok "long-pressed the food row" || bad "long-press the food row failed"
+wait_for_text "Delete Spaghetti Bolognese?" 15 || true
+tap_label "Delete item" || true
+wait_for_text "Spaghetti Bolognese deleted" 15 || true
+axe tap --label "Edit, Chicken rice bowl" --hold 1 --udid "$UDID" >/dev/null 2>&1 && ok "long-pressed the Chicken rice bowl row" || bad "long-press the Chicken rice bowl row failed"
+wait_for_text "Delete Chicken rice bowl?" 15 || true
+tap_label "Delete item" || true
+wait_for_text "Chicken rice bowl deleted" 25 || true   # the queued toast reaches the front when the first window ends
+sleep 1
+shot_u74 DY-08 u74-queue-second
+axe tap --label "Undo" --udid "$UDID" >/dev/null 2>&1 || true
+sleep 2
+shot_u74 DY-08 u74-queue-after-undo
+sleep 2
+
 # --- dark: the day sheet and the DY-08 states (frames 30, 33, 36, 39) ------------------------------
 step "dark phase: re-seed, then the day sheet in dark"
 sim_appearance dark
@@ -313,8 +363,13 @@ shot_u74 DY-08 u74-edit-dark
 close_top_sheet
 wait_for_text "Breakfast" 15 || true
 
-step "the delete confirmation in dark"
-axe tap --label "Edit, Spaghetti Bolognese" --hold 1 --udid "$UDID" >/dev/null 2>&1 && ok "long-pressed the food row" || bad "long-press the food row failed"
+step "the delete confirmation in dark (frame 33), through the edit sheet's Delete"
+axe tap --label "Edit, Spaghetti Bolognese" --udid "$UDID" >/dev/null 2>&1 && ok "opened the edit sheet" || bad "tap the food row failed"
+wait_for_text "Edit item" 15 || true
+axe swipe --start-x 201 --start-y 700 --end-x 201 --end-y 250 --duration 0.4 --udid "$UDID" >/dev/null 2>&1 || bad "scroll the edit sheet failed"
+sleep 1
+tap_label "Delete, Spaghetti Bolognese" || bad "the edit sheet's Delete button was not reachable"
+sleep 1.5           # the sheet closes first; the action sheet presents one tick later (the correction on main)
 wait_for_text "Delete Spaghetti Bolognese?" 15 || true
 sleep 2
 shot_u74 DY-08 u74-delete-dark
@@ -402,8 +457,13 @@ shot_u74 DY-08 u74-edit-ed
 close_top_sheet
 wait_for_text "Breakfast" 15 || true
 
-step "the delete confirmation under ED-Safe"
-axe tap --label "Edit, Spaghetti Bolognese" --hold 1 --udid "$UDID" >/dev/null 2>&1 && ok "long-pressed the food row" || bad "long-press the food row failed"
+step "the delete confirmation under ED-Safe (frame 34), through the edit sheet's Delete"
+axe tap --label "Edit, Spaghetti Bolognese" --udid "$UDID" >/dev/null 2>&1 && ok "opened the edit sheet" || bad "tap the food row failed"
+wait_for_text "Edit item" 15 || true
+axe swipe --start-x 201 --start-y 700 --end-x 201 --end-y 250 --duration 0.4 --udid "$UDID" >/dev/null 2>&1 || bad "scroll the edit sheet failed"
+sleep 1
+tap_label "Delete, Spaghetti Bolognese" || bad "the edit sheet's Delete button was not reachable"
+sleep 1.5           # the sheet closes first; the action sheet presents one tick later (the correction on main)
 wait_for_text "Delete Spaghetti Bolognese?" 15 || true
 sleep 2
 shot_u74 DY-08 u74-delete-ed
@@ -434,7 +494,7 @@ sleep 2
 # --- High Contrast (frames 59 and 60): the real Increase Contrast setting of the Simulator ------------
 # `xcrun simctl ui <udid> increase_contrast enabled` is the Simulator's own Increase Contrast switch.
 # Switched on for the two captures (light, then dark) and always switched off afterwards.
-hc_capture() { # <appearance> <shot name>
+hc_capture() { # <appearance> <edit shot name> <delete shot name>
   sim_appearance "$1"
   fresh_seed_today
   xcrun simctl ui "$UDID" increase_contrast enabled || bad "simctl ui increase_contrast enabled failed"
@@ -446,14 +506,21 @@ hc_capture() { # <appearance> <shot name>
   wait_for_text "Edit item" 15 || true
   sleep 2
   shot_u74 DY-08 "$2"
+  close_top_sheet
+  wait_for_text "Breakfast" 15 || true
+  axe tap --label "Edit, Spaghetti Bolognese" --hold 1 --udid "$UDID" >/dev/null 2>&1 || true
+  wait_for_text "Delete Spaghetti Bolognese?" 15 || true
+  sleep 2
+  shot_u74 DY-08 "$3"
+  tap_label "Cancel" || true
   xcrun simctl ui "$UDID" increase_contrast disabled || bad "simctl ui increase_contrast disabled failed"
   ok "increase_contrast after: $(xcrun simctl ui "$UDID" increase_contrast)"
 }
 
-step "High Contrast, light: the edit sheet (frame 59)"
-hc_capture light u74-edit-hc-light
-step "High Contrast, dark: the edit sheet (frame 60)"
-hc_capture dark u74-edit-hc-dark
+step "High Contrast, light: the edit sheet (frame 59) and the delete confirmation"
+hc_capture light u74-edit-hc-light u74-delete-hc-light
+step "High Contrast, dark: the edit sheet (frame 60) and the delete confirmation"
+hc_capture dark u74-edit-hc-dark u74-delete-hc-dark
 sim_appearance light
 
 finish
