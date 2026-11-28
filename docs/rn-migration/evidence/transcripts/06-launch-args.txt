@@ -9,13 +9,6 @@
 
 === opening the app via the dev client URL with launch arguments: --ccForceOffline ===
   ok: launched com.nextlabs.coachcal with: --ccForceOffline
-An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=60):
-Simulator device failed to open exp+coachcal://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081.
-Operation timed out
-Underlying error (domain=NSPOSIXErrorDomain, code=60):
-	The operation couldn’t be completed. Operation timed out
-	Operation timed out
-  note: simctl openurl timed out (attempt 1)
   ok: found title 'Today' (Heading at y=163.33332824707031)
   ok: app is showing 'Today' (attempt 1)
 
@@ -50,6 +43,23 @@ Underlying error (domain=NSPOSIXErrorDomain, code=60):
 
 === opening the app via the dev client URL with launch arguments: --ccRequireSignIn ===
   ok: launched com.nextlabs.coachcal with: --ccRequireSignIn
-  app did not show 'Sign in to CoachCal' — retrying the dev client URL (attempt 1)
-  app did not show 'Sign in to CoachCal' — retrying the dev client URL (attempt 2)
-  FATAL: the app never showed 'Sign in to CoachCal' — cannot continue
+  ok: found title 'Sign in to keep your diary safe' (Heading at y=354)
+  ok: app is showing 'Sign in to keep your diary safe' (attempt 1)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-05/launch-args-require-sign-in.png (133 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-05-launch-args-require-sign-in.png
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  ok: switch --ccRequireSignIn on the Debug console (1)
+
+=== --ccFreshStart: the local data is wiped, so the gate shows onboarding ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFreshStart ===
+  ok: launched com.nextlabs.coachcal with: --ccFreshStart
+  ok: found title 'Track calories with a photo' (StaticText at y=370)
+  ok: app is showing 'Track calories with a photo' (attempt 1)
+  ok: found text: Get started
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-05/launch-args-fresh-start.png (237 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-05-launch-args-fresh-start.png
+
+=== flow done — 0 failed ===

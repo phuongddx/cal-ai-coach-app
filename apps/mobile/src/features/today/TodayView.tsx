@@ -23,6 +23,7 @@ import {
   PrimaryButton,
   SectionHeader,
   fontFamily,
+  macroFillColor,
   radius,
   size,
   space,
@@ -316,14 +317,20 @@ function MacroGrid({ snapshot }: { snapshot: TodaySnapshot }) {
                 style={styles.macroCell}
               >
                 <View style={styles.macroText}>
-                  <Text numberOfLines={1} style={[styles.macroLabel, { color: colors.text2 }]}>
-                    {MACRO_LABELS[macro]}
-                  </Text>
+                  <View style={styles.macroKey}>
+                    <View
+                      testID={`today.macroSwatch.${macro}`}
+                      style={[styles.macroSwatch, { backgroundColor: macroFillColor(colors, macro) }]}
+                    />
+                    <Text numberOfLines={1} style={[styles.macroLabel, { color: colors.text }]}>
+                      {MACRO_LABELS[macro]}
+                    </Text>
+                  </View>
                   <Text
                     numberOfLines={1}
                     adjustsFontSizeToFit
                     minimumFontScale={0.6}
-                    style={[styles.macroValue, { color: colors.text }]}
+                    style={[styles.macroValue, { color: colors.text2 }]}
                   >
                     {macroValueText(value, goal)}
                   </Text>
@@ -399,6 +406,8 @@ function Meals({ snapshot, onOpenDiary }: { snapshot: TodaySnapshot; onOpenDiary
               title={meal.title}
               meta={pendingMealMeta(mealMeta(meal.mealSlot, meal.loggedAt), !meal.isSynced)}
               kcal={meal.kcal ?? undefined}
+              chevron={false}
+              unitHidden
               compactBadge={
                 meal.confidence === null ? undefined : <ConfidenceBadge confidence={meal.confidence} compact />
               }
@@ -442,7 +451,10 @@ const styles = StyleSheet.create({
   macroRow: { flexDirection: 'row', gap: space.lg },
   macroCell: { flex: 1, minWidth: 0, gap: space.sm },
   macroText: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.sm },
-  macroLabel: { fontSize: textStyles.footnote.fontSize, fontWeight: '500' },
+  // frame `.macro .k`: label group, gap 6 px (the grid has 4 and 8: space.xs), square 8 x 8 (`--macro-bar`), radius 2
+  macroKey: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  macroSwatch: { width: size.macroBar, height: size.macroBar, borderRadius: size.macroBar / 4 },
+  macroLabel: { fontSize: 15, fontWeight: '600' },
   macroValue: { flexShrink: 1, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
   streak: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md },
   streakTile: { width: size.tap, height: size.tap, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },

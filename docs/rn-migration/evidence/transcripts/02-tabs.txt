@@ -9,26 +9,26 @@
   tap 'Progress' (RadioButton) at (158, 822) from frame x=110.66666666666669 y=795 w=95 h=54
   ok: tap at (158, 822)
   ok: found title 'Progress' (StaticText at y=370)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/PL-01/02-tab-progress.png (548 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/PL-01-02-tab-progress.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-01/02-tab-progress.png (547 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-01-02-tab-progress.png
 
 === tab: Coach ===
   tap 'Coach' (RadioButton) at (243, 822) from frame x=196.33333333333334 y=795 w=95.000000000000028 h=54
   ok: tap at (243, 822)
-  FAIL: title 'TODAY'S INSIGHTS' not on screen within 10s
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/PL-01/02-tab-coach.png (565 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/PL-01-02-tab-coach.png
+  ok: found title 'INSIGHTS' (Heading at y=370)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-01/02-tab-coach.png (564 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-01-02-tab-coach.png
 
 === tab: Profile ===
   tap 'Profile' (RadioButton) at (329, 822) from frame x=282 y=795 w=95 h=54
   ok: tap at (329, 822)
-  FAIL: title 'GOALS & TARGETS' not on screen within 10s
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/PL-01/02-tab-profile.png (288 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77ce/docs/rn-migration/evidence/tmp/PL-01-02-tab-profile.png
+  ok: found title 'PLAN' (Heading at y=370)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-01/02-tab-profile.png (286 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-01-02-tab-profile.png
 
 === back to Today ===
   tap 'Today' (RadioButton) at (72, 822) from frame x=25 y=795 w=95 h=54
   ok: tap at (72, 822)
   ok: found title 'Today' (Heading at y=318)
 
-=== flow done — 2 failed ===
+=== flow done — 0 failed ===
