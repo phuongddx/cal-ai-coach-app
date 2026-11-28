@@ -119,12 +119,19 @@ jobs:
           export PATH="$HOME/.maestro/bin:$PATH"
           maestro --version
 
-      - name: Flow 01 — a fresh install shows onboarding
+      - name: Flow 01 — a fresh install shows onboarding (simctl uninstall, then launch)
         # A red flow must not hide the four others: the job stays red, every flow answers.
         if: ${{ !cancelled() }}
+        # The fresh state comes from an uninstall, not from Maestro's clearState: a dev client
+        # that MAESTRO launches fails to load the app from Metro ("There was a problem loading
+        # the project", run 46156534186 flow 01), while a simctl launch loads it every time
+        # (flows 02, 04, 05 of the same run).
         run: |
           touch "$RUNNER_TEMP/maestro-start-marker"
           sleep 1
+          xcrun simctl uninstall "$SIM_UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+          sleep 1
+          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
           maestro test .maestro/01-fresh-install-onboarding.yaml
 
       - name: Flow 02 — seed the demo persona (launched with --ccSeedNoTargets)
@@ -138,10 +145,15 @@ jobs:
           xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" --ccSeedNoTargets
           maestro test .maestro/02-seed-persona.yaml
 
-      - name: Flow 03 — the seeded Today, the four tabs and the diary sheet
+      - name: Flow 03 — the seeded Today, the four tabs and the diary sheet (plain simctl launch)
         # A red flow must not hide the four others: the job stays red, every flow answers.
         if: ${{ !cancelled() }}
-        run: maestro test .maestro/03-today-tabs-diary-sheet.yaml
+        # Same rule as flow 01: the launch belongs to the workflow (simctl), never to Maestro.
+        run: |
+          xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+          sleep 1
+          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
+          maestro test .maestro/03-today-tabs-diary-sheet.yaml
 
       - name: Flow 04 — the scan fixture recomputes kcal (launched with --ccScanScenario 200)
         # A red flow must not hide the four others: the job stays red, every flow answers.

@@ -22,4 +22,7 @@ name: 02 seeding the demo persona brings the seeded Today
 - scrollUntilVisible:
     element: "Spaghetti Bolognese"
     direction: DOWN
-    timeout: 90000
+    # The seed renders seconds after the link, but the row sits below the fold on the runner's
+    # screen and the scroll itself needs a moment: run 46156534186's failure screenshot shows
+    # the row VISIBLE at the 90 s deadline — the budget, not the seed, was the problem.
+    timeout: 180000

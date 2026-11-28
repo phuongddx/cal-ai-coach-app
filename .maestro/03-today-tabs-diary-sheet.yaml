@@ -6,8 +6,7 @@
 appId: com.nextlabs.coachcal
 name: 03 the four tabs and the diary day sheet
 ---
-- launchApp:
-    appId: com.nextlabs.coachcal
+# The workflow relaunches the app with simctl; this flow only opens the dev client URL.
 - openLink: exp+coachcal://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081
 - tapOn:
     text: "^Open$"

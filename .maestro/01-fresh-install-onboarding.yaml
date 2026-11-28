@@ -5,12 +5,10 @@
 appId: com.nextlabs.coachcal
 name: 01 a fresh install shows onboarding
 ---
-- launchApp:
-    appId: com.nextlabs.coachcal
-    clearState: true
+# The workflow uninstalls and launches the app (the fresh state); this flow only opens the
+# dev client URL. The system asks "Open in CoachCal?" for every simctl openurl of a custom
+# scheme; the evidence harness taps it away the same way (lib.sh dismiss_open_dialog).
 - openLink: exp+coachcal://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081
-# The system asks "Open in CoachCal?" for every simctl openurl of a custom scheme; the evidence
-# harness taps it away the same way (lib.sh dismiss_open_dialog).
 - tapOn:
     text: "^Open$"
     optional: true
