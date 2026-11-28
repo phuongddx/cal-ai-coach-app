@@ -7,7 +7,6 @@
  * under `npm test` on both versions of the view.
  */
 import { act, render, screen, within } from '@testing-library/react-native';
-import { ActionSheetIOS } from 'react-native';
 
 import { createCatalogRepository } from '../../../data/repos/catalogRepository';
 import { createDiaryDetailRepository } from '../../../data/repos/diaryDetailRepository';
@@ -129,8 +128,7 @@ describe('DiaryDayView over the real model', () => {
 
     const item = model.items('lunch').find((candidate) => candidate.id === 'u84-delete-1');
     expect(item).toBeDefined();
-    // The delete path of the sheet: the system action sheet, then the model delete.
-    jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation(() => undefined);
+    // The model's delete, as the sheet's confirmed action sheet calls it (the action sheet is not driven here).
     await act(async () => {
       await model.delete(item as NonNullable<typeof item>);
     });

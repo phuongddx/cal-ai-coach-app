@@ -26,8 +26,10 @@ const plain = createTransformer({
 
 const pick = (filename) => (filename.includes('/node_modules/') ? plain : compiled);
 
+// canInstrument is babel-jest's own value (true): a coverage run hands `instrument` to babel-jest,
+// which instruments once; with `false` Jest would add a second istanbul pass of its own.
 module.exports = {
-  canInstrument: false,
+  canInstrument: true,
   getCacheKey: (source, filename, transformOptions) =>
     `${pick(filename).getCacheKey(source, filename, transformOptions)}:compiler`,
   process: (source, filename, transformOptions) => pick(filename).process(source, filename, transformOptions),

@@ -22,10 +22,13 @@ jest.mock('react/jsx-runtime', () => {
 
 import { act, render, screen } from '@testing-library/react-native';
 
+import { ACTIVITY_MULTIPLIER } from '@coachcal/core';
+
 import { setEdSafeMode } from '../../design';
 
 import { ActivityDietScreen } from './ActivityDietScreen';
 import { BodyMetricsScreen } from './BodyMetricsScreen';
+import { GeneratingPlanScreen } from './GeneratingPlanScreen';
 import { GoalPickerScreen } from './GoalPickerScreen';
 import { GoalWeightPaceScreen } from './GoalWeightPaceScreen';
 import { OnboardingFlowView } from './OnboardingFlowView';
@@ -76,6 +79,19 @@ describe('Onboarding screens over the real model, model changing while mounted',
     });
 
     expect(screen.getByRole('button', selected)).toBeOnTheScreen();
+  });
+
+  it('GeneratingPlanScreen: an activity level chosen on the model moves the activity line of the formula', async () => {
+    const model = makeModel();
+    await render(<GeneratingPlanScreen model={model} />);
+    expect(screen.getByText(`× Moderately active ${ACTIVITY_MULTIPLIER.moderate}`)).toBeOnTheScreen();
+
+    await act(async () => {
+      model.selectActivityLevel('active');
+    });
+
+    expect(screen.getByText(`× Very active ${ACTIVITY_MULTIPLIER.active}`)).toBeOnTheScreen();
+    expect(screen.queryByText(`× Moderately active ${ACTIVITY_MULTIPLIER.moderate}`)).toBeNull();
   });
 
   it('BodyMetricsScreen: a birth year that fails the age gate shows the gate line and blocks Continue', async () => {
