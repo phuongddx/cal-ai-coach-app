@@ -46,19 +46,20 @@ measure_macros() {
 }
 
 # measure_ring <name> <full-size png>: proof 1. The ring frame comes from the dump; the number's
-# pixel extent and its number of lines from the screenshot (3 px per pt on the iPhone 17 Pro).
+# pixel extent and its number of lines from the screenshot (pixels per pt = image width / SCREEN_W, read from the
+# picture). Fails (bad) when python3 fails or when the number is not exactly one band (a wrapped number is two).
 measure_ring() {
   local name="$1" png="$2" f
   step "proof 1 ($name): the number inside the ring"
   f="$(frame_of 'calories remaining of')"
   echo "  ring label frame (x y w h, pt): $f"
   [ "$f" != "none" ] || { bad "no ring element in the dump ($name)"; return 1; }
-  python3 - "$png" $f <<'PY'
+  python3 - "$png" "$SCREEN_W" $f <<'PY' || bad "measure_ring failed: python3 error or the number in the ring is not exactly one band ($name)"
 import sys
 from PIL import Image
-png, rx, ry, rw, rh = sys.argv[1], *map(float, sys.argv[2:6])
+png, screen_w, rx, ry, rw, rh = sys.argv[1], float(sys.argv[2]), *map(float, sys.argv[3:7])
 img = Image.open(png).convert("RGB")
-scale = img.width / 402.0
+scale = img.width / screen_w
 # the inner disc of the ring: the ring is 150 pt, the stroke 13 pt; look inside 2 x (13 + 8) pt of the frame
 pad = 21
 x0, y0 = int((rx + pad) * scale), int((ry + pad) * scale)
@@ -82,12 +83,19 @@ for i, band in enumerate(bands):
     h = (band[-1][0] - band[0][0] + 1) / scale
     w = (max(xs) - min(xs) + 1) / scale
     print(f"  band {i+1}: height {h:.1f} pt, width {w:.1f} pt, x {min(xs)/scale:.1f}..{max(xs)/scale:.1f} pt")
-if bands:
-    big = max(bands, key=lambda b: b[-1][0] - b[0][0])
-    xs = [x for _, xs in big for x in xs]
-    w = (max(xs) - min(xs) + 1) / scale
-    inner = (rw - 2 * 13)
-    print(f"  the number: ONE band, width {w:.1f} pt of the {rw:.0f} pt ring ({100*w/rw:.0f}%), of the {inner:.0f} pt inside the stroke ({100*w/inner:.0f}%)")
+if not bands:
+    print("  no text band inside the ring")
+    sys.exit(1)
+tall = max(b[-1][0] - b[0][0] for b in bands)
+# the number is every band at least 60% as high as the tallest one; the caption "kcal left" is a short band
+number_bands = [b for b in bands if (b[-1][0] - b[0][0]) >= 0.6 * tall]
+if len(number_bands) != 1:
+    print(f"  the number is {len(number_bands)} bands, not exactly one (a wrapped number)")
+    sys.exit(1)
+xs = [x for _, xs in number_bands[0] for x in xs]
+w = (max(xs) - min(xs) + 1) / scale
+inner = (rw - 2 * 13)
+print(f"  the number: ONE band, width {w:.1f} pt of the {rw:.0f} pt ring ({100*w/rw:.0f}%), of the {inner:.0f} pt inside the stroke ({100*w/inner:.0f}%)")
 PY
 }
 
@@ -167,14 +175,13 @@ measure_ring dark-offline "$TMP_DIR/TD-01-u76e-today-dark-offline.png"
 step "the header offline (third look): the frames of the date, the chip and the diary button"
 ui_dump >/dev/null || true
 ui_labels | awk -F'\t' '$1 == "Select date" || $1 ~ /Offline/ || $1 == "Open diary" || $1 ~ /^Today$/ { printf "  header element [%s] %s x=%s y=%s w=%s h=%s\n", $1, $2, $3, $4, $5, $6 }'
-# the top 330 px rows of the 1206-wide screenshot hold the status bar and the header
-python3 - "$TMP_DIR/TD-01-u76e-today-dark-offline.png" "$EV_DIR/TD-01/u76e-header-offline.png" <<'PY'
+python3 - "$TMP_DIR/TD-01-u76e-today-dark-offline.png" "$EV_DIR/TD-01/u76e-header-offline.png" "$SCREEN_W" <<'PY'
 import sys
 from PIL import Image
-src, dst = sys.argv[1], sys.argv[2]
+src, dst, screen_w = sys.argv[1], sys.argv[2], float(sys.argv[3])
 img = Image.open(src).convert("RGB")
-# 3 px per pt: the top 140 pt hold the status bar, the date, "Today", the chip and the diary button (the week strip starts below)
-img.crop((0, 0, img.width, 140 * 3)).save(dst, optimize=True)
+# the top 140 pt hold the status bar, the date, "Today", the chip and the diary button (the week strip starts below); pixels per pt from the picture
+img.crop((0, 0, img.width, round(140 * img.width / screen_w))).save(dst, optimize=True)
 PY
 if [ -f "$EV_DIR/TD-01/u76e-header-offline.png" ]; then
   echo "  screenshot: $EV_DIR/TD-01/u76e-header-offline.png ($(( $(stat -f%z "$EV_DIR/TD-01/u76e-header-offline.png") / 1024 )) KB)"
