@@ -15,7 +15,12 @@ FRAMES.md) is adopted at the configuration level:
 - `app.config.ts`: `ios.icon` = the `.icon` bundle (SDK 58 copies it into the Xcode project and sets
   `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon`); the top-level `icon` = the flat light PNG
   (square, opaque, 1024) — the store picture. The splash keeps the ember `#141210` background and
-  shows the ring tile (`assets/brand/ember-ring.png`); the old pre-Ember splash mark is removed.
+  takes the same flat light PNG of 1024 px (the 192 px brand tile was an upscale at `@3x`; it stays
+  in the app because the sign-in tile requires it); the old pre-Ember splash mark is removed.
+
+Android: the `android.*` keys are unchanged. The two shared keys also feed the Android legacy
+launcher icon (from the top-level `icon`) and the Android splash logo (from the splash `image`); no
+Android prebuild or build was run — Android is out of scope for this unit.
 
 Evidence: `npx expo prebuild --platform ios --no-install` wrote `ios/CoachCal/AppIcon.icon/`
 identical to the design source, no `appiconset`, no `ios/` entry in `git status`

@@ -79,10 +79,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-splash-screen',
       {
         backgroundColor: '#141210',
-        // The splash keeps the ember background; the image is the Ember ring tile (the same
-        // brand tile the sign-in screen shows at 64 pt). The previous splash-icon.png was the
-        // old pre-Ember mark (a white chevron).
-        image: './assets/brand/ember-ring.png',
+        // The splash keeps the ember background. The image is the flat light icon of 1024 px — the
+        // same ring and dot colours as the old 192 px brand tile, without the 3x upscale (the
+        // plugin resamples to 76, 152 and 228 px). The old mark (splash-icon.png) is gone;
+        // assets/brand/ember-ring.png stays: the sign-in tile (EntryStep.tsx) still requires it.
+        image: './assets/icon/AppIcon-light-1024.png',
         imageWidth: 76,
       },
     ],
