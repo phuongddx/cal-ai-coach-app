@@ -151,11 +151,6 @@ function makeDeps(overrides: Partial<DiaryDeps> = {}): DiaryDeps {
 
 async function renderDay(model = makeModel(), deps = makeDeps()) {
   await render(<DiaryDayView model={model} deps={deps} onCapture={() => undefined} />);
-  // The first commit can land on a later scheduler pass when this file runs
-  // after the sql.js-heavy suites: settle before the interactions.
-  await act(async () => {
-    await Promise.resolve();
-  });
   return { model, deps };
 }
 
