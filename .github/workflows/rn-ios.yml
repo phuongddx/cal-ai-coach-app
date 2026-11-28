@@ -82,6 +82,32 @@ jobs:
       - name: Wait until Metro serves the bundle
         run: bash scripts/rn/ci/wait-metro.sh 180 "$RUNNER_TEMP/metro.log"
 
+      - name: Warm the bundle (the URL the development client requests, from its request log)
+        working-directory: apps/mobile
+        timeout-minutes: 17
+        run: |
+          # The first bundle of this app took more than five minutes on the three cores of the
+          # runner (React Compiler on), past flow 01's whole first assertion window — the run
+          # 46151551390 failed on a launcher stuck at "Bundling 80%…". Compile it HERE, with a
+          # fifteen-minute budget, before the first launch: the URL is the exact request the
+          # development client made (the device-simulator.log of that run), so this warms the
+          # same cache key the app then asks for.
+          BUNDLE_URL="http://localhost:8081/node_modules/expo-router/entry.bundle?platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=src/app&transform.reactCompiler=true&unstable_transformProfile=hermes-stable"
+          start="$(date +%s)"
+          while [ "$(( $(date +%s) - start ))" -lt 900 ]; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 180 "$BUNDLE_URL")" || code=000
+            if [ "$code" = "200" ]; then
+              echo "bundle answers 200 after $(( $(date +%s) - start ))s"
+              exit 0
+            fi
+            echo "bundle not ready (HTTP ${code:-000}), retrying in 10 s"
+            sleep 10
+          done
+          echo "metro log tail:" >&2
+          tail -n 40 "$RUNNER_TEMP/metro.log" >&2 || true
+          echo "FAIL: the bundle never answered 200 within fifteen minutes" >&2
+          exit 1
+
       - name: Install Maestro
         run: |
           if [ -n "${JAVA_HOME_21_ARM64:-}" ]; then
@@ -94,12 +120,16 @@ jobs:
           maestro --version
 
       - name: Flow 01 — a fresh install shows onboarding
+        # A red flow must not hide the four others: the job stays red, every flow answers.
+        if: ${{ !cancelled() }}
         run: |
           touch "$RUNNER_TEMP/maestro-start-marker"
           sleep 1
           maestro test .maestro/01-fresh-install-onboarding.yaml
 
       - name: Flow 02 — seed the demo persona (launched with --ccSeedNoTargets)
+        # A red flow must not hide the four others: the job stays red, every flow answers.
+        if: ${{ !cancelled() }}
         run: |
           xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
           sleep 1
@@ -109,9 +139,13 @@ jobs:
           maestro test .maestro/02-seed-persona.yaml
 
       - name: Flow 03 — the seeded Today, the four tabs and the diary sheet
+        # A red flow must not hide the four others: the job stays red, every flow answers.
+        if: ${{ !cancelled() }}
         run: maestro test .maestro/03-today-tabs-diary-sheet.yaml
 
       - name: Flow 04 — the scan fixture recomputes kcal (launched with --ccScanScenario 200)
+        # A red flow must not hide the four others: the job stays red, every flow answers.
+        if: ${{ !cancelled() }}
         run: |
           xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
           sleep 1
@@ -119,6 +153,8 @@ jobs:
           maestro test .maestro/04-scan-fixture-recompute.yaml
 
       - name: Flow 05 — ED-safe Today (launched with --ccEDSafe)
+        # A red flow must not hide the four others: the job stays red, every flow answers.
+        if: ${{ !cancelled() }}
         run: |
           xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
           sleep 1
