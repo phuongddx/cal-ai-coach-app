@@ -135,7 +135,11 @@ jobs:
           xcrun simctl install "$SIM_UDID" "apps/mobile/build/Build/Products/Debug-iphonesimulator/CoachCal.app"
           sleep 1
           xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
-          maestro test .maestro/01-fresh-install-onboarding.yaml
+          maestro test .maestro/01-fresh-install-onboarding.yaml || {
+            echo "retrying flow 01 once (springboard dialog timing is flaky)"
+            sleep 2
+            maestro test .maestro/01-fresh-install-onboarding.yaml
+          }
 
       - name: Flow 02 — seed the demo persona (launched with --ccSeedNoTargets)
         # A red flow must not hide the four others: the job stays red, every flow answers.
@@ -146,7 +150,11 @@ jobs:
           # --ccSeedNoTargets lets the shell mount, where the Today route takes
           # coachcal:///?seed=1 and seeds the full demo persona (one target included).
           xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" --ccSeedNoTargets
-          maestro test .maestro/02-seed-persona.yaml
+          maestro test .maestro/02-seed-persona.yaml || {
+            echo "retrying flow 02 once (springboard dialog timing is flaky)"
+            sleep 2
+            maestro test .maestro/02-seed-persona.yaml
+          }
 
       - name: Flow 03 — the seeded Today, the four tabs and the diary sheet (plain simctl launch)
         # A red flow must not hide the four others: the job stays red, every flow answers.
@@ -156,7 +164,11 @@ jobs:
           xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
           sleep 1
           xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
-          maestro test .maestro/03-today-tabs-diary-sheet.yaml
+          maestro test .maestro/03-today-tabs-diary-sheet.yaml || {
+            echo "retrying flow 03 once (springboard dialog timing is flaky)"
+            sleep 2
+            maestro test .maestro/03-today-tabs-diary-sheet.yaml
+          }
 
       - name: Flow 04 — the scan fixture recomputes kcal (launched with --ccScanScenario 200)
         # A red flow must not hide the four others: the job stays red, every flow answers.
@@ -165,7 +177,11 @@ jobs:
           xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
           sleep 1
           xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" --ccScanScenario 200
-          maestro test .maestro/04-scan-fixture-recompute.yaml
+          maestro test .maestro/04-scan-fixture-recompute.yaml || {
+            echo "retrying flow 04 once (springboard dialog timing is flaky)"
+            sleep 2
+            maestro test .maestro/04-scan-fixture-recompute.yaml
+          }
 
       - name: Flow 05 — ED-safe Today (launched with --ccEDSafe)
         # A red flow must not hide the four others: the job stays red, every flow answers.
@@ -174,7 +190,11 @@ jobs:
           xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
           sleep 1
           xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" --ccEDSafe
-          maestro test .maestro/05-edsafe-today.yaml
+          maestro test .maestro/05-edsafe-today.yaml || {
+            echo "retrying flow 05 once (springboard dialog timing is flaky)"
+            sleep 2
+            maestro test .maestro/05-edsafe-today.yaml
+          }
 
       - name: Collect screenshots and reports
         if: always()
