@@ -4,24 +4,32 @@ A turn that a worker result started cannot address that worker without the rewor
 thread. A turn opens at most five new threads: a further unit of the same worker goes into a
 thread that is already open, with its thread id, or waits for the next turn.
 
-## State on 2026-11-28 at 22:30
+## State on 2026-11-28 at 22:50
 
-`main` is `2383562` (PR 64, PR 70 and PR 74 landed after `b1bd279`). After PR 76 the parity table
-counts 22 done, 64 partial, 2 todo (PL-09, CL-01), 1 n/a.
+`main` is `e0a211e` (PR 64, 70, 74, 76, 73, 77 and 79 landed tonight). Parity after PR 76: 22 done,
+64 partial, 2 todo (PL-09, CL-01), 1 n/a.
 
 | Unit | Worker (thread) | State | Next |
 |---|---|---|---|
-| PR 76 (owner: TD-01 and AU-01 done) | owner | head `42f63c2`, checks running | merge on the checks |
-| PR 73 (U-80 stage A, the icon) | Worker-G2 (6ab205df) | correction pushed (`a52325b`): the Android sentence, the steps for Phương, the splash at 1024 px, tRNS, the slash, the fixtures | the owner reads the delta and merges; then PL-17 `partial` and an owner pull request that wires the icon check into the gate and RN CI |
-| U-74f (the diary evidence again, PR 62) | Worker-G2 (03d01476) | on the Simulator since 22:05, main merged at `d48604e` | the owner opens every row, merges; DY-01 to DY-08 `done` |
-| PR 58 (the iOS workflow) | Worker-G1 (73e61e95) | head `70c4c8f`; run 46156534186 in progress since 21:48 | `RN iOS` green with its artifact (the review at 508 kcal), a re-read of the flows, merge |
-| The proof runs of U-82b | Worker-G1 (2f0bc688) | not started at 22:10 (no run of RN Evidence) | a dispatch on main, a cached run, two refs; evidence into `rn/u-82b-proof` |
-| PR 75 (U-72c) | Worker-S1 (1c13f27f) | head `85398a5`, running | review, merge; then the compiled Jest run as the default (an owner pull request) |
-| U-84d (the notes of three reviews) | Worker-S2 (5de9998f) | running (receipt 690a89dc) in `rn-u-84d` | review, merge; then U-78 stage A |
-| U-78 stage A | Worker-S2 after U-84d | worktree `rn-u-78` ready (branch `rn/u-78-widgets-activity`, from main `2383562`) | the line |
+| PR 75 (U-72c) | Worker-S1 (1c13f27f) | head `cf6013c` with the route hunk, RN CI green; the independent review runs | merge; then the owner push request "the compiled run is the default" (prepared in `rn-owner-compiler-default`, uncommitted) |
+| U-86 (every fire event awaited) | Worker-S1 after PR 75 | brief `briefs/U-86.md`; worktree `rn-u-86` (branch `rn/u-86-await-fire-events`) | the line; no runner needed |
+| U-73e (onboarding evidence) | Worker-S1 after U-86 | waits for a runner: GitHub when the proof is green, else the Simulator after U-74f | the line with the runner |
+| PR 78 (U-84d) | Worker-S2 (5de9998f) | head `3c328d6`, RN CI green; the independent review runs | merge |
+| U-78 stage A | Worker-S2 after PR 78 and PR 75 (both touch the scan model) | worktree `rn-u-78` (branch `rn/u-78-widgets-activity`, from main `2383562`: merge main first) | the line |
+| U-24 | Worker-S2 after U-78 stage A | brief rewritten in three parts (`briefs/U-24.md`): the callers of the refresh, the reminders switch, the end of the spike files | a worktree, the line |
+| U-74f (the diary evidence again, PR 62) | Worker-G2 (03d01476) | on the Simulator (lock present, Metro on 8081; `rn-u-74e` at `d48604e` with the evidence being regenerated) | the owner opens every row, merges; DY-01 to DY-08 `done` |
+| U-77e (profile, settings, billing) | Worker-G2 after U-74f | a runner: GitHub when the proof is green, else the Simulator after U-73e | the line |
+| PR 58 (the iOS workflow) | Worker-G1 (73e61e95) | run 46156534186: the warm-up passed, flows 01 and 02 failed, flows 03 to 05 run under `!cancelled()`; the artifact at the end | G1 reads the artifact and iterates; merge on a green `RN iOS` |
+| The proof runs of U-82b | Worker-G1 (8234494d) | the cold run 46161288483 on main since 22:42 (the first one, 46160363977, was red on a block scalar: fixed by PR 79) | the cached run and the second ref, then `rn/u-82b-proof` |
+| U-75e (progress and coach) | Worker-G1 after the proof | a runner | the line |
 | PR 61 (U-70) | Worker-S1 | `a1c9c25`; merges LAST | the last merge of main and the lines for the workflows right before the tag |
-| U-73e, U-75e, U-77e | nobody | a runner: GitHub when the proof runs are green, otherwise the Simulator after U-74f | U-73e to Worker-S1, U-75e to Worker-G1, U-77e to Worker-G2 |
-| U-72e | nobody | waits for PR 75 | - |
+| U-72e, U-24b ("Set a reminder" in Coach) | nobody | U-72e after PR 75 and a runner; U-24b is a follow-up of the report | - |
+| U-50 | nobody | needs the accounts of Sentry and PostHog (Phương) | the report names it |
+
+Harness rules learned tonight: in zsh write `"${T}:name"` (a bare `$T:r` is the modifier `r`);
+the commits of `rn/orchestrate` carry `[skip ci]` (its `ci.yml` is the old one without the path
+filter, so every push ran the Swift CI on a macOS runner); `main` has no branch protection and no
+ruleset (nothing blocks a merge after the Swift workflow goes).
 
 ## For the final report (added at 22:30)
 
