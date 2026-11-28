@@ -209,18 +209,22 @@ export function createSqliteSyncStore(db: Db, options: SqliteSyncStoreOptions = 
      * time and wherever it would fall in the batches.
      */
     async dueOperations(limit, dueAt): Promise<DueBatch> {
-      await dropSupersededOperations(db);
-      const rows = await db
-        .select()
-        .from(pendingOps)
-        .where(
-          and(
-            eq(pendingOps.quarantined, false),
-            or(isNull(pendingOps.nextRetryAt), lte(pendingOps.nextRetryAt, toIso(new Date(dueAt)))),
-          ),
-        )
-        .orderBy(asc(pendingOps.createdAt), asc(pendingOps.opId))
-        .limit(limit);
+      // The coalescing (two selects and a delete) and the batch read are ONE transaction: a write of the same
+      // record cannot commit between them, whatever the driver does between statements.
+      const rows = await inTransaction(db, async (tx) => {
+        await dropSupersededOperations(tx);
+        return tx
+          .select()
+          .from(pendingOps)
+          .where(
+            and(
+              eq(pendingOps.quarantined, false),
+              or(isNull(pendingOps.nextRetryAt), lte(pendingOps.nextRetryAt, toIso(new Date(dueAt)))),
+            ),
+          )
+          .orderBy(asc(pendingOps.createdAt), asc(pendingOps.opId))
+          .limit(limit);
+      });
       const operations: OutboxEntry[] = [];
       const undecodable: UndecodableOperation[] = [];
       for (const row of rows) {
@@ -416,9 +420,16 @@ const ID_CHUNK = 400;
  * or an upsert behind a tombstone, has the same shape. The newest operation (the highest rowid: insertion
  * order, whatever the clock said) already says everything the older ones say, so only it may travel.
  *
- * Only operations that are not quarantined and that decode take part: a dead letter stays for the person
- * to see, an undecodable newer row keeps counting its attempts and never costs a valid older operation
- * its place. Nothing happens, and no transaction is taken, when no record has two operations.
+ * Only operations that are not quarantined take part in the groups (a dead letter stays for the person to
+ * see), and the survivor of a group is its newest row that decodes: an undecodable row that sits AFTER it
+ * keeps counting its attempts and never costs a valid older operation its place, but an undecodable row
+ * that sits BEFORE it is deleted with the rest, so it never reaches the poison path or the dead-letter
+ * list while a newer valid operation of the record exists. A group is keyed by `record_id` alone, not by
+ * table and record. A record whose rows are all undecodable keeps them all.
+ *
+ * It runs on the handle of the transaction `dueOperations` opens (it takes no transaction of its own), so
+ * the selects, the delete and the batch read that follows are one unit. Nothing is deleted when no record
+ * has two operations.
  */
 async function dropSupersededOperations(db: Db): Promise<void> {
   const crowded = db
@@ -447,11 +458,9 @@ async function dropSupersededOperations(db: Db): Promise<void> {
   }
   if (superseded.length === 0) return;
 
-  await inTransaction(db, async (tx) => {
-    for (let start = 0; start < superseded.length; start += ID_CHUNK) {
-      await tx.delete(pendingOps).where(inArray(pendingOps.opId, superseded.slice(start, start + ID_CHUNK)));
-    }
-  });
+  for (let start = 0; start < superseded.length; start += ID_CHUNK) {
+    await db.delete(pendingOps).where(inArray(pendingOps.opId, superseded.slice(start, start + ID_CHUNK)));
+  }
 }
 
 async function decodableEntries(db: Db, rows: Array<typeof pendingOps.$inferSelect>): Promise<OutboxEntry[]> {
