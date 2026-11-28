@@ -21,6 +21,10 @@ name: 04 the scan fixture recomputes kcal from the grams
     timeout: 180000
 
 - openLink: coachcal://scan
+- extendedWaitUntil:
+    visible:
+      text: "Cancel|Scan Food|Fit the whole plate in the frame|scan.shutter"
+    timeout: 60000
 - tapOn:
     text: "^Open$"
     optional: true

@@ -16,6 +16,14 @@ name: 02 seeding the demo persona brings the seeded Today
     timeout: 120000
 
 - openLink: "coachcal:///?seed=1"
+# The system dialog for a self-scheme openurl can appear late: run 46170926610's optional tap
+# gave up before it rendered and the URL was never delivered ("No meals logged yet" for three
+# minutes). Wait for EITHER the dialog's Cancel button OR the seeded row (a silent delivery),
+# then confirm the dialog when it is up.
+- extendedWaitUntil:
+    visible:
+      text: "Cancel|Spaghetti Bolognese"
+    timeout: 120000
 - tapOn:
     text: "^Open$"
     optional: true
@@ -25,4 +33,4 @@ name: 02 seeding the demo persona brings the seeded Today
     # The seed renders seconds after the link, but the row sits below the fold on the runner's
     # screen and the scroll itself needs a moment: run 46156534186's failure screenshot shows
     # the row VISIBLE at the 90 s deadline — the budget, not the seed, was the problem.
-    timeout: 180000
+    timeout: 120000

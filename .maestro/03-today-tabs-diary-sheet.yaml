@@ -46,6 +46,10 @@ name: 03 the four tabs and the diary day sheet
     timeout: 20000
 
 - openLink: coachcal://diary
+- extendedWaitUntil:
+    visible:
+      text: "Cancel|.*Breakfast"
+    timeout: 60000
 - tapOn:
     text: "^Open$"
     optional: true
@@ -55,6 +59,10 @@ name: 03 the four tabs and the diary day sheet
     timeout: 30000
 - takeScreenshot: 03-diary-sheet
 - openLink: coachcal:///
+- extendedWaitUntil:
+    visible:
+      text: "Cancel|Spaghetti Bolognese"
+    timeout: 60000
 - tapOn:
     text: "^Open$"
     optional: true
