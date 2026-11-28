@@ -140,8 +140,12 @@ function rowToExerciseRows(rows: ExerciseRow[]): DiaryDayExercise[] {
  * (d) inserts exactly ONE upsert op stamped with that same time. There is NO
  * branch that restores a row with zero ops: whichever state the sync engine
  * is in — the op unread, the push in flight, the push acknowledged — the
- * record ends with a pending upsert whose `updatedAt` beats anything the
- * server may hold.
+ * record ends with a pending upsert whose `updatedAt` is later than everything
+ * THIS device wrote for the record (the clock, the entry, every pending op and
+ * the times on the mirror row, the tombstone's among them), so a clock that
+ * steps back cannot make it lose to the device's own tombstone. It is not later
+ * than anything the server may hold: a later write from another device still
+ * wins.
  */
 export type UndoRecordArgs = {
   entryId: string;
@@ -158,9 +162,24 @@ export async function undoRecordWithOps(db: SqlDb, args: UndoRecordArgs): Promis
       .from(pendingOps)
       .where(eq(pendingOps.recordId, args.entryId));
     const pendingTimes = pending.map((row) => fromIso(String(row.clientTimestamp)).getTime());
+    // The mirror row as it stands now: after the tombstone is acknowledged no
+    // pending op is left to carry its time, but the row still holds it (its
+    // `updatedAt` and `deletedAt`, or the server's after an applied ack).
+    const mirror = (
+      await tx
+        .select({ updatedAt: diaryEntries.updatedAt, deletedAt: diaryEntries.deletedAt })
+        .from(diaryEntries)
+        .where(eq(diaryEntries.id, args.entryId))
+        .limit(1)
+    )[0];
+    const mirrorTimes = [mirror?.updatedAt, mirror?.deletedAt]
+      .filter((value): value is string => typeof value === 'string')
+      .map((value) => fromIso(value).getTime());
     // Strictly later than everything it replaces (the owner's one-millisecond
     // rule for a clock that stands still).
-    const undoTime = new Date(Math.max(args.now.getTime(), args.entry.updatedAt.getTime(), ...pendingTimes, 0) + 1);
+    const undoTime = new Date(
+      Math.max(args.now.getTime(), args.entry.updatedAt.getTime(), ...pendingTimes, ...mirrorTimes, 0) + 1,
+    );
     if (pending.length > 0) {
       await tx.delete(pendingOps).where(eq(pendingOps.recordId, args.entryId));
     }
