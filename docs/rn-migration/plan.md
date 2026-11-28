@@ -106,16 +106,29 @@ unit), `trail.tsv` (decision log) and `briefs/U-*.md`, all on branch `rn/orchest
 
 ## Merge recipe (the owner, after every drain)
 
-1. Read the pull request diff on the pushed head, run `npm test`, `npm run typecheck` and
-   `npm run parity:check` on that head in the coordinator worktree, open every screenshot.
-2. Set status and evidence in `parity.tsv` on the `rn/orchestrate` branch together with the ledger
+Changed on 2026-11-28 in the evening, after PR 65 put the integration job on GitHub Actions.
+
+1. Read the pull request diff on the pushed head and get an independent review by a reader who did
+   not write the code (a subagent of the owner, its verdict saved verbatim under `reviews/`); open
+   every screenshot when the pull request carries evidence.
+2. The verdict is the checks of GitHub on the head: `RN CI` green in both jobs, and `RN iOS` green
+   when the pull request changes the app under `apps/mobile`. When `main` moved since that run and
+   the pull request touches files `main` changed since its base, the worker merges `origin/main`
+   and pushes again. The owner's local gate (`scripts/rn/owner/integrate.sh` then
+   `gate-integrate.sh`) is for a head that has no run or a red check whose log is needed, and is
+   never run while a Simulator session holds `/tmp/coachcal-rn-sim.lock`.
+3. Set status and evidence in `parity.tsv` on the `rn/orchestrate` branch together with the ledger
    row (workers never edit `parity.tsv`). These rows land on `main` through the owner's next
-   pull request, which is a docs-only PR that merges as soon as `npm run parity:check` passes.
-3. The branch is synced with `main` (`git merge origin/main`, done by the worker if `main` moved)
-   and RN CI is green or the same checks pass locally on the pushed head.
-4. `gh pr merge <n> --merge --delete-branch`. The Swift CI result is recorded, not waited for.
+   pull request, which is a docs-only PR that merges as soon as `npm run parity:check` passes and
+   its own check `RN CI` is green.
+4. Compute the tree of the merge before the merge: `git merge-tree --write-tree origin/main <head>`.
+   Then `gh pr merge <n> --merge --delete-branch`; the tree of `main` must equal it
+   (`scripts/rn/owner/merge-verified.sh <pr>:<head>:<tree>:<worktree>` does both).
 5. Append a row to `ledger.tsv` and a row to `trail.tsv`, push `rn/orchestrate`.
 6. Close the worker's thread; `git worktree remove` the unit worktree.
+
+Before PR 65 the recipe ran the three gates on an integration tree on the machine
+(`integrate.sh`, `gate-integrate.sh`); a head gated that way before 18:41 on 2026-11-28 stands.
 
 ## Units of wave 1
 
@@ -623,6 +636,29 @@ a guarded route, High Contrast on a device, the resend limit of the server read 
 | U-60 parity audit | QA-01, QA-04 | a worker that built none of the feature reads every Swift source against the detail files and lists what is missing |
 | U-61 CI completion | QA-02, QA-03 | API integration tests on a PostgreSQL 17 service in RN CI; evidence flows runnable from CI artifacts |
 | U-70 cleanup | CL-01 | tag first, then one PR |
+
+## Decisions taken on 2026-11-28 (afternoon and evening)
+
+Zed wrote at 12:20 that the owner had stood still for twelve hours: no more waiting for a worker
+to write the final report, the report only when the exit condition is reached, and the CI on
+GitHub-hosted runners. x86sim was rejected (about fifteen minutes of setup and a macOS build
+still).
+
+| The question | Decision | Where |
+|---|---|---|
+| Where the gates run | GitHub-hosted runners: an integration job on `ubuntu-24.04` with `postgres:17` in `rn-ci.yml` (PR 65), and an iOS workflow on `macos-26` with Maestro (PR 58, in correction) | PR 65, PR 58 |
+| The verdict of a merge | the checks of GitHub on the head of the pull request; the machine of Phương runs no gate beside a capture | the merge recipe above, standing order 10 |
+| A restyle unit | merges when its review and its gates are green; the evidence on the Simulator is a pull request of its own | PR 36, 43, 39, 42, 47, 50 merged on 2026-11-28 |
+| A screen that never moves after a save | Jest did not run the React Compiler, so a view that threw its snapshot away and read a mutable model in render passed every suite; U-84 makes Jest compile and fixes the day sheet, then the other views, with a guard | U-84 (PR 63, PR 66) |
+| The undo of the diary | an undo is one transaction that replaces the pending ops of the record by one upsert op stamped with the time of the undo; no path restores a row with zero ops (the re-read of PR 37 found that the first correction lost the entry once sync ran) | PR 37, reviews/U-74-PR-37-reread.md |
+| Two writes of one entry before a dispatch | the loser path of the store rebuilt the detail row from the wire and dropped grams, confidence and scan id: U-85 fixes it | U-85 |
+| The evidence units | the harness runs on a GitHub macOS runner (U-82b) so that the units capture in parallel; U-83 (a second Simulator on the machine) is dropped | U-82b (PR 64) |
+| A correction that did not hold twice | PR 37 changes hands: the worker who found the defect on the Simulator brings it to a merge | the trail, 2026-11-28 about 19:50 |
+
+State on 2026-11-28 at 20:00: `main` is `1482777`. Open: PR 37 (the third correction), PR 63 and
+PR 66 (after PR 37), PR 67 (under review), PR 64 and PR 58 (in correction), PR 61 (merges last),
+PR 62 (waits for PR 37 and PR 63). Running: U-85, U-77ce. The parity table reads 89 rows: 19 done,
+64 partial, 5 todo, 1 n/a.
 
 ## U-70 cleanup (fixed now because it is the irreversible step)
 
