@@ -151,6 +151,11 @@ function makeDeps(overrides: Partial<DiaryDeps> = {}): DiaryDeps {
 
 async function renderDay(model = makeModel(), deps = makeDeps()) {
   await render(<DiaryDayView model={model} deps={deps} onCapture={() => undefined} />);
+  // The first commit can land on a later scheduler pass when this file runs
+  // after the sql.js-heavy suites: settle before the interactions.
+  await act(async () => {
+    await Promise.resolve();
+  });
   return { model, deps };
 }
 
@@ -245,7 +250,7 @@ describe('DiaryDayView screen', () => {
     const model = makeModel(makeSnapshot(), { delete: jest.fn(async () => undefined) });
     await renderDay(model);
 
-    fireEvent(screen.getByTestId('diary.foodRow'), 'longPress');
+    await fireEvent(screen.getByTestId('diary.foodRow'), 'longPress');
     expect(showActionSheet).toHaveBeenCalledTimes(1);
     const [options, callback] = showActionSheet.mock.calls[0] as unknown as [
       { title: string; message: string; options: string[]; destructiveButtonIndex: number; cancelButtonIndex: number },
@@ -272,7 +277,7 @@ describe('DiaryDayView screen', () => {
     const model = makeModel(makeSnapshot(), { delete: jest.fn(async () => undefined) });
     await renderDay(model);
 
-    fireEvent(screen.getByTestId('diary.foodRow'), 'longPress');
+    await fireEvent(screen.getByTestId('diary.foodRow'), 'longPress');
     const [, callback] = showActionSheet.mock.calls[0] as unknown as [(index: number) => void, (index: number) => void];
     callback(1);
     expect(model.delete).not.toHaveBeenCalled();
@@ -284,7 +289,7 @@ describe('DiaryDayView screen', () => {
     const model = makeModel(makeSnapshot(), { delete: jest.fn(async () => undefined), undoDelete });
     await renderDay(model);
 
-    fireEvent(screen.getByTestId('diary.foodRow'), 'longPress');
+    await fireEvent(screen.getByTestId('diary.foodRow'), 'longPress');
     const [, callback] = showActionSheet.mock.calls[0] as unknown as [(index: number) => void, (index: number) => void];
     callback(0);
     const toast = await screen.findByTestId('diary.toast.undo');
@@ -301,20 +306,20 @@ describe('DiaryDayView screen', () => {
       const model = makeModel(makeSnapshot(), { delete: jest.fn(async () => undefined), undoDelete });
       await renderDay(model);
 
-      fireEvent(screen.getByTestId('diary.foodRow'), 'longPress');
+      await fireEvent(screen.getByTestId('diary.foodRow'), 'longPress');
       const [, callback] = showActionSheet.mock.calls[0] as unknown as [(index: number) => void, (index: number) => void];
-      callback(0);
-      // Fake timers fake the macrotasks only: flush the promise's microtasks.
-      for (let tick = 0; tick < 5; tick += 1) {
-        await Promise.resolve();
-      }
+      // One act per step, never nested: the delete's promise settles inside the
+      // first, the five-second timer fires inside the second, and each commits
+      // when its own scope exits (a waitFor inside an act cannot see the commit).
+      await act(async () => {
+        callback(0);
+      });
       expect(screen.getByTestId('diary.toast.undo')).toBeOnTheScreen();
+      expect(screen.getByText('Overnight Oats deleted')).toBeOnTheScreen();
 
-      jest.advanceTimersByTime(5000);
-      // The dismissal's render flushes on a real macrotask (React's scheduler
-      // is not faked): hand the loop back first.
-      jest.useRealTimers();
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await act(async () => {
+        jest.advanceTimersByTime(5000);
+      });
       expect(screen.queryByTestId('diary.toast.undo')).toBeNull();
       expect(undoDelete).not.toHaveBeenCalled();
     } finally {
@@ -326,7 +331,7 @@ describe('DiaryDayView screen', () => {
     const showActionSheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation(() => {});
     // The sheet's item carries a kcal figure; the message must not repeat it.
     await renderDay(makeModel(makeSnapshot(), { delete: jest.fn(async () => undefined) }));
-    fireEvent(screen.getByTestId('diary.foodRow'), 'longPress');
+    await fireEvent(screen.getByTestId('diary.foodRow'), 'longPress');
     const [options] = showActionSheet.mock.calls[0] as unknown as [
       { title: string; message: string },
       (index: number) => void,
@@ -339,7 +344,7 @@ describe('DiaryDayView screen', () => {
     setEdSafeMode(true);
     const showActionSheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation(() => {});
     await renderDay(makeModel(makeSnapshot(), { delete: jest.fn(async () => undefined) }));
-    fireEvent(screen.getByTestId('diary.foodRow'), 'longPress');
+    await fireEvent(screen.getByTestId('diary.foodRow'), 'longPress');
     const [options] = showActionSheet.mock.calls[0] as unknown as [
       { title: string; message: string },
       (index: number) => void,
