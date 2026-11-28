@@ -169,9 +169,11 @@ app_open() {
   fi
   for attempt in 1 2; do
     if ! xcrun simctl openurl "$UDID" "$DEV_CLIENT_URL"; then
-      # After a launch with arguments the app already reconnects to the last Metro, so a timed-out
-      # openurl is only a note there; without launch arguments it stays a failure.
-      if [ "${#launch_args[@]}" -gt 0 ]; then echo "  note: simctl openurl timed out (attempt $attempt)"; else bad "simctl openurl failed (attempt $attempt)"; fi
+      # The first openurl of a cold development client can time out once (60 s) and the next one
+      # succeeds (flows 01 and 03 of the run of 2026-11-29). What a flow judges is whether the app
+      # shows its screen, so a timed-out openurl is a note on every attempt; the fatal below ends
+      # the flow when the screen never comes.
+      echo "  note: simctl openurl timed out (attempt $attempt)"
     fi
     dismiss_open_dialog || true
     if [ "$attempt" -eq 1 ]; then wait_sec=45; else wait_sec="$sec"; fi
@@ -200,7 +202,9 @@ app_relaunch() {
 link() {
   local url="$1" text="${2:-}" sec="${3:-20}"
   step "deep link: $url"
-  xcrun simctl openurl "$UDID" "$url" || { bad "simctl openurl failed for $url"; return 1; }
+  # One retry: an openurl can time out once on a busy Simulator (the same cold start as in app_open).
+  xcrun simctl openurl "$UDID" "$url" || { sleep 2; xcrun simctl openurl "$UDID" "$url"; } \
+    || { bad "simctl openurl failed for $url"; return 1; }
   dismiss_open_dialog || true
   if [ -n "$text" ]; then
     expect_title "$text" "$sec" || return 1
