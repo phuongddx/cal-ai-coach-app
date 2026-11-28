@@ -7,7 +7,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { lightColors, setEdSafeMode } from '../../../design';
+import { lightColors, macroFillColor, setEdSafeMode } from '../../../design';
 import type { UserTarget } from '../../../data/repos/targetRepository';
 import { ScanFab } from '../ScanFab';
 import { FAB_BOTTOM_PADDING } from '../ScanFab';
@@ -238,6 +238,29 @@ describe('TodayView', () => {
     expect(rows).toHaveLength(2);
     expect(within(rows[0]!).getAllByTestId(/^today\.macroCard\./)).toHaveLength(2);
     expect(within(rows[1]!).getAllByTestId(/^today\.macroCard\./)).toHaveLength(2);
+  });
+
+  // U-76e (frames 07 to 09): each macro cell draws its coloured square before the label; the label is the dark
+  // text, the value the grey one
+  it('draws each macro cell as the frames do: the coloured square, a dark label, a grey value', async () => {
+    const { model } = await makeModel([meal('a', 'Oats', 320, { proteinG: 82, carbsG: 140, fatG: 38, fiberG: 14 })]);
+    await render(inProvider(<TodayView model={model} />));
+    const cases = [
+      ['protein', 'Protein', '82 / 130 g'],
+      ['carbs', 'Carbs', '140 / 220 g'],
+      ['fat', 'Fat', '38 / 70 g'],
+      ['fiber', 'Fiber', '14 / 30 g'],
+    ] as const;
+    for (const [key, label, value] of cases) {
+      const cell = within(screen.getByTestId(`today.macroCard.${key}`));
+      const swatch = cell.getByTestId(`today.macroSwatch.${key}`);
+      expect(swatch).toHaveStyle({ backgroundColor: macroFillColor(lightColors, key), width: 8, height: 8 });
+      expect(cell.getByText(label)).toHaveStyle({ color: lightColors.text });
+      expect(cell.getByText(value)).toHaveStyle({ color: lightColors.text2 });
+      // the square comes before the label in the cell
+      const group = swatch.parent!;
+      expect(group.children.indexOf(swatch as never)).toBeLessThan(group.children.findIndex((c) => typeof c !== 'string' && (c as { props?: { children?: unknown } }).props?.children === label));
+    }
   });
 
   // U-76: the streak card and the meals
