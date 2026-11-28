@@ -4,30 +4,69 @@ A turn that a worker result started cannot address that worker without the rewor
 thread. A turn opens at most five new threads: a further unit of the same worker goes into a
 thread that is already open, with its thread id, or waits for the next turn.
 
-## State on 2026-11-28 at 20:00
+## State on 2026-11-28 at 21:25
 
-`main` is `1482777` (PR 65: the integration half of the CI on GitHub Actions). From now a merge
-takes its verdict from the checks of GitHub on the head (`RN CI`, both jobs), an independent
-review, and the owner's read of the evidence when the pull request carries evidence; the tree of
-the merge is computed before the merge with `git merge-tree --write-tree origin/main <head>` and
-compared with main after it. The tool server restarted four times between 18:36 and 18:40 and the
-agents server answered "unauthorized" until 19:45.
+`main` is `6a227ec`. Landed tonight: PR 65 (the integration half of the CI), PR 69 (the docs of
+the owner), PR 68 (the sync store), PR 37 (the diary). A merge takes its verdict from the checks
+of GitHub on the head, an independent review, and the owner's read of the evidence; the tree of
+the merge is computed before with `git merge-tree --write-tree` and compared after.
 
 | Unit | Worker (thread) | State | Next |
 |---|---|---|---|
-| PR 37 (U-74) | Worker-S2 (c22ca8d0) | the third correction: head `21d0ddf` is red on GitHub (13 tests of `DiaryDayView.test.tsx`); Worker-G2 is off the branch | when S2 reports: read the checks, a re-read of the delta, merge; then PR 63 |
-| PR 63 and PR 66 (U-84 A and B) | Worker-S2 | reported; both from `cfa35a5`, so both merge after PR 37; the independent review of both runs; `test:compiler` keeps two failing tests in the scan | A after PR 37 (S2 merges main first and resolves the diary), then B |
-| PR 67 (U-76e) | Worker-S1 | five rows and the two proofs; `RN CI` green on `28111f8` (merge tree `0eba0ad8b7da`); the independent review runs; the High Contrast row's sentence is wrong (the picture differs from the light row) | merge after the review; then TD-01 goes to `done` with its deviations in the owner's parity pull request |
-| PR 64 (U-82b) | Worker-G1 (2f0bc688) | correction sent: the files of PR 58 leave the branch (receipt 95f97b48); its three proof runs need the merge | review, merge, then the proof runs by G1 (a docs pull request `rn/u-82b-proof`) |
-| PR 58 (U-82, the iOS half) | Worker-G1 (73e61e95) | the correction of the five flows sent (receipt a091971d) | `RN iOS` green with its artifact, then review and merge |
+| PR 63 and PR 66 (U-84 A and B) | Worker-S2 (c22ca8d0) | merging the main that holds PR 37 into A, then A into B (receipt d2db5bc1); the reviews of the old heads run | the owner reads the resolutions, merges A, then B |
+| PR 67 (U-76e) | Worker-S1 (1c13f27f) | the second capture of the five rows on the Simulator (receipt 324f7e22) | merge; TD-01 `done` |
+| PR 70 (U-77ce) | Worker-G2 (11b3cc20) | corrected at `85c2404` (the High Contrast row); row 112 keeps six digits (the Simulator was taken); its review runs | merge; AU-01 `done` |
+| PR 64 (U-82b) | Worker-G1 (2f0bc688) | correction 2 queued behind the run on PR 58 (receipt 200d8eb5): the timeout, the cache, the transcripts | merge, then the proof runs by G1 (a dispatch on main first) |
+| PR 58 (U-82, the iOS half) | Worker-G1 (73e61e95) | head `ac71fcd` (the driver timeout at 900 s); the run 46151551390 in flight | `RN iOS` green with its artifact, a re-read of the flows, merge |
+| PR 62 (the diary evidence) | Worker-G2 after U-80 | waits for PR 63 | capture again on the merged code: the delete confirm, the undo toasts, the Delete of the edit sheet, `run-all.sh` at `0 failed` |
+| U-72c (item 4 and the scan under the compiler) | Worker-S1 after PR 67 | waits for PR 63 (it brings `npm run test:compiler`) | briefs/U-72c.md |
+| U-80 (the icon, stage A) | Worker-G2 (6ab205df) | running (receipt eb396a47) | review, merge; stage B needs a build |
+| U-78 (widgets and Live Activity, stage A) | Worker-S2 after PR 63 and PR 66 | brief ready (briefs/U-78.md) | a small pull request for the notes of PR 37 first |
 | PR 61 (U-70) | Worker-S1 | corrected at `a1c9c25`; merges LAST | the last merge of main and the lines for the workflows right before the tag |
-| U-85 (the sync store) | Worker-S1 (89c50636) | running | review, the checks, merge |
-| U-77ce (the sign-in evidence) | Worker-G2 (11b3cc20) | running with the Simulator, Metro 8081 and the API slot | the owner opens every screenshot, then merge |
-| item 4 of U-72b and the scan under the compiler | Worker-S1 | not briefed; waits for PR 37 and PR 63 on `main` | one unit: the picker, and the two tests of `ReviewSheetView` red under `test:compiler` |
-| the diary re-capture (PR 62) | Worker-S2 | waits for PR 37 and PR 63 | with the Simulator when G2 reports |
-| U-73e, U-75e, U-77e | nobody | wait for PR 66 | on GitHub runners after PR 64 and its proof, otherwise on the Simulator |
-| U-72e | nobody | waits for item 4 and the scan under the compiler | - |
-| U-78, U-80, U-50, U-24 | nobody | the closing plan, steps 10 and 11; not briefed | G2 after U-77ce, S2 after the diary |
+| U-73e, U-75e, U-77e | nobody | wait for PR 66 and a runner (the Simulator or GitHub after PR 64) | one at a time |
+| U-72e | nobody | waits for U-72c | - |
+| U-24, U-50 | nobody | U-24 after PR 66 (it touches settings and coach); U-50 needs the accounts of Sentry and PostHog | briefs to write |
+
+## The lines the owner writes into threads
+
+- To Worker-S1 when PR 63 is merged: "U-72c" (a new branch from the new main).
+- To Worker-G2 when PR 63 is merged and U-80 has reported: the re-capture of the diary rows on
+  PR 62 (the worktree rn-u-74e, a merge of main first), with the Simulator.
+- To Worker-S2 when PR 63 and PR 66 are merged: the small pull request for the notes of the final
+  review of PR 37 (notes 1 to 4 and 7 to 9), then U-78 stage A.
+- To Worker-G1 when PR 64 is merged: nothing (its message says the proof runs start by themselves).
+
+## The order to the end
+
+1. PR 63 merged → PR 66 merged → the diary evidence (PR 62) captured again and merged.
+2. PR 67 merged (TD-01 `done`), PR 70 merged (AU-01 `done`), PR 58 merged (`RN iOS` is a verdict),
+   PR 64 merged and its proof runs (evidence on GitHub runners).
+3. The evidence units: U-73e, U-75e, U-77e, U-72e; the widgets and the Live Activity (U-78) with a
+   build.
+4. Every parity row with its evidence → `done`.
+5. The other units of the closing plan (U-80, U-24, U-50) or named in the report as what remains.
+6. The tag `archive/swiftui-final` on main, then the pull request of U-70 merged last.
+7. `docs/rn-migration/report.md` in Vietnamese: the six sections, the list of design deviations,
+   what Phương does himself.
+
+## For the next owner pull request
+
+- Parity rows: DY-08 `partial` (the edit sheet is built, PR 37; the evidence waits); TD-01 and
+  AU-01 `done` after PR 67 and PR 70; the notes of DY-01 to DY-07 say that PR 37 is merged and the
+  evidence of record is PR 62.
+- The follow-ups for the final report: the undo of a save that fails in the scan; whole centimetres
+  for a decimal height; `purchaseSelected` without a catch in the paywall shell; the paragraph on
+  testIDs in the parity detail of sign-in; the label "Report sent" in the parity detail of the
+  scan; the background-task seam of the sync engine is unused; no release pipeline for the React
+  Native app; the saved toast and the undo toast share one place on the diary day sheet; the cut
+  assertion of the queue test; the "Edited" chip after an undo (a stored `editedAt` is the fix);
+  the double tap on Undo; the 23 un-awaited `fireEvent` calls of the other test files; a loss
+  against another device drops the grams, the confidence and the scan id of a scanned entry (the
+  wire carries no grams: a product decision); the macro cell draws its square with a 4 pt gap where
+  the frame has 6 px; the page of Today is white where the frame is light grey (the token source
+  against the frame); the shell draws the scan button at the centre of the tab bar (PL-01); the
+  code field of the sign-in cannot take a paste (its hidden input is at opacity 0); the sheets of
+  the diary are cards at the bottom where the frames are full-height screens.
 
 ## The lines the owner writes into threads
 
