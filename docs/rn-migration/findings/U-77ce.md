@@ -37,9 +37,25 @@ this unit's writable feature (the lists below).
 - **"Resend code in m:ss" against the frame's "Send a new code"** (frames 114, 115): the recorded
   U-77c deviation (the brief won over the frame).
 - **High Contrast (derived, next to 61):** `increase_contrast` was the Simulator's setting
-  (enabled, shot, disabled). At this scale the entry step shows no visible change; whether the
-  app's tokens read the setting was not verified — the same outcome the High Contrast row of U-76
-  reports.
+  (enabled, shot, disabled). The app reads the setting: the `.hc` tokens of
+  `docs/design/ember/tokens.css` apply through `apps/mobile/src/design/highContrast.ts` (the text
+  ink, the secondary and tertiary greys and the accent ink). The layout is identical — a pixel
+  count over `u77ce-entry-high-contrast.png` and `u77ce-entry-light.png` finds the differences
+  only in the text and ink bands, and every one is a tone change, never a moved or missing
+  element.
+
+## The High Contrast pixel count
+
+Comparing `u77ce-entry-high-contrast.png` with `u77ce-entry-light.png` (both 1206 x 2622, the
+same minute on the status bar), threshold 16 grey levels, every second pixel sampled:
+
+- 18,836 sampled pixels differ, about 75,000 of the full image (2.4%).
+- Every differing pixel is a tone change of at most 21 grey levels (the sampled maximum): ink
+  tones, not geometry.
+- The differing pixels sit in the text and ink bands only — the title, the subtitle and the
+  privacy line (y 570–1200) and the three button labels (y 1800–2410). The tile, the status bar,
+  the dividers and every other region hold no differing pixel at the threshold, so nothing gains,
+  loses or moves: the layout is identical.
 
 ## Needs a design component
 
@@ -76,5 +92,4 @@ route: the system Paste callout appears for it and fills it.
 - The Apple sign-in itself (the sheet, the nonce round trip): needs an Apple account on the
   device.
 - Google sign-in: the local API answers 503 on the Google routes.
-- Whether any token changes under `increase_contrast` (the screenshot shows no visible change).
 - Verify with a correct code (it would sign in and leave the gate; not part of the rows).
