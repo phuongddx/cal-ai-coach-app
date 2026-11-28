@@ -338,17 +338,24 @@ export function DiaryDayView({ model, deps, onCapture }: DiaryDayViewProps) {
       <Modal
         visible={addFoodSlot !== null}
         animationType="slide"
+        transparent
         onRequestClose={() => setAddFoodSlot(null)}
       >
-        {addFoodSlot !== null && (
-          <AddFoodSheetRoute
-            mealSlot={addFoodSlot}
-            deps={deps}
-            onSaved={onManualSaved}
-            onDismiss={() => setAddFoodSlot(null)}
-            onCapture={onCapture}
-          />
-        )}
+        {/* The edit sheet's presentation: a transparent Modal over a
+            flex-end backdrop, so the large-detent Sheet gets the same top
+            gap the edit sheet's capture shows (the U-74g finding: the
+            non-transparent presentation drew the sheet edge-to-edge). */}
+        <View style={[styles.sheetBackdrop, { backgroundColor: colors.background }]}>
+          {addFoodSlot !== null && (
+            <AddFoodSheetRoute
+              mealSlot={addFoodSlot}
+              deps={deps}
+              onSaved={onManualSaved}
+              onDismiss={() => setAddFoodSlot(null)}
+              onCapture={onCapture}
+            />
+          )}
+        </View>
       </Modal>
     </View>
   );

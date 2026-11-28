@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 12,
   },
-  rail: { marginTop: 4 },
+  rail: { marginTop: 4, flexGrow: 0 },
   railContent: { gap: 8, paddingVertical: 4 },
   mealCard: { width: 100, borderWidth: 1, padding: 8, gap: 4 },
   mealSymbol: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
