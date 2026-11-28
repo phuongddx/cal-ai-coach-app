@@ -2,8 +2,11 @@ name: RN Evidence
 
 # The evidence harness (scripts/rn/evidence/run-all.sh) on a GitHub-hosted macOS runner: the
 # Simulator, Metro, axe and the flows run on GitHub, so an evidence unit captures its rows
-# without holding the Simulator of the machine. Manual runs only: an evidence unit dispatches it
-# on its own branch (docs/rn-migration/findings/U-82b.md holds the three commands).
+# without holding the Simulator of the machine. Two ways in: an evidence unit dispatches it on
+# its own branch (docs/rn-migration/findings/U-82b.md holds the three commands), and a pull
+# request that touches the app, the packages, the lockfile or this file runs the four
+# pull-request flows (01-first-launch 03-today-seeded 04-diary-sheet ci-scan-kcal) whatever
+# the input says — the input stays for dispatches.
 #
 # The built app comes from a Debug xcodebuild whose DerivedData is cached under the hash of
 # everything the native build reads. Restore and save are separate: the save step runs even when
@@ -21,6 +24,12 @@ on:
         required: false
         default: ''
         type: string
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/**'
+      - 'package-lock.json'
+      - '.github/workflows/rn-evidence.yml'
 
 concurrency:
   # One run per ref: two units on two branches run at once; a newer dispatch on the same branch
@@ -202,7 +211,7 @@ jobs:
       - name: Run the evidence flows (run-all starts its own Metro; exit code = failed expectations)
         id: flows
         env:
-          FLOWS: ${{ inputs.flows }}
+          FLOWS: ${{ github.event_name == 'pull_request' && '01-first-launch 03-today-seeded 04-diary-sheet ci-scan-kcal' || inputs.flows }}
           COACHCAL_APP_PATH: ${{ github.workspace }}/apps/mobile/build/Build/Products/Debug-iphonesimulator/CoachCal.app
           COACHCAL_LOG_DIR: ${{ runner.temp }}/rn-logs
         run: bash scripts/rn/evidence/run-all.sh
