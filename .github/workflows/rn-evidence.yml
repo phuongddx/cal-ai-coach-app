@@ -71,14 +71,16 @@ jobs:
         run: |
           echo "cache hit (exact key): ${{ steps.cache.outputs.cache-hit }}"
           started="$(date +%s)"
-          xcodebuild
-            -workspace ios/CoachCal.xcworkspace
-            -scheme CoachCal
-            -configuration Debug
-            -sdk iphonesimulator
-            -destination 'generic/platform=iOS Simulator'
-            -derivedDataPath build
-            CODE_SIGNING_ALLOWED=NO
+          # A block scalar keeps the line breaks, so each flag needs a backslash:
+          # without them bash runs "xcodebuild" alone and it exits 66 (run 46160363977).
+          xcodebuild \
+            -workspace ios/CoachCal.xcworkspace \
+            -scheme CoachCal \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
             build
           echo "build duration: $(( $(date +%s) - started ))s"
 
