@@ -110,22 +110,49 @@ jobs:
           mkdir -p artifacts
           axe --version | tee artifacts/axe-version.txt
 
-      - name: Seed the demo persona (the state flow 01 part 2 leaves behind)
+      - name: Start Metro for the seed phase
         # run-all.sh does not install or seed; a subset without flow 01 needs a store whose gate
         # is open and whose persona is seeded, or its first app_open "Today" hits onboarding and
         # dies. Flow 01 part 2's recipe, inline: launch once with --ccSeedNoTargets (the shell
         # mounts without a target), open the dev client, and Today seeds the demo persona.
         run: |
-          DEV_URL="exp+coachcal://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}"
           cd apps/mobile
           nohup npx expo start --dev-client --port "$METRO_PORT" > "$RUNNER_TEMP/metro-seed.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/metro-seed.pid"
           cd "$GITHUB_WORKSPACE"
           bash scripts/rn/ci/wait-metro.sh 180 "$RUNNER_TEMP/metro-seed.log"
+
+      - name: Warm the bundle
+        # Metro's first build of the app takes more than five minutes on the runner's cores
+        # (React Compiler on: run 46151551390 of PR 58 was still "Bundling 80%" five minutes
+        # after the dev client opened). Every launch below needs the bundle on the server
+        # before the app asks for it, so it is requested here, after the first Metro start and
+        # before any launch of the app — also on a run that restored the cached build: the
+        # cache holds the build, not the bundle.
+        run: |
+          BUNDLE_URL="http://localhost:${METRO_PORT}/index.bundle?platform=ios&dev=true&minify=false&modulesOnly=false&runModule=true"
+          started="$(date +%s)"
+          code="000"
+          for i in $(seq 1 90); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "$BUNDLE_URL" || true)"
+            if [ "$code" = "200" ]; then
+              echo "bundle warm after $(( $(date +%s) - started ))s (request $i answered 200)"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "FAIL: metro did not answer 200 for the bundle within 15 minutes (last code: $code)"
+          tail -n 40 "$RUNNER_TEMP/metro-seed.log" || true
+          exit 1
+
+      - name: Seed the demo persona (the state flow 01 part 2 leaves behind)
+        run: |
+          DEV_URL="exp+coachcal://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}"
           xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" --ccSeedNoTargets
           sleep 2
           seeded=0
-          # 300 s: the first bundle build of the seed Metro can be slow on a cold runner.
+          # 300 s is enough here because the bundle is warm (the step above): the poll waits
+          # for the seed action, not for a bundle build.
           for i in $(seq 1 300); do
             if axe describe-ui --udid "$SIM_UDID" 2>/dev/null | grep -qF "Spaghetti Bolognese"; then
               seeded=1
