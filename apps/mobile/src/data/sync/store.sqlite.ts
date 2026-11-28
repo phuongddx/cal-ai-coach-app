@@ -210,7 +210,10 @@ export function createSqliteSyncStore(db: Db, options: SqliteSyncStoreOptions = 
      */
     async dueOperations(limit, dueAt): Promise<DueBatch> {
       // The coalescing (two selects and a delete) and the batch read are ONE transaction: a write of the same
-      // record cannot commit between them, whatever the driver does between statements.
+      // record cannot commit between them, whatever the driver does between statements. The wire meal of each
+      // upsert op is read after it (`outboxEntryForRow`: the mirror row and the detail row on `db`). The
+      // shipped driver runs every statement synchronously, so no statement of another writer runs between
+      // the COMMIT and those reads; an async driver would need the meals built on the transaction.
       const rows = await inTransaction(db, async (tx) => {
         await dropSupersededOperations(tx);
         return tx

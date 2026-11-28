@@ -141,11 +141,16 @@ function rowToExerciseRows(rows: ExerciseRow[]): DiaryDayExercise[] {
  * branch that restores a row with zero ops: whichever state the sync engine
  * is in — the op unread, the push in flight, the push acknowledged — the
  * record ends with a pending upsert whose `updatedAt` is later than everything
- * THIS device wrote for the record (the clock, the entry, every pending op and
- * the times on the mirror row, the tombstone's among them), so a clock that
- * steps back cannot make it lose to the device's own tombstone. It is not later
- * than anything the server may hold: a later write from another device still
- * wins.
+ * THIS device wrote for the record and than every time on its mirror row (the
+ * clock, the entry, every pending op, and the row's `updatedAt` and `deletedAt`,
+ * the tombstone's among them), so a clock that steps back cannot make it lose
+ * to the device's own tombstone. It is not later than anything the server may
+ * hold: a write of another device that lands after the undo still wins. One
+ * consequence is kept on purpose: when this device's tombstone has already
+ * lost against a write of another device (the row is alive again with that
+ * write's time), an undo tapped inside its window is stamped later than that
+ * write too and replaces it, as it did before whenever the clock was not
+ * behind (findings U-74, section 18).
  */
 export type UndoRecordArgs = {
   entryId: string;
