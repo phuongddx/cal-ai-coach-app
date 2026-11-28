@@ -1,8 +1,28 @@
 /**
- * Guard (U-84 B): a file under src/features/** that calls `useSyncExternalStore` must use what it
- * returns. The app compiles with the React Compiler, which memoizes reads of a mutable model; a view
- * that subscribes, throws the result away and reads `model.something()` in render freezes on the first
- * value. Jest does not run the compiler, so the shape is invisible to `npm test`.
+ * Guard (U-84 B): two exact rules over the sources under src/features/**.
+ *
+ *  1. A file that calls `useSyncExternalStore` must use what it returns. The app compiles with the
+ *     React Compiler, which memoizes reads of a mutable model; a view that subscribes, throws the
+ *     result away and reads `model.something()` in render freezes on the first value. Jest does not
+ *     run the compiler, so the shape is invisible to `npm test`.
+ *  2. `.getSnapshot(` is never CALLED outside the model that defines it. A snapshot is read through
+ *     `useSyncExternalStore(model.subscribe, model.getSnapshot)`; `model.getSnapshot()` in a view is
+ *     the read of the unfixed day sheet (U-84 A). A reference (`model.getSnapshot` as an argument)
+ *     passes.
+ *
+ * WHAT THIS GUARD CANNOT SEE (the review of U-84, finding B2). It is a text scan, not a compiler.
+ *  - Rule 1 looks only at files that contain the text `useSyncExternalStore(`. A component that
+ *    reads a model in render and has no subscription at all is invisible to it: that was the shape
+ *    of WeeklyEnergyView and AchievementsView before U-84 B fixed them (it flags 7 files on the tree
+ *    before the fixes, and neither of those two is among them).
+ *  - A file that uses the snapshot AND reads `model.x()` beside it passes; so does a `useMemo` keyed
+ *    on the model, a destructured binding that is never read, a binding whose name is read in
+ *    another component of the same file, and an aliased import or a wrapper hook.
+ *  - It fails on code that is sound: `React.useSyncExternalStore(` with its result used, a call
+ *    inside a JSX brace or an array, and a call quoted in a string (only comments are blanked,
+ *    not strings).
+ *  - It scans src/features only; src/app (the Profile tab reads `model.stats` in render) is out.
+ * The reliable check is `npm run test:compiler` with a mounted-change test per view.
  *
  * Run: `npm run test:guard` (Node's own runner, no Jest, no compiler).
  */
@@ -30,7 +50,7 @@ function sourceFiles(dir) {
   return files;
 }
 
-/** Comments and string literals blanked out, same length, so offsets and line numbers stay true. */
+/** Comments blanked out (strings are not), same length, so offsets and line numbers stay true. */
 function blank(source) {
   return source
     .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
@@ -69,6 +89,21 @@ export function unusedResults(source) {
   return found;
 }
 
+/**
+ * The calls of `.getSnapshot(` in a file that is not a model. The model that defines a snapshot
+ * (`xModel.ts`, not the `useXModel.ts` hook) may call its own accessor; a view or a hook may not.
+ */
+export function snapshotCalls(source, file = 'View.tsx') {
+  if (/(^|\/)(?!use)[A-Za-z]*Model\.ts$/.test(file)) return [];
+  const text = blank(source);
+  const found = [];
+  const call = /\.getSnapshot\s*\(/g;
+  for (let match = call.exec(text); match !== null; match = call.exec(text)) {
+    found.push({ line: text.slice(0, match.index).split('\n').length });
+  }
+  return found;
+}
+
 describe('the detector', () => {
   test('flags a bare statement', () => {
     const source = `import { useSyncExternalStore } from 'react';\nexport function V({ model }) {\n  useSyncExternalStore(model.subscribe, model.getRevision);\n  return model.title();\n}\n`;
@@ -87,6 +122,14 @@ describe('the detector', () => {
     const source = `import { useSyncExternalStore } from 'react';\n// useSyncExternalStore(a, b);\n/* useSyncExternalStore(a, b) */\n`;
     assert.deepEqual(unusedResults(source), []);
   });
+  test('flags a model.getSnapshot() call in a view, not a reference to it', () => {
+    assert.equal(snapshotCalls(`function V({ model }) {\n  const snapshot = model.getSnapshot();\n  return snapshot.title;\n}\n`).length, 1);
+    assert.deepEqual(snapshotCalls(`const s = useSyncExternalStore(model.subscribe, model.getSnapshot, model.getSnapshot);\n`), []);
+  });
+  test('lets a model call its own accessor, and ignores comments', () => {
+    assert.deepEqual(snapshotCalls(`const x = this.getSnapshot();\nconst y = model.getSnapshot();\n`, 'src/features/x/xModel.ts'), []);
+    assert.deepEqual(snapshotCalls(`// model.getSnapshot()\n/* model.getSnapshot() */\n`), []);
+  });
 });
 
 describe('src/features/**', () => {
@@ -104,5 +147,18 @@ describe('src/features/**', () => {
       }
     }
     assert.deepEqual(offences, [], `useSyncExternalStore result unused:\n${offences.join('\n')}`);
+  });
+});
+
+describe('src/features/** (rule 2)', () => {
+  test('no view or hook calls model.getSnapshot()', () => {
+    const offences = [];
+    for (const file of sourceFiles(FEATURES)) {
+      const path = relative(APP_ROOT, file);
+      for (const { line } of snapshotCalls(readFileSync(file, 'utf8'), path)) {
+        offences.push(`${path}:${line}: model.getSnapshot() is called; read it through useSyncExternalStore`);
+      }
+    }
+    assert.deepEqual(offences, [], `getSnapshot() called outside its model:\n${offences.join('\n')}`);
   });
 });
