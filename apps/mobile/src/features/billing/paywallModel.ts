@@ -9,8 +9,9 @@
  * detail are whatever the injected loader returned (`null` renders "Price
  * unavailable"), so the screen can never show a sample price (D13).
  *
- * React surface: the model bumps a `revision` on every mutation, so the screen
- * subscribes with `useSyncExternalStore(model.subscribe, model.getRevision)`.
+ * React surface: every mutation publishes a new snapshot (`publish()`), so the screen
+ * subscribes with `useSyncExternalStore(model.subscribe, model.getSnapshot)` and reads
+ * only that snapshot (U-84).
  */
 
 /** One plan option exactly as the store reported it — no invented fields. */
@@ -70,7 +71,7 @@ export class PaywallModel {
 
   // -- React seam ------------------------------------------------------------
 
-  /** Re-renders subscribers on every mutation; snapshot is a stable number. */
+  /** Re-renders subscribers on every mutation; `getSnapshot` returns the snapshot `publish()` replaced. */
   readonly subscribe = (listener: () => void): (() => void) => {
     this.subscribers.add(listener);
     return () => {

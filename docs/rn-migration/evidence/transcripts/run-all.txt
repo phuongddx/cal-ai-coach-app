@@ -1,8 +1,8 @@
-run-all start: 2026-11-28 23:49:08
-worktree: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e
+run-all start: 2026-11-28 21:19:45
+worktree: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e
 simulator: A902237E-29DE-4A6F-9E93-23199FC2107F / app: com.nextlabs.coachcal
 
-########## flow ember-u-74e ##########
+########## flow 01-first-launch ##########
   ok: simulator already booted
   ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
   ok: appearance light
@@ -11,10 +11,26 @@ simulator: A902237E-29DE-4A6F-9E93-23199FC2107F / app: com.nextlabs.coachcal
   ok: uninstalled + installed com.nextlabs.coachcal
   ok: app: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-native/apps/mobile/build-output/CoachCal-dev.app
 
-=== seed: wipe the store, seed the demo persona and the Debug meals, land on Today ===
+=== part 1: a fresh install shows onboarding ===
 
-=== opening the app via the dev client URL with launch arguments: --ccFreshStart --ccSeedNoTargets ===
-  ok: launched com.nextlabs.coachcal with: --ccFreshStart --ccSeedNoTargets
+=== opening the app via the dev client URL ===
+  ok: found title 'Track calories with a photo' (StaticText at y=370)
+  ok: app is showing 'Track calories with a photo' (attempt 1)
+  ok: found text: Get started
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-01/fresh-install-after.png (236 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-01-fresh-install-after.png
+
+=== part 2: seed the demo persona, then show Today ===
+
+=== opening the app via the dev client URL with launch arguments: --ccSeedNoTargets ===
+  ok: launched com.nextlabs.coachcal with: --ccSeedNoTargets
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=60):
+Simulator device failed to open exp+coachcal://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081.
+Operation timed out
+Underlying error (domain=NSPOSIXErrorDomain, code=60):
+	The operation couldn’t be completed. Operation timed out
+	Operation timed out
+  note: simctl openurl timed out (attempt 1)
   ok: found title 'Today' (Heading at y=318)
   ok: app is showing 'Today' (attempt 1)
 
@@ -22,502 +38,370 @@ simulator: A902237E-29DE-4A6F-9E93-23199FC2107F / app: com.nextlabs.coachcal
   ok: found title 'Today' (Heading at y=318)
   ok: found text: Spaghetti Bolognese
 
-=== deep link: coachcal://debug?action=seed ===
-  ok: found title 'Debug console' (Heading at y=118.66666666666669)
-
-=== deep link: coachcal:/// ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: found text: Chicken rice bowl
-
 === opening the app via the dev client URL ===
   ok: found title 'Today' (Heading at y=318)
   ok: app is showing 'Today' (attempt 1)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-01/01-first-launch-light.png (548 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-01-01-first-launch-light.png
 
-=== the water log sheet ===
-  tap label prefix Water,
-  tap at (201, 595)
-  ok: tap at (201, 595)
-  ok: found text: 250 ml
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-07/u74-water-sheet.png (371 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-07-u74-water-sheet.png
-  tap last label Close
-  tap at (364, 725)
-  ok: tap at (364, 725)
-
-=== the diary day sheet in light ===
-
-=== deep link: coachcal://diary ===
-  ok: the diary sheet is open at the large detent
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-01/u74-diary-day-light.png (272 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-01-u74-diary-day-light.png
-
-=== the add-food sheet (DY-02, derived) ===
-  tap 'add, Add dinner' () at (201, 566) from frame x=16 y=544.66666666666674 w=370 h=43
-  ok: tap at (201, 566)
-  ok: found text: Add food
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-02/u74-add-food-sheet.png (138 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-02-u74-add-food-sheet.png
-  tap last label Close
-  tap at (364, 65)
-  ok: tap at (364, 65)
-  ok: found text: Breakfast
-
-=== the exercise log sheet (DY-06, derived) ===
-  tap 'add, Add exercise' () at (201, 820) from frame x=16 y=798.99997965494788 w=370 h=43
-  ok: tap at (201, 820)
-  ok: found text: Save
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-06/u74-exercise-sheet.png (113 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-06-u74-exercise-sheet.png
-  tap last label Close
-  tap at (364, 631)
-  ok: tap at (364, 631)
-  ok: found text: Exercise
-  ok: found text: Breakfast
-
-=== the custom-food sheet (DY-04, derived) ===
-  tap 'add, Add dinner' () at (201, 645) from frame x=16 y=624 w=370 h=43
-  ok: tap at (201, 645)
-  ok: found text: Add food
-  tap 'Search' () at (295, 251) from frame x=205 y=201 w=181 h=100.33333587646484
-  ok: tap at (295, 251)
-  ok: found text: Add to Dinner
-  tap 'Create custom food' () at (201, 644) from frame x=16 y=622.99998474121094 w=370 h=43
-  ok: tap at (201, 644)
-  ok: found text: Protein g
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-04/u74-custom-food-sheet.png (139 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-04-u74-custom-food-sheet.png
-  tap last label Close
-  tap at (364, 506)
-  ok: tap at (364, 506)
-  ok: found text: Add to Dinner
-
-=== food search with ED-Safe off (DY-03; the frame 15 draws the ED-Safe state) ===
-
-=== opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal://diary ===
-  ok: the diary sheet is open at the large detent
-  tap 'add, Add dinner' () at (201, 566) from frame x=16 y=544.66666666666674 w=370 h=43
-  ok: tap at (201, 566)
-  ok: found text: Add food
-  tap 'Search' () at (295, 251) from frame x=205 y=201 w=181 h=100.33333587646484
-  ok: tap at (295, 251)
-  ok: found text: Add to Dinner
-  tap 'Search foods' () at (212, 83) from frame x=56 y=73 w=313 h=20.333333969116211
-  ok: tap at (212, 83)
-  ok: found text: Results for
-  tap label prefix Results for
-  tap at (201, 181)
-  ok: tap at (201, 181)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-03/u74-food-search-off-light.png (215 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-03-u74-food-search-off-light.png
-
-=== the manual log sheet with ED-Safe off (DY-05; the frame 16 draws the ED-Safe state) ===
-  ok: found text: Per 100 g values
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-05/u74-manual-log-off-light.png (113 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-05-u74-manual-log-off-light.png
-
-=== relaunching the app ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: app relaunched, showing 'Today'
-
-=== deep link: coachcal://diary ===
-  ok: the diary sheet is open at the large detent
-
-=== the edit sheet in light (DY-08, frame 29) ===
-  ok: tapped the Spaghetti Bolognese row
-  ok: found text: Edit item
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-08/u74-edit-light.png (156 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-08-u74-edit-light.png
-  tap last label Close
-  tap at (38, 117)
-  ok: tap at (38, 117)
-  ok: found text: Breakfast
-
-=== the delete confirmation in light (frame 32), through the edit sheet's Delete ===
-  ok: opened the edit sheet
-  ok: found text: Edit item
-  ok: tap --label Delete, Spaghetti Bolognese
-  ok: found text: Delete Spaghetti Bolognese?
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-08/u74-delete-light.png (394 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-08-u74-delete-light.png
-  ok: tap --label Cancel
-
-=== the saved toast in light (frame 35) ===
-  ok: opened the edit sheet
-  ok: found text: Edit item
-  tap label prefix Increase Spaghetti Bolognese
-  tap at (348, 336)
-  ok: tap at (348, 336)
-  ok: stepper +10 g
-  tap 'Save changes' () at (201, 458) from frame x=16 y=430 w=370 h=56
-  ok: tap at (201, 458)
-  ok: found text: Changes saved
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-08/u74-saved-light.png (445 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-08-u74-saved-light.png
-
-=== the deleted toast with undo in light (frame 38) ===
-  ok: long-pressed the food row
-  ok: found text: Delete Spaghetti Bolognese?
-  ok: tap --label Delete item
-  ok: found text: Spaghetti Bolognese deleted
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-08/u74-undo-light.png (430 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-08-u74-undo-light.png
-
-=== the undo queue: a second delete queues its toast behind the first (light) ===
-  ok: long-pressed the food row
-  ok: found text: Delete Spaghetti Bolognese?
-  ok: tap --label Delete item
-  ok: found text: Spaghetti Bolognese deleted
-  ok: long-pressed the Chicken rice bowl row
-  ok: found text: Delete Chicken rice bowl?
-  ok: tap --label Delete item
-  ok: found text: Chicken rice bowl deleted
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-08/u74-queue-second.png (399 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-08-u74-queue-second.png
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-08/u74-queue-after-undo.png (262 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-08-u74-queue-after-undo.png
-
-=== dark phase: re-seed, then the day sheet in dark ===
+=== switch to dark ===
   ok: appearance dark
-
-=== opening the app via the dev client URL with launch arguments: --ccFreshStart --ccSeedNoTargets ===
-  ok: launched com.nextlabs.coachcal with: --ccFreshStart --ccSeedNoTargets
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal:///?seed=1 ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: found text: Spaghetti Bolognese
-
-=== deep link: coachcal://debug?action=seed ===
-  ok: found title 'Debug console' (Heading at y=118.66666666666669)
-
-=== deep link: coachcal:/// ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: found text: Chicken rice bowl
-
-=== opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal://diary ===
-  ok: the diary sheet is open at the large detent
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-01/u74-diary-day-dark.png (271 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-01-u74-diary-day-dark.png
-
-=== the edit sheet in dark ===
-  ok: found text: Edit item
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-08/u74-edit-dark.png (165 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-08-u74-edit-dark.png
-  tap last label Close
-  tap at (38, 117)
-  ok: tap at (38, 117)
-  ok: found text: Breakfast
-
-=== the delete confirmation in dark (frame 33), through the edit sheet's Delete ===
-  ok: opened the edit sheet
-  ok: found text: Edit item
-  ok: tap --label Delete, Spaghetti Bolognese
-  ok: found text: Delete Spaghetti Bolognese?
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-08/u74-delete-dark.png (339 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-08-u74-delete-dark.png
-  ok: tap --label Cancel
-
-=== the saved toast in dark ===
-  ok: opened the edit sheet
-  ok: found text: Edit item
-  tap label prefix Increase Spaghetti Bolognese
-  tap at (348, 336)
-  ok: tap at (348, 336)
-  tap 'Save changes' () at (201, 458) from frame x=16 y=430 w=370 h=56
-  ok: tap at (201, 458)
-  ok: found text: Changes saved
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-08/u74-saved-dark.png (330 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-08-u74-saved-dark.png
-
-=== the deleted toast with undo in dark ===
-  ok: found text: Delete Spaghetti Bolognese?
-  ok: tap --label Delete item
-  ok: found text: Spaghetti Bolognese deleted
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-08/u74-undo-dark.png (318 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-08-u74-undo-dark.png
-
-=== ED-Safe dark: re-seed, relaunch with --ccEDSafe, the search and manual log ===
-
-=== opening the app via the dev client URL with launch arguments: --ccFreshStart --ccSeedNoTargets ===
-  ok: launched com.nextlabs.coachcal with: --ccFreshStart --ccSeedNoTargets
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal:///?seed=1 ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: found text: Spaghetti Bolognese
-
-=== deep link: coachcal://debug?action=seed ===
-  ok: found title 'Debug console' (Heading at y=118.66666666666669)
-
-=== deep link: coachcal:/// ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: found text: Chicken rice bowl
-
-=== opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== opening the app via the dev client URL with launch arguments: --ccEDSafe ===
-  ok: launched com.nextlabs.coachcal with: --ccEDSafe
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal://diary ===
-  ok: the diary sheet is open at the large detent
-  tap 'add, Add dinner' () at (201, 522) from frame x=16 y=500.66665649414062 w=370 h=43
-  ok: tap at (201, 522)
-  ok: found text: Add food
-  tap 'Search' () at (295, 251) from frame x=205 y=201 w=181 h=100.33333587646484
-  ok: tap at (295, 251)
-  ok: found text: Add to Dinner
-  tap 'Search foods' () at (212, 83) from frame x=56 y=73 w=313 h=20.333333969116211
-  ok: tap at (212, 83)
-  ok: found text: Results for
-  tap label prefix Results for
-  tap at (201, 181)
-  ok: tap at (201, 181)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-03/u74-food-search-ed-dark.png (185 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-03-u74-food-search-ed-dark.png
-  ok: found text: Per 100 g values
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-05/u74-manual-log-ed-dark.png (140 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-05-u74-manual-log-ed-dark.png
-
-=== opening the app via the dev client URL with launch arguments: --ccEDSafe ===
-  ok: launched com.nextlabs.coachcal with: --ccEDSafe
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal://diary ===
-  ok: the diary sheet is open at the large detent
-
-=== ED-Safe light: re-seed, relaunch with --ccEDSafe, the search and manual log ===
-  ok: appearance light
-
-=== opening the app via the dev client URL with launch arguments: --ccFreshStart --ccSeedNoTargets ===
-  ok: launched com.nextlabs.coachcal with: --ccFreshStart --ccSeedNoTargets
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal:///?seed=1 ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: found text: Spaghetti Bolognese
-
-=== deep link: coachcal://debug?action=seed ===
-  ok: found title 'Debug console' (Heading at y=118.66666666666669)
-
-=== deep link: coachcal:/// ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: found text: Chicken rice bowl
-
-=== opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== opening the app via the dev client URL with launch arguments: --ccEDSafe ===
-  ok: launched com.nextlabs.coachcal with: --ccEDSafe
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal://diary ===
-  ok: the diary sheet is open at the large detent
-  tap 'add, Add dinner' () at (201, 522) from frame x=16 y=500.66665649414062 w=370 h=43
-  ok: tap at (201, 522)
-  ok: found text: Add food
-  tap 'Search' () at (295, 251) from frame x=205 y=201 w=181 h=100.33333587646484
-  ok: tap at (295, 251)
-  ok: found text: Add to Dinner
-  tap 'Search foods' () at (212, 83) from frame x=56 y=73 w=313 h=20.333333969116211
-  ok: tap at (212, 83)
-  ok: found text: Results for
-  tap label prefix Results for
-  tap at (201, 181)
-  ok: tap at (201, 181)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-03/u74-food-search-ed-light.png (197 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-03-u74-food-search-ed-light.png
-  ok: found text: Per 100 g values
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-05/u74-manual-log-ed-light.png (136 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-05-u74-manual-log-ed-light.png
-
-=== opening the app via the dev client URL with launch arguments: --ccEDSafe ===
-  ok: launched com.nextlabs.coachcal with: --ccEDSafe
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal://diary ===
-  ok: the diary sheet is open at the large detent
-
-=== the exercise log sheet with ED-Safe on (DY-06, derived) ===
-  tap 'add, Add exercise' () at (201, 776) from frame x=16 y=755 w=370 h=43
-  ok: tap at (201, 776)
-  ok: found text: Save
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-06/u74-exercise-ed-light.png (121 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-06-u74-exercise-ed-light.png
-
-=== opening the app via the dev client URL with launch arguments: --ccEDSafe ===
-  ok: launched com.nextlabs.coachcal with: --ccEDSafe
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal://diary ===
-  ok: the diary sheet is open at the large detent
-
-=== the custom-food sheet with ED-Safe on (DY-04, derived) ===
-  tap 'add, Add dinner' () at (201, 522) from frame x=16 y=500.66665649414062 w=370 h=43
-  ok: tap at (201, 522)
-  ok: found text: Add food
-  tap 'Search' () at (295, 251) from frame x=205 y=201 w=181 h=100.33333587646484
-  ok: tap at (295, 251)
-  ok: found text: Add to Dinner
-  tap 'Create custom food' () at (201, 644) from frame x=16 y=622.99998474121094 w=370 h=43
-  ok: tap at (201, 644)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-04/u74-custom-food-ed-light.png (136 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-04-u74-custom-food-ed-light.png
-
-=== opening the app via the dev client URL with launch arguments: --ccEDSafe ===
-  ok: launched com.nextlabs.coachcal with: --ccEDSafe
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal://diary ===
-  ok: the diary sheet is open at the large detent
-
-=== the edit sheet under ED-Safe ===
-  ok: found text: Edit item
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-08/u74-edit-ed.png (156 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-08-u74-edit-ed.png
-  tap last label Close
-  tap at (38, 117)
-  ok: tap at (38, 117)
-  ok: found text: Breakfast
-
-=== the delete confirmation under ED-Safe (frame 34), through the edit sheet's Delete ===
-  ok: opened the edit sheet
-  ok: found text: Edit item
-  ok: tap --label Delete, Spaghetti Bolognese
-  ok: found text: Delete Spaghetti Bolognese?
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-08/u74-delete-ed.png (349 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-08-u74-delete-ed.png
-  ok: tap --label Cancel
-
-=== the saved toast under ED-Safe ===
-  ok: opened the edit sheet
-  ok: found text: Edit item
-  tap label prefix Increase Spaghetti Bolognese
-  tap at (348, 303)
-  ok: tap at (348, 303)
-  tap 'Save changes' () at (201, 425) from frame x=16 y=397 w=370 h=56
-  ok: tap at (201, 425)
-  ok: found text: Changes saved
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-08/u74-saved-ed.png (402 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-08-u74-saved-ed.png
-
-=== the deleted toast with undo under ED-Safe ===
-  ok: found text: Delete Spaghetti Bolognese?
-  ok: tap --label Delete item
-  ok: found text: Spaghetti Bolognese deleted
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-08/u74-undo-ed.png (372 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-08-u74-undo-ed.png
-
-=== High Contrast, light: the edit sheet (frame 59) and the delete confirmation ===
-  ok: appearance light
-
-=== opening the app via the dev client URL with launch arguments: --ccFreshStart --ccSeedNoTargets ===
-  ok: launched com.nextlabs.coachcal with: --ccFreshStart --ccSeedNoTargets
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal:///?seed=1 ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: found text: Spaghetti Bolognese
-
-=== deep link: coachcal://debug?action=seed ===
-  ok: found title 'Debug console' (Heading at y=118.66666666666669)
-
-=== deep link: coachcal:/// ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: found text: Chicken rice bowl
-
-=== opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-  ok: increase_contrast: enabled
-
-=== relaunching the app ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: app relaunched, showing 'Today'
-
-=== deep link: coachcal://diary ===
-  ok: the diary sheet is open at the large detent
-  ok: opened the edit sheet
-  ok: found text: Edit item
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-08/u74-edit-hc-light.png (153 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-08-u74-edit-hc-light.png
-  tap last label Close
-  tap at (38, 117)
-  ok: tap at (38, 117)
-  ok: found text: Breakfast
-  ok: found text: Delete Spaghetti Bolognese?
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-08/u74-delete-hc-light.png (358 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-08-u74-delete-hc-light.png
-  ok: tap --label Cancel
-  ok: increase_contrast after: disabled
-
-=== High Contrast, dark: the edit sheet (frame 60) and the delete confirmation ===
-  ok: appearance dark
-
-=== opening the app via the dev client URL with launch arguments: --ccFreshStart --ccSeedNoTargets ===
-  ok: launched com.nextlabs.coachcal with: --ccFreshStart --ccSeedNoTargets
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal:///?seed=1 ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: found text: Spaghetti Bolognese
-
-=== deep link: coachcal://debug?action=seed ===
-  ok: found title 'Debug console' (Heading at y=118.66666666666669)
-
-=== deep link: coachcal:/// ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: found text: Chicken rice bowl
-
-=== opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-  ok: increase_contrast: enabled
-
-=== relaunching the app ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: app relaunched, showing 'Today'
-
-=== deep link: coachcal://diary ===
-  ok: the diary sheet is open at the large detent
-  ok: opened the edit sheet
-  ok: found text: Edit item
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-08/u74-edit-hc-dark.png (164 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-08-u74-edit-hc-dark.png
-  tap last label Close
-  tap at (38, 117)
-  ok: tap at (38, 117)
-  ok: found text: Breakfast
-  ok: found text: Delete Spaghetti Bolognese?
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/DY-08/u74-delete-hc-dark.png (297 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/tmp/DY-08-u74-delete-hc-dark.png
-  ok: tap --label Cancel
-  ok: increase_contrast after: disabled
+  ok: found text: Today
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-01/01-first-launch-dark.png (546 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-01-01-first-launch-dark.png
   ok: appearance light
 
 === flow done — 0 failed ===
-########## flow ember-u-74e: 0 failed ##########
+########## flow 01-first-launch: 0 failed ##########
 
-run-all done: 0 failed (transcripts: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-74e/docs/rn-migration/evidence/transcripts)
+########## flow 02-tabs ##########
+  ok: simulator already booted
+  ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
+
+=== opening the app via the dev client URL ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== tab: Progress ===
+  tap 'Progress' (RadioButton) at (158, 822) from frame x=110.66666666666669 y=795 w=95 h=54
+  ok: tap at (158, 822)
+  ok: found title 'Progress' (StaticText at y=370)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-01/02-tab-progress.png (547 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-01-02-tab-progress.png
+
+=== tab: Coach ===
+  tap 'Coach' (RadioButton) at (243, 822) from frame x=196.33333333333334 y=795 w=95.000000000000028 h=54
+  ok: tap at (243, 822)
+  ok: found title 'INSIGHTS' (Heading at y=370)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-01/02-tab-coach.png (564 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-01-02-tab-coach.png
+
+=== tab: Profile ===
+  tap 'Profile' (RadioButton) at (329, 822) from frame x=282 y=795 w=95 h=54
+  ok: tap at (329, 822)
+  ok: found title 'PLAN' (Heading at y=370)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-01/02-tab-profile.png (286 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-01-02-tab-profile.png
+
+=== back to Today ===
+  tap 'Today' (RadioButton) at (72, 822) from frame x=25 y=795 w=95 h=54
+  ok: tap at (72, 822)
+  ok: found title 'Today' (Heading at y=318)
+
+=== flow done — 0 failed ===
+########## flow 02-tabs: 0 failed ##########
+
+########## flow 03-today-seeded ##########
+  ok: simulator already booted
+  ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
+  ok: appearance light
+
+=== opening the app via the dev client URL ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== seed via the debug deep link ===
+
+=== deep link: coachcal://debug?action=seed ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+
+=== deep link: coachcal:/// ===
+  ok: found title 'Today' (Heading at y=318)
+
+=== the seeded meals must be in the tree ===
+  ok: found text: Chicken rice bowl
+  ok: found text: Overnight oats
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/03-today-seeded-light.png (557 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-03-today-seeded-light.png
+
+=== seeded Today in dark ===
+  ok: appearance dark
+  ok: found text: Chicken rice bowl
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/03-today-seeded-dark.png (550 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-03-today-seeded-dark.png
+  ok: appearance light
+
+=== flow done — 0 failed ===
+########## flow 03-today-seeded: 0 failed ##########
+
+########## flow 04-diary-sheet ##########
+  ok: simulator already booted
+  ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
+
+=== opening the app via the dev client URL ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal://diary ===
+
+=== the diary sheet shows its date title and the meal sections ===
+  ok: the diary sheet is open (date title and Breakfast section)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/DY-01/04-diary-sheet.png (302 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/DY-01-04-diary-sheet.png
+
+=== flow done — 0 failed ===
+########## flow 04-diary-sheet: 0 failed ##########
+
+########## flow 05-debug-console ##########
+  ok: simulator already booted
+  ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
+
+=== opening the app via the dev client URL ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-05/05-debug-console.png (340 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-05-05-debug-console.png
+
+=== flow done — 0 failed ===
+########## flow 05-debug-console: 0 failed ##########
+
+########## flow 06-launch-args ##########
+  ok: simulator already booted
+  ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
+
+=== opening the app via the dev client URL ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== --ccForceOffline: the sync engine reports offline ===
+
+=== opening the app via the dev client URL with launch arguments: --ccForceOffline ===
+  ok: launched com.nextlabs.coachcal with: --ccForceOffline
+  ok: found title 'Today' (Heading at y=163.33332824707031)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  ok: switch --ccForceOffline on the Debug console (1)
+  ok: found text: Ember offline chip follows the engine: offline
+
+=== --ccDisableAnimations: the switch is set at launch ===
+
+=== opening the app via the dev client URL with launch arguments: --ccDisableAnimations ===
+  ok: launched com.nextlabs.coachcal with: --ccDisableAnimations
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  ok: switch --ccDisableAnimations on the Debug console (1)
+
+=== --ccFixtureCapture: the scan flow uses fixtures ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  ok: switch --ccFixtureCapture on the Debug console (1)
+
+=== --ccRequireSignIn: the gate asks for a session (seeded target, no session) ===
+
+=== opening the app via the dev client URL with launch arguments: --ccRequireSignIn ===
+  ok: launched com.nextlabs.coachcal with: --ccRequireSignIn
+  ok: found title 'Sign in to keep your diary safe' (Heading at y=354)
+  ok: app is showing 'Sign in to keep your diary safe' (attempt 1)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-05/launch-args-require-sign-in.png (133 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-05-launch-args-require-sign-in.png
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  ok: switch --ccRequireSignIn on the Debug console (1)
+
+=== --ccFreshStart: the local data is wiped, so the gate shows onboarding ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFreshStart ===
+  ok: launched com.nextlabs.coachcal with: --ccFreshStart
+  ok: found title 'Track calories with a photo' (StaticText at y=370)
+  ok: app is showing 'Track calories with a photo' (attempt 1)
+  ok: found text: Get started
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-05/launch-args-fresh-start.png (237 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-05-launch-args-fresh-start.png
+
+=== flow done — 0 failed ===
+########## flow 06-launch-args: 0 failed ##########
+
+########## flow ember-u-76e ##########
+
+=== setup: a fresh install, the demo persona (target 2150), light ===
+  ok: simulator already booted
+  ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
+  ok: appearance light
+
+=== fresh install of the built dev client ===
+  ok: uninstalled + installed com.nextlabs.coachcal
+  ok: app: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-native/apps/mobile/build-output/CoachCal-dev.app
+
+=== opening the app via the dev client URL ===
+  ok: found title 'Track calories with a photo' (StaticText at y=370)
+  ok: app is showing 'Track calories with a photo' (attempt 1)
+
+=== opening the app via the dev client URL with launch arguments: --ccSeedNoTargets ===
+  ok: launched com.nextlabs.coachcal with: --ccSeedNoTargets
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal:///?seed=1 ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: found text: Spaghetti Bolognese
+
+=== opening the app via the dev client URL ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== the empty day: the persona, then the Debug console action reset (diary rows only) ===
+
+=== deep link: coachcal://debug?action=reset ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+
+=== deep link: coachcal:/// ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: found text: calories remaining
+  ok: found text: No meals logged yet
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/u76e-empty-light.png (527 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-u76e-empty-light.png
+
+=== proof 1 (empty-light): the number inside the ring ===
+  ring label frame (x y w h, pt): 36 237.33332824707031 150 150
+  inner box (px): x 171..495, y 774..1098 (108.0 x 108.0 pt)
+  text bands inside the ring: 2 (the number, then the caption "kcal left")
+  band 1: height 26.0 pt, width 90.3 pt, x 66.0..156.0 pt
+  band 2: height 9.7 pt, width 47.0 pt, x 87.7..134.3 pt
+  the number: ONE band, width 90.3 pt of the 150 pt ring (60%), of the 124 pt inside the stroke (73%)
+
+=== proof 2 (empty-light): the macro cards against the screen width 402 pt ===
+  macro-card Protein (empty-light): x=32.333333969116211 y=439.66667747497559 w=160.66667175292969 h=35.333332061767578 right-edge=193.0 of 402
+  macro-card Carbs (empty-light): x=209.0000057220459 y=439.66667747497559 w=160.66667175292969 h=35.333332061767578 right-edge=369.7 of 402
+  macro-card Fat (empty-light): x=32.333333969116211 y=491.00000762939453 w=160.66667175292969 h=35.333332061767578 right-edge=193.0 of 402
+  macro-card Fiber (empty-light): x=209.0000057220459 y=491.00000762939453 w=160.66667175292969 h=35.333332061767578 right-edge=369.7 of 402
+  ok: all four macro cards sit inside 0..402 pt (empty-light)
+
+=== the empty day in dark ===
+  ok: appearance dark
+  ok: found text: calories remaining
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/u76e-empty-dark.png (513 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-u76e-empty-dark.png
+
+=== proof 1 (empty-dark): the number inside the ring ===
+  ring label frame (x y w h, pt): 36 237.33332824707031 150 150
+  inner box (px): x 171..495, y 774..1098 (108.0 x 108.0 pt)
+  text bands inside the ring: 2 (the number, then the caption "kcal left")
+  band 1: height 26.0 pt, width 90.3 pt, x 66.0..156.0 pt
+  band 2: height 9.7 pt, width 47.0 pt, x 87.7..134.3 pt
+  the number: ONE band, width 90.3 pt of the 150 pt ring (60%), of the 124 pt inside the stroke (73%)
+  ok: appearance light
+
+=== the meals of the frames: the Debug console action seed ===
+
+=== deep link: coachcal://debug?action=seed ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+
+=== deep link: coachcal:/// ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: found text: Chicken rice bowl
+  ok: found text: Overnight oats
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/u76e-today-light.png (557 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-u76e-today-light.png
+
+=== proof 2 (light): the macro cards against the screen width 402 pt ===
+  macro-card Protein (light): x=32.333333969116211 y=439.66667747497559 w=160.66667175292969 h=35.333332061767578 right-edge=193.0 of 402
+  macro-card Carbs (light): x=209.0000057220459 y=439.66667747497559 w=160.66667175292969 h=35.333332061767578 right-edge=369.7 of 402
+  macro-card Fat (light): x=32.333333969116211 y=491.00000762939453 w=160.66667175292969 h=35.333332061767578 right-edge=193.0 of 402
+  macro-card Fiber (light): x=209.0000057220459 y=491.00000762939453 w=160.66667175292969 h=35.333332061767578 right-edge=369.7 of 402
+  ok: all four macro cards sit inside 0..402 pt (light)
+
+=== proof 1 (seeded-light): the number inside the ring ===
+  ring label frame (x y w h, pt): 36 237.33332824707031 150 150
+  inner box (px): x 171..495, y 774..1098 (108.0 x 108.0 pt)
+  text bands inside the ring: 2 (the number, then the caption "kcal left")
+  band 1: height 26.0 pt, width 88.0 pt, x 68.0..155.7 pt
+  band 2: height 9.7 pt, width 47.0 pt, x 87.7..134.3 pt
+  the number: ONE band, width 88.0 pt of the 150 pt ring (59%), of the 124 pt inside the stroke (71%)
+
+=== the meals below the fold: scroll and capture ===
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/u76e-today-light-meals.png (456 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-u76e-today-light-meals.png
+
+=== High Contrast (the setting of the Simulator: increase_contrast) ===
+  ok: found text: calories remaining
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/u76e-today-high-contrast.png (533 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-u76e-today-high-contrast.png
+
+=== proof 2 (high-contrast): the macro cards against the screen width 402 pt ===
+  macro-card Protein (high-contrast): x=32.333333969116211 y=439.66667747497559 w=160.66667175292969 h=35.333332061767578 right-edge=193.0 of 402
+  macro-card Carbs (high-contrast): x=209.0000057220459 y=439.66667747497559 w=160.66667175292969 h=35.333332061767578 right-edge=369.7 of 402
+  macro-card Fat (high-contrast): x=32.333333969116211 y=491.00000762939453 w=160.66667175292969 h=35.333332061767578 right-edge=193.0 of 402
+  macro-card Fiber (high-contrast): x=209.0000057220459 y=491.00000762939453 w=160.66667175292969 h=35.333332061767578 right-edge=369.7 of 402
+  ok: all four macro cards sit inside 0..402 pt (high-contrast)
+
+=== dark, offline (--ccForceOffline) ===
+  ok: appearance dark
+
+=== opening the app via the dev client URL with launch arguments: --ccForceOffline ===
+  ok: launched com.nextlabs.coachcal with: --ccForceOffline
+  ok: found title 'Today' (Heading at y=163.33332824707031)
+  ok: app is showing 'Today' (attempt 1)
+  ok: found text: Offline · syncs later
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/u76e-today-dark-offline.png (533 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-u76e-today-dark-offline.png
+
+=== proof 2 (dark-offline): the macro cards against the screen width 402 pt ===
+  macro-card Protein (dark-offline): x=32.333333969116211 y=439.66667747497559 w=160.66667175292969 h=40.333332061767578 right-edge=193.0 of 402
+  macro-card Carbs (dark-offline): x=209.0000057220459 y=439.66667747497559 w=160.66667175292969 h=40.333332061767578 right-edge=369.7 of 402
+  macro-card Fat (dark-offline): x=32.333333969116211 y=496.00000762939453 w=160.66667175292969 h=40.333332061767578 right-edge=193.0 of 402
+  macro-card Fiber (dark-offline): x=209.0000057220459 y=496.00000762939453 w=160.66667175292969 h=40.333332061767578 right-edge=369.7 of 402
+  ok: all four macro cards sit inside 0..402 pt (dark-offline)
+
+=== proof 1 (dark-offline): the number inside the ring ===
+  ring label frame (x y w h, pt): 36 237.33332824707031 150 150
+  inner box (px): x 171..495, y 774..1098 (108.0 x 108.0 pt)
+  text bands inside the ring: 2 (the number, then the caption "kcal left")
+  band 1: height 26.0 pt, width 88.0 pt, x 68.0..155.7 pt
+  band 2: height 9.7 pt, width 47.0 pt, x 87.7..134.3 pt
+  the number: ONE band, width 88.0 pt of the 150 pt ring (59%), of the 124 pt inside the stroke (71%)
+
+=== the header offline (third look): the frames of the date, the chip and the diary button ===
+  header element [Select date] Button x=16 y=70 w=163.33332824707031 h=18
+  header element [Today] Heading x=16 y=88 w=163.33332824707031 h=41.333332061767578
+  header element [Today] Heading x=16 y=88 w=163.33332824707031 h=41.333332061767578
+  header element [Offline · syncs later] GenericElement x=187.33332824707031 y=83.666666984558105 w=146.66667175292969 h=32
+  header element [Open diary] Button x=342 y=77.666666507720947 w=44 h=44
+  header element [Today] RadioButton x=25 y=795 w=95 h=54
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/u76e-header-offline.png (31 KB)
+
+=== light, offline: the header with the light chip ===
+  ok: appearance light
+  ok: found text: Offline · syncs later
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/u76e-today-light-offline.png (564 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-u76e-today-light-offline.png
+
+=== ED-Safe on (--ccEDSafe), light ===
+
+=== opening the app via the dev client URL with launch arguments: --ccEDSafe ===
+  ok: launched com.nextlabs.coachcal with: --ccEDSafe
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: found text: Steady meals keep energy even
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/u76e-today-ed-safe.png (555 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-u76e-today-ed-safe.png
+
+=== proof 2 (ed-safe): the macro cards against the screen width 402 pt ===
+  macro-card Protein (ed-safe): x=32.333333969116211 y=439.66667747497559 w=160.66667175292969 h=40.333332061767578 right-edge=193.0 of 402
+  macro-card Carbs (ed-safe): x=209.0000057220459 y=439.66667747497559 w=160.66667175292969 h=40.333332061767578 right-edge=369.7 of 402
+  macro-card Fat (ed-safe): x=32.333333969116211 y=496.00000762939453 w=160.66667175292969 h=40.333332061767578 right-edge=193.0 of 402
+  macro-card Fiber (ed-safe): x=209.0000057220459 y=496.00000762939453 w=160.66667175292969 h=40.333332061767578 right-edge=369.7 of 402
+  ok: all four macro cards sit inside 0..402 pt (ed-safe)
+  ok: ED-Safe shows no number left
+
+=== put the Simulator back: terminate the app, light, contrast off ===
+  ok: appearance light
+
+=== flow done — 0 failed ===
+########## flow ember-u-76e: 0 failed ##########
+
+run-all done: 0 failed (transcripts: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/transcripts)

@@ -2,8 +2,10 @@
  * TargetEditSheet over the REAL TargetEditModel with the model changing while the sheet is mounted
  * (U-84 B). The app compiles with the React Compiler, which treats a value that keeps its identity
  * as unchanged: a view that subscribes to the revision, throws it away and calls `model.macros()` in
- * render keeps drawing the old macro line after a step. Jest does not compile, so these cases only
- * go red under `npm run test:compiler`.
+ * render keeps drawing the old macro line after a step. Jest does not compile, so a freeze of that
+ * shape is invisible to `npm test`. This sheet was green compiled before the fix too (the compiler
+ * skips it: `try/finally` in `savePressed`, findings/U-84.md §6); these cases pin its behavior over
+ * the snapshot in both runs, so a later edit that lets the compiler memoize it cannot freeze it.
  *
  * Dual-react preamble: see TargetEditSheet.test.tsx and findings/U-22.md.
  */

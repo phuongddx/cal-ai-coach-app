@@ -87,7 +87,7 @@ async function logToday(world: Awaited<ReturnType<typeof makeWorld>>, id: string
 }
 
 describe('Progress views over the real model, model changing while mounted', () => {
-  it('WeightTrendView: a logged weight moves the big value, the direction row and the trend sentence', async () => {
+  it('WeightTrendView: a logged weight moves the big value', async () => {
     const { model, clock } = await makeWorld();
     await render(<WeightTrendView model={model} />);
     expect(screen.getByText('82.4')).toBeOnTheScreen();
@@ -122,7 +122,7 @@ describe('Progress views over the real model, model changing while mounted', () 
     expect(screen.getByLabelText(`${dayInitial(today?.day ?? '')}: ${today?.kcal} kcal`)).toBeOnTheScreen();
   });
 
-  it('AchievementsView: a badge awarded and a streak saved move the hero and the grid', async () => {
+  it('AchievementsView: a badge awarded adds its tile to the grid', async () => {
     const { model, engagement } = await makeWorld();
     await render(<AchievementsView model={model} />);
     expect(screen.getByLabelText('12 day streak, 1 freeze left')).toBeOnTheScreen();

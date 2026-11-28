@@ -213,7 +213,8 @@ describe('DiaryWaterExerciseTests twins', () => {
   });
 
   // The delete-undo (DY-08, the d-deleted frames): inside the window the
-  // tombstone's pending op is cancelled and the rows come back silently.
+  // undo's one transaction replaces the tombstone's pending op with one upsert
+  // stamped later than it, and the rows come back (never a restore with no op).
   it('the undo of a delete inside the window restores the entry and its detail', async () => {
     const harness = await makeHarness();
     const model = await makeDiaryModel(harness);
@@ -258,9 +259,10 @@ describe('DiaryWaterExerciseTests twins', () => {
   });
 
   // The review correction's race: the sync takes the op in the gap between
-  // the tap and the undo's write. The undo's one transaction re-checks the op
-  // inside itself and falls back to the re-record — the restored row never
-  // sits with no op while the server holds the tombstone.
+  // the tap and the undo's write. The undo's one transaction reads the record's
+  // ops inside itself, finds none to delete and writes the row and one upsert
+  // all the same — the restored row never sits with no op while the server
+  // holds the tombstone. (The seam has no cancel-and-fall-back branch.)
   it('an undo whose op the sync takes between the tap and the write re-records the entry', async () => {
     const harness = await makeHarness();
     const model = await makeDiaryModel(harness);
