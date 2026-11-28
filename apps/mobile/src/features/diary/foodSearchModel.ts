@@ -11,6 +11,14 @@ export type FoodSearchRow = {
   name: string;
   kcal: number;
   proteinG: number;
+  /**
+   * Carbs, fat and fibre of the same basis as `kcal` (U-72c seam: the scan review's picker needs the full
+   * per-100g values of a picked row). Optional so the literals of existing callers stay valid; both mappers
+   * below always set them.
+   */
+  carbsG?: number;
+  fatG?: number;
+  fiberG?: number;
   basis: string;
   servingGrams: number | null;
   isCustom: boolean;
@@ -22,6 +30,9 @@ export function rowFromFood(food: Food): FoodSearchRow {
     name: food.name,
     kcal: food.per100gKcal,
     proteinG: food.proteinG,
+    carbsG: food.carbsG,
+    fatG: food.fatG,
+    fiberG: food.fiberG,
     basis: 'per_100g',
     servingGrams: food.servingGrams,
     isCustom: food.isCustom,
@@ -34,6 +45,9 @@ export function rowFromCustom(custom: CustomFood): FoodSearchRow {
     name: custom.name,
     kcal: custom.kcal,
     proteinG: custom.proteinG,
+    carbsG: custom.carbsG,
+    fatG: custom.fatG,
+    fiberG: custom.fiberG,
     basis: custom.basis,
     servingGrams: custom.servingGrams,
     isCustom: true,
