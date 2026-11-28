@@ -11,6 +11,18 @@ import {
 } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
+/** One meal of the day as the widget payload carries it (the medium ED-Safe widget draws its slot rows from these). */
+export type WidgetMeal = {
+  title: string;
+  /** 'breakfast' | 'lunch' | 'dinner' | 'snacks' (the diary's slot ids). */
+  slot: string;
+  /** ISO instant the meal was logged. */
+  eatenAt: string;
+  kcal: number;
+  /** True once the server accepted the entry. */
+  synced: boolean;
+};
+
 /**
  * Props pushed by the app through `WidgetSnapshotPublisher`. `date` is the local day key
  * (`YYYY-MM-DD`); an empty string means "no snapshot yet" and renders the placeholder.
@@ -25,6 +37,20 @@ export type CaloriesWidgetProps = {
   proteinGoalG: number;
   carbsGoalG: number;
   fatGoalG: number;
+  // The contract of the App Group payload (U-78). Every field below is optional here because a payload
+  // written by an older build, and the placeholder, do not carry it: the widget treats "absent" as the default.
+  /** The ED-Safe flag of the design system, read by the binding. The widget draws no kcal figure when true. */
+  edSafeMode?: boolean;
+  caloriesRemaining?: number;
+  updatedAt?: string;
+  /** Consecutive logged days (Today's "12-day streak"). */
+  streakDays?: number;
+  /** Share of the local day that has passed, 0..1: what the ED-Safe ring arcs at. */
+  dayShare?: number;
+  /** 'breakfast' | 'lunch' | 'dinner': the next meal by the clock (Today's "Dinner is next"). */
+  nextSlot?: string;
+  /** The last meals of the local day, oldest first, at most six. */
+  meals?: WidgetMeal[];
 };
 
 /** Props the gallery and the first render use until the app publishes a snapshot. */

@@ -54,6 +54,12 @@ export function buildTimeline(
         proteinG: 0,
         carbsG: 0,
         fatG: 0,
+        // A payload that carries the day's list (U-78) starts the new day empty: yesterday's meals and
+        // share of the day must not show after midnight. An older payload has none of these fields.
+        ...(snapshot.meals === undefined ? {} : { meals: [] }),
+        ...(snapshot.dayShare === undefined ? {} : { dayShare: 0 }),
+        ...(snapshot.nextSlot === undefined ? {} : { nextSlot: 'breakfast' }),
+        ...(snapshot.caloriesRemaining === undefined ? {} : { caloriesRemaining: snapshot.goalKcal }),
       },
     },
   ];
