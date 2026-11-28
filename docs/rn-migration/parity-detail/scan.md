@@ -68,6 +68,8 @@ Differences from Swift in SC-02 (intentional):
 | Long title stays one line, editable | same | `ReviewSheetView.tsx` | screens: "keeps a long meal title editable on one line" |
 | Grams pill opens the ruler editor (one open at a time); increment / decrement recompute kcal | same | same | screens: `testGramsStepperRecomputesKcal`; "tapping the grams pill of another item opens its editor and collapses the first" |
 | Retake / Close | same | same | screens: "retake and close call back" |
+| "Add a missing item" ghost row (`scan.addItem`, shown when the route passes `renderPicker`) opens the diary food search as a picker; a picked row becomes one more item with its serving grams (100 g without), the per-100g values of the row (per-serving custom foods converted), kcal recomputed from the grams, total and macros following; Save writes it as one more detail (`source: manual`, no confidence, no scan id) (U-72c) | ReviewSheetView (picker flow of U-72b item 4) | `ReviewSheetView.tsx`, `scanModel.ts` (`addItem`), `foodSearchModel.ts` (carbs / fat / fibre on the row) | `scanPicker.test.tsx` (10 cases, red then green) |
+| Every figure of the review comes from the `ScanState.review` snapshot, not from model methods read in render (React Compiler, U-72c) | ReviewSheetView | `scanTypes.ts` (`ReviewFigures`), `scanModel.ts` (`reviewFiguresOf`), `ReviewSheetView.tsx` | screens under `npm run test:compiler`: `testGramsStepperRecomputesKcal`, "Remove item drops an unresolved item…" |
 | Save to chosen meal | same | same | screens: "Save to the chosen meal runs one save…" |
 | Quota sheet on frames 17 / 56 (U-72b): backdrop, `Sheet`, close glass button, 64 pt tile, "You've used this week's N free scans", "Scans reset <weekday>. You can still log anything by search, barcode or description, for free.", dock "See plans" and "Log manually, free". N and the weekday come from the 402 entitlement; with none the sheet names no number and no day. "See plans" calls `onSeePlans` and the route opens `/plans`; the local plans sheet is gone | QuotaReachedView | `QuotaReachedView.tsx`, `app/scan/index.tsx`, `scanCopy.ts` (`resetWeekday`) | screens: "shows the quota copy from the server entitlement…", "the limit and the reset day come from the entitlement…", "without an entitlement the sheet names no number and no day", "See plans hands off to the route…", "Log manually hands off to the route", "the close button hands the close to the route" |
 | Report sent: success-tint tile and success check, 520 pt sheet with the dock at the bottom (frame 77, look only; copy says the report is saved on this device) | CorrectionCaptureView | `CorrectionCaptureView.tsx` | screens: "Report a problem records the reason and note…" (tile tint) |
@@ -114,6 +116,12 @@ Differences from Swift in SC-02 (intentional):
 
 Not captured (no Simulator runtime). Jest covers the repository write path: "save then undo on the real repositories
 leaves the same single-call write" (sql.js). The `expo-sqlite` device path is still unevidenced.
+
+## U-72c identifier changes
+
+Added: `scan.addItem` (the ghost row "Add a missing item"). The picker is the diary food search, so it shows that screen's
+own identifiers (`search`, `search.field`, `search.addRow.<id>`, ...). A picked item is an ordinary `scan.item.<id>` with
+`scan.itemKcal.<id>`, `scan.grams.<id>` and its editor. Removed: none.
 
 ## U-72 identifier changes
 
