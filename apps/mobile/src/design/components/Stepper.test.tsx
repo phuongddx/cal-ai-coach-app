@@ -93,7 +93,7 @@ describe('Stepper adjustable action matches buttons', () => {
     await render(
       <Stepper name="Rice" value={10} onValueChange={onValueChange} step={10} minimum={0} />,
     );
-    fireEvent(screen.getByTestId('ccstepper.increment'), 'press');
+    await fireEvent(screen.getByTestId('ccstepper.increment'), 'press');
     expect(onValueChange).toHaveBeenLastCalledWith(20);
   });
 });
