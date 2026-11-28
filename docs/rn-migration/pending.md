@@ -4,27 +4,35 @@ A turn that a worker result started cannot address that worker without the rewor
 thread. A turn opens at most five new threads: a further unit of the same worker goes into a
 thread that is already open, with its thread id, or waits for the next turn.
 
-## State on 2026-11-29 at 00:40
+## State on 2026-11-29 at 05:00
 
-`main` is `543b208`. Landed since 22:50: PR 75 (the scan picker and the review under the compiler), PR 78 (the notes of
-three reviews), PR 80 (the compiled Jest run is the default), PR 79 and PR 81 (the evidence runner). Parity: 22 done, 64
-partial, 2 todo (PL-09, CL-01), 1 n/a.
+`main` is `f6269c5`. Landed since 00:40: PR 81 (the warm-up URL of the runner), PR 82 (the kcal of a
+picked per-serving food), PR 62 (the evidence of the diary). Parity after PR 84: 30 done, 56 partial, 2 todo
+(PL-09, CL-01), 1 n/a. THE GITHUB RUNNER IS PROVEN: the cold run 46171035025 on main is green (64 minutes
+cold; a warm run is about 25 minutes, the seed step the long part).
 
 | Unit | Worker (thread) | State | Next |
 |---|---|---|---|
-| PR 62 (U-74f, the diary evidence) | Worker-G2 (03d01476) reported | head `25da3cf` plus the owner's merge of main `0c1b453`; the owner runs the full `run-all.sh` with the API on the Simulator from 00:33 | the owner reads the rows, commits the transcripts, merges; DY-01 to DY-08 `done`; then U-77e for G2 |
-| PR 58 (the iOS workflow) | Worker-G1 (73e61e95) | fourth correction (receipt 37e45567): merge main (PR 75 fixes flow 04), install after the uninstall in flow 01 | a green `RN iOS` with its artifact, a re-read of the flows, merge |
-| The proof runs of U-82b | Worker-G1 (8234494d) | cold run 3 `46171035025` on main since 00:32 (the second one was red at the warm-up: the URL, fixed by PR 81) | green: the cached run and the second ref, then `rn/u-82b-proof` |
-| U-75n (the notes of PR 75) | Worker-S1 (e329cc4e) | running (receipt c1cd37ad) in `rn-u-75n` | review, merge; then U-86 |
-| U-86 (every fire event awaited) | Worker-S1 after U-75n | brief `briefs/U-86.md`; worktree `rn-u-86` | the line |
-| U-73e (onboarding evidence) | Worker-S1 after U-86 | a runner: GitHub when the proof is green, else the Simulator (free when the owner's run ends) | the line with the runner |
-| U-78 stage A | Worker-S2 (142bdd73) | running (receipt 1c6c237c) in `rn-u-78`, 4 hours | review, merge; then U-24 (brief rewritten in three parts) |
-| U-24 | Worker-S2 after U-78 | brief `briefs/U-24.md` | a worktree, the line |
-| U-77e (profile, settings, billing) | Worker-G2 after PR 62 | a runner | the line |
-| U-75e (progress and coach) | Worker-G1 after the proof | a runner | the line |
-| U-72e (scan evidence) | nobody | after PR 75 (merged) and a runner | the line |
+| PR 84 (owner: the diary rows done, rule 3, the harness flakes) | owner | head `57346f5`, checks running | merge on the checks |
+| PR 83 (U-78 stage A) | Worker-S2 (142bdd73) | head `99b14ed`, RN CI green; the independent review runs | merge; then stage B (a build of the development client with the widget families, then the captures: 85 to 87 and 104 by the harness; 88, 90, 106, 89, 91, 105, 107 need a hand), then U-24 |
+| PR 58 (the pull-request CI on the harness) | Worker-G1 (73e61e95) | fifth correction (receipt 5f1d0c62): Maestro out, a `pull_request` trigger on `rn-evidence.yml`, the flow `ci-scan-kcal.sh` | a green `pull_request` run on PR 58, a read of its artifact, merge |
+| The proof runs of U-82b | Worker-G1 (8234494d) | 46171035025 green; 46192941118 (main: 02, 05, 06) and 46192944224 (rn/u-74e-diary-evidence: 05) dispatched at 04:42 | the docs pull request `rn/u-82b-proof` |
+| U-86 (the fire events, with the notes of PR 82) | Worker-S1 (b70ecf19) | running (receipt 0b0131ad) in `rn-u-86` | review, merge; then U-73e on GitHub |
+| U-73e (onboarding evidence) | Worker-S1 after U-86 | on the GitHub runner (briefs/evidence-github.md) | the line with a worktree |
+| U-74g (the diary sheets at the height of their frames) | Worker-G2 (25a070c4) | running (receipt 990c629e) with the Simulator | review, the owner opens the pictures, merge; then U-77e on GitHub |
+| U-77e (profile, settings, billing) | Worker-G2 after U-74g | on the GitHub runner | the line |
+| U-75e (progress and coach) | Worker-G1 after PR 58 and the proof | on the GitHub runner | the line |
+| U-72e (scan evidence) | the first free worker | on the GitHub runner; PR 75 is merged | the line |
+| U-24 | Worker-S2 after U-78 stage B | brief in three parts (`briefs/U-24.md`), after U-78 stage A merges (binding.ts) | a worktree, the line |
+| U-80 stage B (the icon on a home screen) | nobody | needs a build and the Simulator; U-78 stage B builds the same development client | after U-78 stage B |
 | PR 61 (U-70) | Worker-S1 | `a1c9c25`; merges LAST | the last merge of main and the lines for the workflows right before the tag |
-| U-24b ("Set a reminder" in Coach), U-50 | nobody | U-24b a follow-up; U-50 needs the accounts of Sentry and PostHog | the report |
+
+## For the next owner pull request
+
+- Rule 10 of `standing-orders.md`: when PR 58 merges, the verdict of a pull request that changes the app
+  adds the `pull_request` run of `RN Evidence`.
+- Parity rows after U-78 stage A merges: PL-11 and PL-12 partial with the notes of the stage.
+- SC-04 and DY-03: the picker of the scan review has no frame; to be seen in U-72e.
 
 ## For the next owner pull request
 
