@@ -2,17 +2,24 @@
 // Release-surface check for a built CoachCal.app (the RN replacement of native/scripts/check-artifact-compliance.sh).
 //
 //   node scripts/rn/check-artifact-compliance.mjs <path to CoachCal.app>
+//   node scripts/rn/check-artifact-compliance.mjs <path to apps/mobile>
 //
-// Needs macOS (`plutil`, `codesign`). Exit 0 and "COMPLIANCE-OK" when every check passes, exit 1 and the
-// list of failed checks otherwise. Prints one line per check so the output is the evidence.
+// The first form is the bundle mode (needs macOS: `plutil`, `codesign`). The second is the
+// icon-assets mode (U-80): it reads the icon configuration out of app.config.ts and checks the
+// source assets, so it runs on any machine. Exit 0 and "COMPLIANCE-OK" / "ICON-ASSETS-OK" when
+// every check passes, exit 1 and the list of failed checks otherwise. Prints one line per check
+// so the output is the evidence.
 //
 // What it asserts (all taken from what the SwiftUI app shipped with):
+//   bundle mode
 //   entitlements  HealthKit, HealthKit background delivery, Sign in with Apple, App Group
 //   Info.plist    bundle id, camera string, the two Health strings, URL scheme `coachcal`, Live Activities flag
 //   privacy       PrivacyInfo.xcprivacy: tracking false, the 3 collected data types
 //   secrets       no .p8 .p12 .pem .jks .mobileprovision .env inside the bundle
+//   assets mode   the store icon (the top-level `icon`) is a 1024x1024 PNG without an alpha
+//                 channel, and the `.icon` bundle of `ios.icon` has its icon.json
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const BUNDLE_ID = 'com.nextlabs.coachcal';
@@ -25,11 +32,13 @@ const COLLECTED_TYPES = [
 ];
 const FORBIDDEN_FILES = /\.(p8|p12|pem|jks|mobileprovision)$|^\.env(\.|$)/;
 
-const app = process.argv[2];
-if (!app || !app.endsWith('.app') || !existsSync(app)) {
-  console.error('usage: node scripts/rn/check-artifact-compliance.mjs <path to CoachCal.app>');
+const target = process.argv[2];
+if (!target || !existsSync(target)) {
+  console.error('usage: node scripts/rn/check-artifact-compliance.mjs <path to CoachCal.app | path to apps/mobile>');
   process.exit(2);
 }
+
+const app = target;
 
 /** @type {string[]} */
 const failures = [];
@@ -93,6 +102,66 @@ function walk(dir, found = []) {
     else found.push(path);
   }
   return found;
+}
+
+/** Width, height and color type of a PNG file, read from the IHDR header; null when it is not a PNG. */
+function readPngHeader(path) {
+  try {
+    const b = readFileSync(path);
+    if (b.length < 26 || b.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') return null;
+    if (b.readUInt32BE(8) !== 13 || b.subarray(12, 16).toString('ascii') !== 'IHDR') return null;
+    return { width: b.readUInt32BE(16), height: b.readUInt32BE(20), colorType: b[25] };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The icon-assets checks (U-80) against an `apps/mobile` directory. The store icon — the top-level
+ * `icon` of app.config.ts — is a 1024 by 1024 PNG without an alpha channel, judged by the color
+ * type byte of the IHDR (types 4 and 6 carry an alpha channel; the store rejects transparency).
+ * The `.icon` bundle of `ios.icon` carries its icon.json. Prints PASS/FAIL lines like the bundle
+ * checks; returns true when every check passed.
+ */
+function checkIconAssets(appsMobileDir) {
+  const configPath = join(appsMobileDir, 'app.config.ts');
+  if (!existsSync(configPath)) {
+    check(false, 'app.config.ts is readable', configPath);
+    return false;
+  }
+  const config = readFileSync(configPath, 'utf8');
+  const icons = [...config.matchAll(/^(\s+)icon: '([^']+)',$/gm)].map((m) => ({ indent: m[1].length, path: m[2] }));
+  const storeIcon = icons.find((i) => i.indent === 2);
+  const iosIcon = icons.find((i) => i.indent > 2);
+
+  check(storeIcon !== undefined, 'the top-level icon (the store icon) is set in app.config.ts');
+  if (storeIcon) {
+    const header = readPngHeader(join(appsMobileDir, storeIcon.path));
+    check(header !== null, 'the store icon is a PNG', storeIcon.path);
+    check(header !== null && header.width === 1024 && header.height === 1024, 'the store icon is 1024 by 1024',
+      header ? `${header.width}x${header.height}` : 'unreadable');
+    check(header !== null && header.colorType !== 4 && header.colorType !== 6, 'the store icon has no alpha channel',
+      header ? `color type ${header.colorType}` : 'unreadable');
+  }
+
+  check(iosIcon !== undefined && iosIcon.path.endsWith('.icon'), 'ios.icon points at the .icon bundle',
+    iosIcon ? iosIcon.path : 'missing');
+  if (iosIcon && iosIcon.path.endsWith('.icon')) {
+    check(existsSync(join(appsMobileDir, iosIcon.path, 'icon.json')), 'the .icon bundle has its icon.json', iosIcon.path);
+  }
+  return failures.length === 0;
+}
+
+// ---- Icon assets of the source tree (U-80): a directory (apps/mobile) instead of a built app
+if (!target.endsWith('.app')) {
+  if (!statSync(target).isDirectory()) {
+    console.error('usage: node scripts/rn/check-artifact-compliance.mjs <path to CoachCal.app | path to apps/mobile>');
+    process.exit(2);
+  }
+  console.log(`checking the icon assets of ${target}`);
+  const ok = checkIconAssets(target);
+  console.log(ok ? 'ICON-ASSETS-OK' : `ICON-ASSETS-FAILED: ${failures.length} check(s)`);
+  process.exit(ok ? 0 : 1);
 }
 
 console.log(`checking ${app}`);
