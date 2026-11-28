@@ -478,7 +478,10 @@ function titleCase(value: string): string {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32, gap: 16 },
+  // paddingTop 32 clears the native formSheet's grabber (frame 10 keeps the
+  // date pager and the summary card below it; 8 put the pager under the
+  // grabber and, scrolled, the grabber over the Goal label).
+  content: { paddingHorizontal: 16, paddingTop: 32, paddingBottom: 32, gap: 16 },
   datePager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pagerGlass: {
     width: 44,

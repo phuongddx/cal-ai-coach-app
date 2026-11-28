@@ -48,7 +48,7 @@ export function ExerciseLogSheet({ model, onDismiss }: ExerciseLogSheetProps) {
   };
 
   return (
-    <Sheet>
+    <Sheet detent="large" style={{ flex: 1 }}>
       <SheetHeader title="Add exercise" onClose={onDismiss} testID="exercise" />
 
       <TextInput

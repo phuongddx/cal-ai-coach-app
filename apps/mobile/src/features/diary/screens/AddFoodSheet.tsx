@@ -47,7 +47,7 @@ export function AddFoodSheet({
   const { colors, space, radius, typography } = useTokens();
 
   return (
-    <Sheet>
+    <Sheet detent="large" style={{ flex: 1 }}>
       <SheetHeader title="Add food" onClose={onDismiss} testID="addfood" />
       <Text style={[typography.footnote, { color: colors.textSecondary }]}>
         {`to ${mealName(mealSlot)}`}
