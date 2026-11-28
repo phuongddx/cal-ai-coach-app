@@ -34,6 +34,24 @@ describe('KcalArithmetic', () => {
     expect(KcalArithmetic.macroGrams(2, 100)).toBe(2);
   });
 
+  it('a serving reads its kcal from the serving figures: 195 kcal per 70 g at 455 g is 1268', () => {
+    expect(KcalArithmetic.mealKcalFromServing(195, 70, 455)).toBe(1268);
+  });
+
+  it('the serving itself reads its own kcal', () => {
+    expect(KcalArithmetic.mealKcalFromServing(195, 70, 70)).toBe(195);
+    expect(KcalArithmetic.mealKcalFromServing(120, 330, 330)).toBe(120);
+  });
+
+  it('a serving of 0 or less falls back to the per-100g path (kcal read as per 100 g)', () => {
+    expect(KcalArithmetic.mealKcalFromServing(165, 0, 150)).toBe(KcalArithmetic.mealKcal(165, 150));
+    expect(KcalArithmetic.mealKcalFromServing(165, -20, 150)).toBe(248);
+  });
+
+  it('zero grams yield zero on the serving path', () => {
+    expect(KcalArithmetic.mealKcalFromServing(195, 70, 0)).toBe(0);
+  });
+
   it('kcalFromMacros agrees with the server rule on the Swift vectors', () => {
     // Swift golden vector: 145 kcal/100 g over 320 g → 464 kcal; protein 27/100 g → 86.4 g.
     expect(KcalArithmetic.mealKcal(145, 320)).toBe(roundKcal(145, 320));

@@ -21,6 +21,7 @@ import type { CatalogRepository, CustomFood, Food } from '../../data/repos/catal
 import { createDiaryDetailRepository } from '../../data/repos/diaryDetailRepository';
 import { FoodSearchView } from '../diary/screens/FoodSearchView';
 import { rowFromCustom, rowFromFood } from '../diary/foodSearchModel';
+import { KcalArithmetic } from '@coachcal/core';
 import { ReviewSheetView, type ReviewPickerRender } from './ReviewSheetView';
 import type { ScanModel } from './scanModel';
 import { GateApi, makeModel, makeRealPersistence, twoItemResponse, waitUntil } from './scanTestKit';
@@ -114,6 +115,25 @@ describe('ScanModel.addItem (the picked row becomes an item of the review)', () 
     expect(model.itemKcal(2)).toBe(120);
   });
 
+  it('a per-serving custom food reads its kcal from the serving figures: 195 kcal per 70 g at 455 g is 1268, not 1267', () => {
+    const model = reviewModel();
+    const id = model.addItem(rowFromCustom({ ...PUNCH, name: 'Rice bowl', kcal: 195, carbsG: 0, servingGrams: 70 }));
+    expect(id).toBe(2);
+    expect(model.itemKcal(2)).toBe(195);
+    model.setGrams(455, 2);
+    // 195 x 455 / 70 = 1267.5 exactly; the per-100g route (278.571... x 455 / 100) lands on 1267.4999...
+    expect(model.itemKcal(2)).toBe(1268);
+    expect(model.mealKcal()).toBe(464 + 86 + 1268);
+    expect(model.getState().review.itemKcal[2]).toBe(1268);
+  });
+
+  it('a catalog food (per 100 g) keeps the per-100g rule at edited grams', () => {
+    const model = reviewModel();
+    model.addItem(rowFromFood(CHICKEN));
+    model.setGrams(455, 2);
+    expect(model.itemKcal(2)).toBe(KcalArithmetic.mealKcal(165, 455));
+  });
+
   it('the total follows the grams of the picked item and the other items stay as they were', () => {
     const model = reviewModel();
     model.addItem(rowFromFood(CHICKEN));
@@ -195,7 +215,17 @@ describe('Save with a picked item', () => {
     expect(ids).toHaveLength(3);
     const details = createDiaryDetailRepository(real.fixture.db);
     const picked = await details.detail(ids[2]);
-    expect(picked).toMatchObject({ title: 'Chicken Breast', grams: 150, kcal: 248, mealSlot: 'lunch', source: 'manual', unresolved: false });
+    expect(picked).toMatchObject({
+      title: 'Chicken Breast',
+      grams: 150,
+      kcal: 248,
+      mealSlot: 'lunch',
+      source: 'manual',
+      unresolved: false,
+      confidence: null,
+      scanId: null,
+    });
+    expect(real.save).toHaveBeenCalledTimes(1);
     expect(await details.detail(ids[0])).toMatchObject({ title: 'Scanned meal', grams: 320, kcal: 464, source: 'scan' });
     expect(model.getState().savedKcal).toBe(798);
   });

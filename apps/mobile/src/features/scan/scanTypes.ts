@@ -49,6 +49,12 @@ export type ResultItem = {
   correction: Correction | null;
   /** True for an item the person added through "Add a missing item" (a catalog row, not a scan result). */
   isPicked: boolean;
+  /**
+   * The serving figures of a picked per-serving food (kcal for that many grams), or null for every other item
+   * (a scanned item and a catalog food, which read their kcal from per-100g). A set value makes the item's kcal
+   * come from `KcalArithmetic.mealKcalFromServing`.
+   */
+  serving: { kcal: number; grams: number } | null;
 };
 
 /**

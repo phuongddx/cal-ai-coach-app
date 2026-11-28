@@ -70,7 +70,11 @@ const INITIAL_TITLE = 'Scanned meal';
 /** Deterministic recompute from CURRENT grams — never the fixture's kcal. */
 export function itemKcalOf(state: ScanStateInput, itemId: number): number {
   const found = state.result?.items.find((candidate) => candidate.id === itemId);
-  return found === undefined ? 0 : KcalArithmetic.mealKcal(found.source.per100g.kcal, found.grams);
+  if (found === undefined) return 0;
+  // A picked per-serving food reads its kcal from the serving figures (exact at an n.5); every other item from per-100g.
+  return found.serving === null
+    ? KcalArithmetic.mealKcal(found.source.per100g.kcal, found.grams)
+    : KcalArithmetic.mealKcalFromServing(found.serving.kcal, found.serving.grams, found.grams);
 }
 
 export function mealKcalOf(state: ScanStateInput): number {
@@ -137,8 +141,10 @@ function withReview(input: ScanStateInput): ScanState {
  * to per-100g so that its serving still reads the kcal of the serving; the figures are kept exact (not rounded
  * to whole kcal like a server item) because they are the person's own. The row's serving is the first guess of
  * the grams (100 g without one); kcal and macros are then recomputed from the grams like every item (I6).
+ * The kcal of a per-serving food is read from its serving figures (`mealKcalFromServing`), not from the
+ * fractional per-100g value, which can read 1 kcal low at an exact n.5; its macros stay on per-100g.
  */
-function pickedScanItem(food: PickedFood): ScanItem {
+function pickedScanItem(food: PickedFood): { source: ScanItem; serving: ResultItem['serving'] } {
   const serving = food.servingGrams !== null && food.servingGrams > 0 ? food.servingGrams : null;
   const scale = food.basis === 'per_serving' && serving !== null ? 100 / serving : 1;
   const per100g = {
@@ -149,7 +155,9 @@ function pickedScanItem(food: PickedFood): ScanItem {
     fiberG: (food.fiberG ?? 0) * scale,
   };
   const grams = serving ?? 100;
-  return {
+  // Only a per-serving food with a serving weight keeps its serving figures; a catalog food or one without a weight stays per 100 g.
+  const keptServing = food.basis === 'per_serving' && serving !== null ? { kcal: food.kcal, grams: serving } : null;
+  const source: ScanItem = {
     label: food.name,
     grams,
     gramsBasis: serving === null ? 'estimated' : 'packaged-serving',
@@ -157,13 +165,14 @@ function pickedScanItem(food: PickedFood): ScanItem {
     hiddenFatLikely: false,
     source: 'none',
     per100g,
-    kcal: KcalArithmetic.mealKcal(per100g.kcal, grams),
+    kcal: keptServing === null ? KcalArithmetic.mealKcal(per100g.kcal, grams) : KcalArithmetic.mealKcalFromServing(keptServing.kcal, keptServing.grams, grams),
     proteinG: KcalArithmetic.macroGrams(per100g.proteinG, grams),
     carbsG: KcalArithmetic.macroGrams(per100g.carbsG, grams),
     fatG: KcalArithmetic.macroGrams(per100g.fatG, grams),
     fiberG: KcalArithmetic.macroGrams(per100g.fiberG, grams),
     unresolved: false,
   };
+  return { source, serving: keptServing };
 }
 
 function initialState(mealSlot: MealSlot): ScanState {
@@ -265,6 +274,7 @@ export function createScanModel(options: ScanModelOptions) {
       isUnresolved: source.unresolved,
       correction: null,
       isPicked: false,
+      serving: null,
     }));
     nextItemId = items.length;
     set({
@@ -353,8 +363,8 @@ export function createScanModel(options: ScanModelOptions) {
     if (result === null) return null;
     const id = nextItemId;
     nextItemId += 1;
-    const source = pickedScanItem(food);
-    const added: ResultItem = { id, source, grams: source.grams, isUnresolved: false, correction: null, isPicked: true };
+    const { source, serving } = pickedScanItem(food);
+    const added: ResultItem = { id, source, grams: source.grams, isUnresolved: false, correction: null, isPicked: true, serving };
     set({ result: { ...result, items: [...result.items, added] } });
     return id;
   }

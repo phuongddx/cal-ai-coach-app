@@ -135,8 +135,10 @@ export default function ScanRoute() {
       onClose={close}
       // FoodSearchRoute and AddFoodSheetRoute belong to other units; until they land both escapes close the flow.
       onSearchManually={close}
-      // The ghost row of the review: the diary's food search as a picker. The meal slot is read from the model when
-      // ScanFlowView calls this, so it is the slot chosen on the review at that moment.
+      // The ghost row of the review: the diary's food search as a picker. ReviewSheetView calls this closure in its own
+      // render, and the React Compiler memoizes that call on isPickerOpen, model and renderPicker. Every opening flips
+      // isPickerOpen, so the closure runs again and reads the slot as it is then; while the picker is open its modal
+      // covers the dock, so the slot cannot change under it.
       renderPicker={({ onPick, onDismiss }) => (
         <FoodSearchView
           mealSlot={built.model.getState().mealSlot}
