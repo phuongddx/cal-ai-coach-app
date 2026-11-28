@@ -49,8 +49,17 @@ that has to be repeated in briefs belongs here.
    token.
 9. Read every Swift or Deno source you port in full before you write. Port its tests with it: one
    Jest case per old test case, same behavior sentence as the test name.
-10. Before you report, at the repo root: `npm test`, `npm run typecheck` and `npm run parity:check`
-    are green. Quote their last lines in the report.
+10. The verdict of a merge comes from GitHub Actions (PR 65, 2026-11-28). Before you report,
+    `gh pr checks <number>` shows the check `RN CI` green in both jobs on the head of your pull
+    request (typecheck, Jest and the parity gate; the API suites against PostgreSQL 17, the smoke
+    and the sync scripts), and `RN iOS` green when your pull request changes the app under
+    `apps/mobile` and that workflow is on `main`. Quote them in the report. Run
+    `bash scripts/rn/gate.sh` at the repo root only when a check is red and you need its log on
+    the machine: it runs `npm test`, `npm run typecheck` and `npm run parity:check`, one gate on
+    the machine at a time (another unit's gate makes it wait), and prints the last lines of each.
+    Never run the three commands outside it while another unit may be running its own, and never
+    run a gate while a Simulator session holds `/tmp/coachcal-rn-sim.lock` (rule 24): the machine
+    of Phương runs no gate beside a capture.
 11. A command that can run over a minute writes to a log file in the log directory and gets a long
     timeout. Never rerun a timed-out command unchanged; read its log first.
 12. `export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8` before anything that runs CocoaPods or
@@ -95,6 +104,11 @@ that has to be repeated in briefs belongs here.
 23. `bash scripts/rn/evidence/run-all.sh` rewrites the screenshot of every row it covers. After it
     runs, restore the screenshots outside the evidence paths your brief names writable
     (`git checkout -- <path>`): a pull request changes no screenshot outside its own rows.
+24. A Simulator session holds `/tmp/coachcal-rn-sim.lock` from its first command until it
+    reports: `mkdir /tmp/coachcal-rn-sim.lock && date > /tmp/coachcal-rn-sim.lock/start`. The
+    folder is the signal: a session that finds it stops and reports, and a gate is not run while
+    it exists. The session removes the folder when it reports, after Metro is stopped and the
+    Simulator is shut down. A folder left by a session that died is the owner's to remove.
 
 ## Report format
 
