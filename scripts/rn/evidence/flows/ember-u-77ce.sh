@@ -7,7 +7,7 @@
 #   u77ce-entry-high-contrast.png              derived, next to 61 (increase_contrast, the Simulator's setting)
 #   u77ce-email-light.png / -dark              frames 108, 109 the e-mail step, an address pasted
 #   u77ce-code-could-not-be-sent-light / -dark frames 110, 111 the send refusal
-#   u77ce-code-entry-light.png / -dark         frames 112, 113 the six digits of the API log pasted
+#   u77ce-code-entry-light.png / -dark         frames 112, 113 the six digits of the API log in the cells (key presses)
 #   u77ce-wrong-code-light.png / -dark         frames 114, 115 a wrong code verified
 #
 # The e-mail code needs the local API of this unit's slot (scripts/rn/start-api.sh, OTP_SENDER=log):
@@ -266,7 +266,7 @@ else
   bad "rows 114/115 skipped: the code step did not open"
 fi
 
-step "the six digits of the API log pasted (frames 112, 113)"
+step "the six digits of the API log into the cells (frames 112, 113)"
 if tap_label "Back" && wait_for_text "We'll email you a 6-digit code" 15; then
   ok "back on the e-mail step, the address kept"
   tap_label "Send code"

@@ -24,13 +24,16 @@ this unit's writable feature (the lists below).
 - **The e-mail field does not focus itself** (frames 108, 109): `FillField` has no `autofocus`
   (recorded in U-77c, "Needs a design component"). The capture taps it, so the frame's focus ring
   and caret show.
-- **The send refusal (frames 110, 111) is a derived row:** the local API of this unit
-  (`OTP_SENDER=log`) refuses no well-formed address — its only refusals are the rate limits (5 per
-  hour per address, 20 per hour per IP, apps/api/src/auth/routes.ts), and a 429 draws the generic
-  line, not the frame's. The captured refusal is the client's own contract check: an address with
-  a double dot in the domain fails the e-mail schema before any HTTP request, the same
-  `invalidInput` path the server's `VALIDATION_ERROR` takes, and the line and the red border are
-  the frame's.
+- **The send refusal (frames 110, 111) is a derived row:** no HTTP refusal was spent for it. The
+  local API of this unit (`OTP_SENDER=log`) refuses no well-formed address, so the capture drives
+  the client's own schema check instead: `minh@example..com` (a double dot in the domain) fails
+  the e-mail contract before any request (apps/mobile/src/data/auth/authApi.ts:84-87) and takes
+  the same `sendCodeFailure` path, and the line and the red border are the frame's. An HTTP
+  refusal would draw the same state, not a different one: the rate limit answers 429 with the
+  envelope code `VALIDATION_ERROR` (apps/api/src/auth/routes.ts:93-96), `isSendRefusal` maps that
+  code to this line and border (apps/mobile/src/features/auth/authCopy.ts:25-29), and the test
+  case "the rate limit of the server (429)" asserts exactly them
+  (apps/mobile/src/features/auth/SignInScreen.test.tsx:451-470).
 - **The code entry (frames 112, 113) holds six digits where the frame catches five:** the brief
   pastes the six digits of the API log, so the capture holds all six (737597) and Verify is
   enabled; the frame draws five digits, the caret and a disabled Verify.
@@ -38,29 +41,33 @@ this unit's writable feature (the lists below).
   U-77c deviation (the brief won over the frame).
 - **High Contrast (derived, next to 61):** `increase_contrast` was the Simulator's setting
   (enabled, shot, disabled). The app reads the setting: the `.hc` tokens of
-  `docs/design/ember/tokens.css` apply through `apps/mobile/src/design/highContrast.ts` (the text
-  ink, the secondary and tertiary greys and the accent ink). The layout is identical — a pixel
-  count over `u77ce-entry-high-contrast.png` and `u77ce-entry-light.png` finds the differences
-  only in the text and ink bands, and every one is a tone change, never a moved or missing
-  element.
+  `docs/design/ember/tokens.css` apply through `apps/mobile/src/design/highContrast.ts` — the
+  text ink, the secondary grey `text-2` and the accent ink, the only greys this screen draws. The
+  layout is identical — a pixel count over `u77ce-entry-high-contrast.png` and
+  `u77ce-entry-light.png` finds the differences only in the text and ink bands, and every one is
+  a tone change, never a moved or missing element.
 
 ## The High Contrast pixel count
 
 Comparing `u77ce-entry-high-contrast.png` with `u77ce-entry-light.png` (both 1206 x 2622, the
-same minute on the status bar), threshold 16 grey levels, every second pixel sampled:
+same minute on the status bar):
 
-- 18,836 sampled pixels differ, about 75,000 of the full image (2.4%).
-- Every differing pixel is a tone change of at most 21 grey levels (the sampled maximum): ink
-  tones, not geometry.
+- Threshold 16 grey levels, every second pixel sampled: 18,836 sampled pixels differ, about
+  75,000 of the full image (2.4%). The owner's read of the same pair counts 84,774 pixels above
+  8 levels and 76,112 above 16.
+- Every differing pixel is a darkening: at most 21 grey levels in luminance, at most 41 on a
+  single channel (the red channel of the shield stroke). The solid colours are the `.hc` tokens:
+  text `#141210` to `#000000`, text-2 `#5F5B57` to `#4A4643`, accent-ink `#B84300` to `#8F3400`.
 - The differing pixels sit in the text and ink bands only — the title, the subtitle and the
-  privacy line (y 570–1200) and the three button labels (y 1800–2410). The tile, the status bar,
-  the dividers and every other region hold no differing pixel at the threshold, so nothing gains,
-  loses or moves: the layout is identical.
+  privacy line (y 568–1200) and the three button labels (y 2071–2411). The tile, the status bar,
+  the Apple button, the two light fills and everything below y 2411 hold no differing pixel at
+  the threshold, so nothing gains, loses or moves: the layout is identical.
 
 ## Needs a design component
 
-**`CodeField`'s hidden input is `opacity: 0`** (apps/mobile/src/design/components/CodeField.tsx,
-`hiddenInput`). On the Simulator iOS drops it from the accessibility tree entirely (the dump of
+**`CodeField`'s hidden input is `opacity: 0`**
+(apps/mobile/src/design/components/CodeField.tsx:145-152 — `opacity: 0` on line 151, applied to
+the `TextInput` at line 104). On the Simulator iOS drops it from the accessibility tree entirely (the dump of
 the code step holds no text field at all) and suppresses the system Paste callout for it, so a
 code cannot be pasted into the six cells — the component's own doc says "the only field
 VoiceOver sees", which the Simulator contradicts. The brief's "pasted" could not be done for the
@@ -68,6 +75,19 @@ cells; the digits went in as hardware-keyboard key presses. A fix belongs to the
 (make the input visible to accessibility — for example an opacity above 0 — with a test first),
 which is outside this unit's writable scope. The e-mail field (`FillField`) keeps its paste
 route: the system Paste callout appears for it and fills it.
+
+## The full run of run-all.sh on this head
+
+The committed `run-all.txt` is the subset run (`FLOWS="ember-u-77ce"`, started 20:44:13) and ends
+`run-all done: 0 failed`. The full run of every flow (20:32–20:42) was red before it reached this
+unit's flow: `run-all.sh` stops on a fatal and `ember-u-77ce.sh` sorts last. The red lines live in
+the per-flow transcripts and PR 67 fixes both flows:
+
+- `02-tabs.txt`: "FAIL: title 'TODAY'S INSIGHTS' not on screen within 10s", "FAIL: title 'GOALS &
+  TARGETS' not on screen within 10s", "=== flow done — 2 failed ===".
+- `06-launch-args.txt`: "app did not show 'Sign in to CoachCal' — retrying the dev client URL
+  (attempt 1)" and "(attempt 2)", then "FATAL: the app never showed 'Sign in to CoachCal' —
+  cannot continue" (no "flow done" line).
 
 ## Pitfalls for the next unit on these screens
 
@@ -84,8 +104,10 @@ route: the system Paste callout appears for it and fills it.
   keys (`axe key`, 30..38 = 1..9, 39 = 0, one per digit), and `auth.verifyCode` turning `enabled`
   in the dump is the in-flow proof that six digits landed.
 - **The OTP rate limit is 5 requests per hour per address** (apps/api/src/auth/routes.ts); one
-  run of the flow asks twice (`minh@example.com`). A rerun within the hour should set
-  `U77CE_EMAIL` to another address.
+  run of the flow asks twice (`minh@example.com`) and the refused address never reaches the API.
+  The limit lives in the memory of the API process: a third run within the hour against the same
+  API loses rows 112 and 113, and a restart of the API clears it. A rerun within the hour should
+  set `U77CE_EMAIL` to another address.
 
 ## Not verified
 
