@@ -4,7 +4,8 @@
 #   bash scripts/rn/gate.sh
 #
 # Waits while another gate holds the lock (the integration gate of the owner takes the same lock),
-# then runs `npm test`, `npm run typecheck` and `npm run parity:check` at the root of the worktree
+# then runs `npm test`, `npm run test:guard`, `npm run typecheck` and `npm run parity:check`
+# at the root of the worktree
 # it is called from. Stops at the first failure and prints the last lines of every step, so a
 # report can quote them. A lock left behind by a dead process is removed.
 #
@@ -12,7 +13,7 @@
 # COACHCAL_GATE_LOCK names another lock directory.
 set -u
 lock="${COACHCAL_GATE_LOCK:-/tmp/coachcal-rn-gate.lock}"
-steps=${GATE_STEPS:-test typecheck parity:check}
+steps=${GATE_STEPS:-test test:guard typecheck parity:check}
 logdir=$(dirname "$lock")
 
 while ! mkdir "$lock" 2>/dev/null; do
