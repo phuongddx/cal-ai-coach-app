@@ -7,8 +7,10 @@
  * branch). With `onPickRow` the view is a picker: a row tap or its add button
  * hands the row to the caller instead of opening the manual-log sheet.
  */
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useContext, useMemo, useState, useSyncExternalStore } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import type { CatalogRepository } from '../../../data/repos/catalogRepository';
 import type { DiaryEntryDetail, DiaryEntryRepository } from '../../../data/repos/diaryEntryRepository';
@@ -78,6 +80,13 @@ export function FoodSearchView({
   onDismiss,
 }: FoodSearchViewProps) {
   const { colors, radius, typography } = useTokens();
+  // The search presents as a full-screen Modal (the diary's search stack and
+  // the scan picker), whose surface draws no top inset of its own: the bar
+  // landed in the status-bar row (frame 15 keeps one). The window's top inset
+  // is read from the root SafeAreaProvider expo-router mounts; a render
+  // without a provider above it — the bare test renders — reads null and
+  // stays at 0, exactly what those presentations drew before.
+  const windowInsets = useContext(SafeAreaInsetsContext);
   // The model the route omits is built here over the injected catalog — the
   // FoodSearchRoute half of the Swift file.
   const model = useMemo(
@@ -134,7 +143,7 @@ export function FoodSearchView({
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.grouped }]}>
+    <View style={[styles.root, { backgroundColor: colors.grouped, paddingTop: windowInsets?.top ?? 0 }]}>
       {/* The frame's bar: the dismiss glass button (an X glyph) on the left and
           the target meal as the title — composed on GlassIconButton so the
           `search.back` identifier keeps its string on the X. */}
