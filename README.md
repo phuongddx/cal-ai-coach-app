@@ -45,11 +45,11 @@ and for the Simulator. What builds on a Mac, and the pitfalls, are in `docs/rn-m
 npm run typecheck                   # typed routes, then tsc in every workspace
 npm test                            # Jest in every workspace; SQL suites skip without a database
 npm run parity:check                # the parity gate over docs/rn-migration/parity.tsv
-bash scripts/rn/gate.sh             # the three above, one gate on the machine at a time
+bash scripts/rn/gate.sh             # the above plus test:guard and test:compliance, one gate on the machine at a time
 ```
 
 The API SQL suites run against the PostgreSQL that `scripts/rn/start-api.sh` starts. CI
-(`.github/workflows/rn-ci.yml`) runs `npm ci`, typecheck, test and the parity gate on Ubuntu.
+(`.github/workflows/rn-ci.yml`) runs typecheck, Jest, the snapshot guard, the icon check and the parity gate on Ubuntu, and a second job runs the API suites and the smoke and sync scripts against PostgreSQL 17. `.github/workflows/rn-evidence.yml` runs the evidence flows on the Simulator of a macOS runner.
 
 ## Build
 

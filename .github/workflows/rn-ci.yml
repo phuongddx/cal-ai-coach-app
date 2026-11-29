@@ -1,8 +1,9 @@
 name: RN CI
 
 # TypeScript, Jest and the parity gate for the React Native app (apps/mobile), the Hono API
-# (apps/api) and the shared packages. Runs on Ubuntu: nothing here needs Xcode. This is the only
-# workflow; pull requests that only touch supabase/ or the Deno lockfile skip it.
+# (apps/api) and the shared packages, then the API against PostgreSQL 17. Runs on Ubuntu: nothing
+# here needs Xcode. The Simulator evidence is the other workflow (rn-evidence.yml); pull requests
+# that only touch supabase/ or the Deno lockfile skip this one.
 
 on:
   push:

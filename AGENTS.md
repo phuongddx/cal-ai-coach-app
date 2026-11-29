@@ -72,12 +72,14 @@ Worded as in `docs/rn-migration/spec.md` section 3.
 Node 24+ (`engines` in `package.json`). Run everything at the repo root.
 
 ```sh
-# Install and the three gates (the same three CI runs, see below)
+# Install and the gates (CI runs the same steps in its `test` job, see below)
 npm ci
 npm run typecheck          # first runs scripts/rn/gen-typed-routes.mjs, then tsc in every workspace
 npm test                   # Jest in apps/mobile, apps/api, packages/*; SQL suites print [sql-skip] without a database
+npm run test:guard         # the snapshot guard of apps/mobile (no view under src/features drops the snapshot of its store)
+npm run test:compliance    # icon-assets mode of the compliance check on apps/mobile, then its node:test file
 npm run parity:check       # the parity gate (docs/rn-migration/parity.tsv)
-bash scripts/rn/gate.sh    # all three, one gate on the machine at a time; prints the last lines of each
+bash scripts/rn/gate.sh    # test, test:guard, test:compliance, typecheck, parity:check; one gate on the machine at a time; prints the last lines of each
 
 # Generated files and docs checks
 node scripts/rn/gen-tokens.mjs --check     # emberTokens.generated.ts matches docs/design/ember/tokens.json
@@ -92,7 +94,8 @@ bash scripts/rn/start-api.sh stop
 bash scripts/rn/check-native-modules.sh [<path to the .app>]   # which native module the code needs and the build lacks
 . scripts/rn/sim-udid.sh && sim_udid                           # the evidence Simulator by name (the file only defines `sim_udid`: source it)
 bash scripts/rn/evidence/run-all.sh                            # every evidence flow in one Metro + Simulator session
-node scripts/rn/check-artifact-compliance.mjs <path to CoachCal.app>   # entitlements, Info.plist, privacy manifest, secrets
+node scripts/rn/check-artifact-compliance.mjs <path to CoachCal.app>   # entitlements, Info.plist, privacy manifest, secrets (needs macOS)
+node scripts/rn/check-artifact-compliance.mjs apps/mobile              # assets mode: store icon 1024x1024 without alpha, the .icon bundle; runs anywhere
 
 # Day-to-day
 npm run mobile             # Metro for the development client (expo start --dev-client)
@@ -112,7 +115,7 @@ deno run --allow-all scripts/verify-e2e-sync.ts
 node --test scripts/measure-phase1-sync.test.mjs
 ```
 
-Not part of the gate and not run by `npm test`: `start-api.sh` (needs the API slot), `sim-udid.sh`, `evidence/run-all.sh` and `npm run mobile` (Simulator or Metro), `npm run api` (long-running), `parity:write` (rewrites a document) and the legacy Supabase block (needs the local Supabase stack and Deno). `docs/rn-migration/findings/U-70.md` records which commands were run for this document and which were not.
+Not part of the gate and not run by `npm test`: `start-api.sh` (needs the API slot; CI uses `scripts/rn/ci/start-api.sh`), `sim-udid.sh`, `evidence/run-all.sh` (on GitHub the `RN Evidence` workflow runs it) and `npm run mobile` (Simulator or Metro), `npm run api` (long-running), `parity:write` (rewrites a document) and the legacy Supabase block (needs the local Supabase stack and Deno). `docs/rn-migration/findings/U-70.md` records which commands were run for this document and which were not.
 
 ## Code Conventions & Common Patterns
 
@@ -155,7 +158,9 @@ Not part of the gate and not run by `npm test`: `start-api.sh` (needs the API sl
 | `apps/api/deploy/`, `apps/api/Dockerfile` | VPS kit: Compose, Caddy, role init, backup |
 | `scripts/rn/gate.sh`, `parity-check.mjs` | The gate; the parity checks |
 | `docs/rn-migration/parity.tsv` | One row per feature of the old app: unit, status, evidence |
-| `.github/workflows/rn-ci.yml` | The CI contract |
+| `.github/workflows/rn-ci.yml` | The CI contract (jobs `test` and `integration`) |
+| `.github/workflows/rn-evidence.yml` | The evidence harness on a GitHub macOS runner (Simulator, Metro, `axe`, flows) |
+| `scripts/rn/ci/` | Helpers of the two workflows: `start-api.sh`, `stop-api.sh`, `pick-simulator.sh`, `pick-evidence-device.sh`, `wait-metro.sh` |
 | `apps/api/.env.example`, `apps/mobile/.env.example` | Environment names (no values) of the API and the app; the root `.env.example` belongs to the legacy Supabase functions |
 
 ## Runtime/Tooling Preferences
@@ -175,18 +180,18 @@ Not part of the gate and not run by `npm test`: `start-api.sh` (needs the API sl
 | App unit + view | `apps/mobile/src/**` (`*.test.ts(x)`, `__tests__/`) | Jest `jest-expo/ios` preset, RNTL, `sql.js`; native modules mocked in `src/__mocks__/` | `npm run test:mobile` |
 | API | `apps/api/src/**/*.test.ts` | Jest; SQL suites against the real SECURITY DEFINER functions on PostgreSQL 17 | `npm run test:api`; SQL suites need `scripts/rn/start-api.sh` (or `TEST_OWNER_URL`/`TEST_API_URL`), else they print `[sql-skip]` and skip |
 | Parity gate | `docs/rn-migration/parity.tsv` | `scripts/rn/parity-check.mjs` | `npm run parity:check` |
-| Evidence harness | `scripts/rn/evidence/` | shell + `axe` + `xcrun simctl` on one Simulator | `bash scripts/rn/evidence/run-all.sh`; results under `docs/rn-migration/evidence/`. It rewrites screenshots of every row it covers: restore the ones outside your unit with `git checkout -- <path>` |
+| Evidence harness | `scripts/rn/evidence/` | shell + `axe` + `xcrun simctl` on one Simulator | `bash scripts/rn/evidence/run-all.sh` on a Mac, or the `RN Evidence` workflow on GitHub; results under `docs/rn-migration/evidence/`. It rewrites screenshots of every row it covers: restore the ones outside your unit with `git checkout -- <path>` |
 | Legacy edge functions | `supabase/functions/tests/` | Deno test + real supabase-js vs the local stack | `deno task test` (sequential) |
 
 - The parity gate checks: `parity.tsv` is well formed (unique ids, known status, a unit for every row, evidence that exists for `done`/`partial`, a reason in `notes` for `partial`, `not-done` and `n/a`); every file of `swift-inventory.tsv` maps to an existing row; `packages/api-contract/golden` and `supabase/functions/tests/golden` hold the same bytes while both exist; no Supabase client, URL or env name in `apps/` and `packages/`.
 - Test naming: one Jest case per behavior, the case title is the behavior sentence; files that port a Swift test say "Jest twin of …" in their header. Fresh in-memory SQLite per test. Jest times out at 15 s per test in `apps/mobile`.
 - Golden fixtures are shared server↔client: `packages/api-contract/golden/` is read by both suites; the Supabase copy is `supabase/functions/tests/golden/`.
-- There is no Maestro flow in the repository (no `.maestro/`, no `rn-ios.yml`); UI evidence comes from the evidence harness.
-- CI (`.github/workflows/rn-ci.yml`, workflow "RN CI") has one job, `test` ("Typecheck, Jest and parity gate", Ubuntu 24.04, Node 24): `npm ci`, `npm run typecheck`, `npm test`, `npm run parity:check`. It proves the TypeScript compiles in every workspace, the Jest suites pass without a database (SQL suites skip), and the parity table and its checks hold. It runs on pull requests and pushes to `main` except those that only touch `supabase/**` or `deno.lock`; it does not build the app, run a Simulator or the Deno tests.
+- There is no Maestro flow in the repository (no `.maestro/`, no `rn-ios.yml`); UI evidence comes from the evidence harness, locally or in `rn-evidence.yml`.
+- CI has two workflows. **`rn-ci.yml`** ("RN CI", Ubuntu 24.04, Node 24) has two jobs. `test` ("Typecheck, Jest and parity gate"): `npm ci`, `npm run typecheck`, `npm run test --workspaces --if-present -- --testTimeout=120000`, `npm run test:guard`, `npm run test:compliance`, `npm run parity:check`; it proves the TypeScript compiles in every workspace, the Jest suites pass without a database (SQL suites skip), the snapshot guard and the icon-assets check hold, and the parity table and its checks hold. `integration` ("API suites against PostgreSQL 17, smoke and sync scripts"): a `postgres:17` service, `scripts/rn/ci/start-api.sh`, the Jest suites again with the database up (any `[sql-skip]` line fails the job), `scripts/rn/smoke-scan.sh`, `smoke-auth.sh`, `e2e-sync.sh`, then `scripts/rn/ci/stop-api.sh`; it proves the SQL suites, the scan and auth smoke and the end-to-end sync against a real PostgreSQL 17. `rn-ci.yml` runs on pull requests and pushes to `main` except those that only touch `supabase/**` or `deno.lock`, and on manual dispatch; it does not build the app or run the Deno tests. **`rn-evidence.yml`** ("RN Evidence", job `evidence`, `macos-26`, Xcode 26.6, 120-minute timeout): builds the app for the Simulator (cached by the hash of what the native build reads), boots `iPhone 17 Pro`, and runs the evidence flows with `scripts/rn/evidence/run-all.sh`, then uploads the evidence files as an artifact. It runs on manual dispatch (input `flows`) and on pull requests that touch `apps/mobile/**`, `packages/**`, `package-lock.json` or the workflow, where it runs `01-first-launch 03-today-seeded 04-diary-sheet ci-scan-kcal`.
 
 ## Compliance
 
-No IAP bypass (Apple 3.1.1); trial terms shown adjacent to price (3.1.2(c)); no manipulative flows (5.6). Privacy manifest, usage strings (camera, HealthKit share and update) and the entitlements (HealthKit, background delivery, Sign in with Apple, App Group `group.com.nextlabs.coachcal`) come from `apps/mobile/app.config.ts` and the config plugin and must stay in the app bundle — enforced by `node scripts/rn/check-artifact-compliance.mjs <path to CoachCal.app>` against a built app (needs macOS).
+No IAP bypass (Apple 3.1.1); trial terms shown adjacent to price (3.1.2(c)); no manipulative flows (5.6). Privacy manifest, usage strings (camera, HealthKit share and update) and the entitlements (HealthKit, background delivery, Sign in with Apple, App Group `group.com.nextlabs.coachcal`) come from `apps/mobile/app.config.ts` and the config plugin and must stay in the app bundle — enforced by `node scripts/rn/check-artifact-compliance.mjs <path to CoachCal.app>` against a built app (needs macOS). The same script in assets mode (`npm run test:compliance`, run by `rn-ci.yml` and the gate) checks the store icon (1024x1024 PNG without an alpha channel) and that the Icon Composer bundle `apps/mobile/assets/icon/AppIcon.icon` has its `icon.json`.
 
 ## Docs
 
