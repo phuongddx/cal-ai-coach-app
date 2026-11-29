@@ -15,7 +15,7 @@ import { getSessionStore } from '../../data/auth';
 import { getDataEnvironment } from '../../data/environment';
 import { DEMO_USER_ID, createSeedDataManager } from '../../data/repos/seedDataManager';
 import { isOfflineFrom } from '../../data/sync/offlineState';
-import { getSyncRuntime, notifyLocalMutation, type SyncRuntime } from '../../data/sync/runtime';
+import { makeRuntimeSubscribe, notifyLocalMutation } from '../../data/sync/runtime';
 import { useSyncState } from '../../data/binding';
 import { getDebugFlags } from '../../debug/launchArgs';
 import { setEdSafeMode } from '../../design';
@@ -26,28 +26,6 @@ import { writeFirstRender } from '../../spike/firstRender';
 
 function firstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
-}
-
-/** The sync runtime's subscribe, callable before the runtime resolves: early listeners wait for it. */
-function makeRuntimeSubscribe(): (listener: () => void) => () => void {
-  let runtime: SyncRuntime | null = null;
-  const waiting: Array<{ listener: () => void; unsubscribe: (() => void) | null }> = [];
-  void getSyncRuntime().then((resolved) => {
-    runtime = resolved;
-    for (const entry of waiting.splice(0)) {
-      entry.unsubscribe = resolved.subscribe(entry.listener);
-    }
-  });
-  return (listener) => {
-    if (runtime !== null) return runtime.subscribe(listener);
-    const entry: { listener: () => void; unsubscribe: (() => void) | null } = { listener, unsubscribe: null };
-    waiting.push(entry);
-    return () => {
-      entry.unsubscribe?.();
-      const index = waiting.indexOf(entry);
-      if (index >= 0) waiting.splice(index, 1);
-    };
-  };
 }
 
 export default function TodayRoute() {

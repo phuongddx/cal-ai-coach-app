@@ -5,9 +5,9 @@
  * models' dependencies and hands them over (standing-order rule 19). The
  * route's tests live beside the screens in the feature, never under src/app.
  */
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { sql } from 'drizzle-orm';
 
 import { dayKey } from '@coachcal/core';
@@ -17,7 +17,7 @@ import { createNativeHealthKitPort } from '../../data/health/healthKitNative';
 import { HealthAuthorizationStatus } from '../../data/health/healthKitService';
 import { getDataEnvironment } from '../../data/environment';
 import { DEMO_USER_ID } from '../../data/repos/seedDataManager';
-import { notifyLocalMutation } from '../../data/sync/runtime';
+import { makeRuntimeSubscribe, notifyLocalMutation } from '../../data/sync/runtime';
 
 import { ProfileView } from '../../features/profile/ProfileView';
 import { createProfileModel, type ProfileStats } from '../../features/profile/profileModel';
@@ -83,11 +83,22 @@ export default function ProfileRoute() {
       ownerId,
       now,
       loadStats: () => loadStats(ownerId, monthStart),
+      subscribe: makeRuntimeSubscribe(),
     });
   }, [ownerId]);
   useEffect(() => {
     void model.refresh();
+    return () => model.dispose();
   }, [model]);
+  // NativeTabs mounts every tab at launch (lazyByDefault: false), so this route mounted with an
+  // empty store and the mount refresh alone kept the em dashes on screen (U-77h). The model
+  // refreshes on every sync-runtime signal — Save goal reaches it through notifyLocalMutation —
+  // and here on focus, which also covers a write that fired no signal.
+  useFocusEffect(
+    useCallback(() => {
+      void model.refresh();
+    }, [model]),
+  );
   // The stats snapshot seam (U-84): subscribe and read the replaced object. A bare `model.stats`
   // read never re-renders (no subscription) and freezes on EMPTY_STATS under the React Compiler,
   // which memoizes it on the model (U-77f: every figure an em dash, "Goal weight" disabled).
