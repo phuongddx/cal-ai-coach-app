@@ -23,12 +23,16 @@
 #   CH-01  u75e-coach-ed-safe             next to 12  --ccEDSafe
 #   CH-01  u75e-coach-see-days            next to 12  "See the days" opens the local day list of an insight
 #
-# Harness notes (findings U-74 §12, U-77ce): tab bar taps go through
-# tap_label_xy (glass bar ignores --label); the tab switch gets the double-tap
-# retry of flow 02; dumps stay ≥ 1 s apart; the first tap after an appearance
-# or contrast switch can be eaten, so every switch is followed by a sleep and
-# the tabs carry the retry; High Contrast is captured after a relaunch (the
-# helper of ember-u-74e).
+# Harness notes (findings U-74 §12, U-77ce, and run 46221639378): tab bar taps
+# go through tap_label_xy (glass bar ignores --label); the tab switch gets the
+# settle + re-dump + geometry fallback below, because the shell hides its bar
+# while a ScrollView is scrolled (the tree then holds no tab RadioButtons) and
+# the first tap after an appearance switch can be eaten; the weight log sheet
+# is captured LAST in the plain phase, because dismissing its RN Modal removes
+# the shell bar for the rest of the process (progress-dark of run 46221639378
+# draws no bar at the top of the page); the High Contrast phase relaunches the
+# app through terminate + app_open — a bare app_relaunch never re-entered the
+# JS app on the runner; dumps stay ≥ 1 s apart.
 set -uo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib.sh"
 
@@ -45,18 +49,44 @@ shot_u75e() {
   fi
 }
 
-# Switch to a tab and wait for what only that tab shows (flow 02's markers and
-# its double-tap retry: a tap right after a launch can be lost).
-goto_tab() { # <tab> <marker>
-  local tab="$1" marker="$2"
-  tap_label_xy "$tab" RadioButton || return 1
-  sleep 1.5
-  if _wait_title "$marker" 10; then
-    return 0
+# Switch to a tab and wait for what only that tab shows. The shell hides its
+# bar while the page is scrolled (run 46221639378: the tree then holds no tab
+# RadioButtons), and the first tap after an appearance switch can be eaten —
+# so a miss settles, re-dumps and retries, and the last resort is the tap at
+# the geometry the runner dumps give for the tab (the frames are the same
+# device: Progress x=110.67 w=95, Coach x=196.33 w=95, y=795 h=54 on the
+# iPhone 17 Pro of the image).
+goto_tab() { # <tab> <marker> [fallback x y]
+  local tab="$1" marker="$2" fx="${3:-}" fy="${4:-}" attempt
+  for attempt in 1 2 3; do
+    if tap_label_xy "$tab" RadioButton; then
+      sleep 1.5
+      if _wait_title "$marker" 10; then
+        return 0
+      fi
+    fi
+    echo "  note: '$tab' did not stick (attempt $attempt) — settling and retrying"
+    sleep 3
+  done
+  if [ -n "$fx" ] && [ -n "$fy" ]; then
+    echo "  note: falling back to the tab geometry of the runner dumps: tap ($fx, $fy)"
+    tap_xy "$fx" "$fy" || true
+    sleep 1.5
+    if _wait_title "$marker" 10; then
+      return 0
+    fi
   fi
-  echo "  note: '$marker' not on screen after the first tap — tapping '$tab' again"
-  tap_label_xy "$tab" RadioButton || true
   expect_title "$marker" 10
+}
+
+# Scroll the tab's ScrollView back to the top and let the shell bring its bar
+# back (the bar returns after the scroll settles — range-week of run
+# 46221639378 drew it one shot after range-month).
+scroll_to_top() {
+  axe swipe --start-x 200 --start-y 300 --end-x 200 --end-y 750 --udid "$UDID" >/dev/null 2>&1 || true
+  sleep 2
+  axe swipe --start-x 200 --start-y 300 --end-x 200 --end-y 750 --udid "$UDID" >/dev/null 2>&1 || true
+  sleep 2
 }
 
 # A range tap is proven by the direction row's window text (trendCopy), which
@@ -85,14 +115,18 @@ shot_u75e PG-01 u75e-progress-light
 step "PG-01/PG-03/PG-04: the page below the fold — weekly energy and badges"
 axe swipe --start-x 200 --start-y 700 --end-x 200 --end-y 250 --udid "$UDID" >/dev/null 2>&1 || true
 sleep 2
-if ui_dump >/dev/null && grep -qF "Weekly energy" "$DUMP_FILE"; then
+card_seen=1
+for i in 1 2; do
+  if ui_dump >/dev/null && grep -qF "Weekly energy" "$DUMP_FILE"; then card_seen=0; break; fi
+  sleep 2
+done
+if [ "$card_seen" -eq 0 ]; then
   ok "the weekly energy card is on the scrolled page"
 else
   bad "the weekly energy card is not on the scrolled page"
 fi
 shot_u75e PG-01 u75e-progress-light-scrolled
-axe swipe --start-x 200 --start-y 250 --end-x 200 --end-y 800 --udid "$UDID" >/dev/null 2>&1 || true
-sleep 1
+scroll_to_top
 
 # ---- PG-02: the range selector drives the weight trend only ---------------------------------------------
 step "PG-02: the range selector (Week, Month, 3M, Year)"
@@ -106,29 +140,6 @@ tap_range "Year" "in 365 days" || true
 shot_u75e PG-02 u75e-range-year
 tap_range "Month" "in 30 days" || true
 
-# ---- PG-02: the weight log sheet -------------------------------------------------------------------------
-step "PG-02: the weight log sheet over the Log weight chip"
-tap_label_xy "Log weight" || bad "the Log weight chip did not tap"
-sheet_open=1
-for i in 1 2 3 4 5 6 7 8 9 10; do
-  if ui_dump >/dev/null && grep -qF "Close" "$DUMP_FILE"; then sheet_open=0; break; fi
-  sleep 1
-done
-if [ "$sheet_open" -eq 0 ]; then
-  sleep 1
-  shot_u75e PG-02 u75e-weight-log-sheet
-  tap_label_xy "Close" || tap_label "Close" || true
-  sleep 1.5
-  if ui_dump >/dev/null && grep -qF "Close" "$DUMP_FILE"; then
-    bad "the weight log sheet did not close"
-  else
-    ok "the weight log sheet closed"
-  fi
-else
-  bad "the weight log sheet did not present (no Close button in the tree)"
-  shot_u75e PG-02 u75e-weight-log-sheet
-fi
-
 # ---- PG-01: Progress in dark -----------------------------------------------------------------------------
 step "PG-01: the Progress tab in dark"
 sim_appearance dark
@@ -140,7 +151,7 @@ sleep 2
 
 # ---- CH-01: Coach in light and dark ----------------------------------------------------------------------
 step "CH-01: the Coach tab, light (frame 12)"
-goto_tab "Coach" "INSIGHTS" || true
+goto_tab "Coach" "INSIGHTS" 243 822
 sleep 2
 shot_u75e CH-01 u75e-coach-light
 
@@ -175,10 +186,34 @@ if [ "$sees_days" -eq 0 ]; then
   # Toggle the list closed again so the later shots draw the plain tab.
   tap_label_xy "See the days" || true
   sleep 1.5
-  axe swipe --start-x 200 --start-y 300 --end-x 200 --end-y 700 --udid "$UDID" >/dev/null 2>&1 || true
-  sleep 1
 else
   bad "no 'See the days' action in the tree"
+fi
+scroll_to_top
+
+# ---- PG-02: the weight log sheet (last in the plain phase: dismissing its RN
+# Modal removes the shell bar for the rest of the process — run 46221639378,
+# u75e-progress-dark draws no bar at the top after it).
+step "PG-02: the weight log sheet over the Log weight chip"
+tap_label_xy "Log weight" || bad "the Log weight chip did not tap"
+sheet_open=1
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  if ui_dump >/dev/null && grep -qF "Close" "$DUMP_FILE"; then sheet_open=0; break; fi
+  sleep 1
+done
+if [ "$sheet_open" -eq 0 ]; then
+  sleep 1
+  shot_u75e PG-02 u75e-weight-log-sheet
+  tap_label_xy "Close" || tap_label "Close" || true
+  sleep 1.5
+  if ui_dump >/dev/null && grep -qF "Close" "$DUMP_FILE"; then
+    bad "the weight log sheet did not close"
+  else
+    ok "the weight log sheet closed"
+  fi
+else
+  bad "the weight log sheet did not present (no Close button in the tree)"
+  shot_u75e PG-02 u75e-weight-log-sheet
 fi
 
 # ---- PG-01/CH-01: ED-Safe (a launch with --ccEDSafe; the data stays) --------------------------------------
@@ -205,17 +240,22 @@ else
   ok "the whole ED-Safe page draws no weekly energy card"
 fi
 shot_u75e PG-01 u75e-progress-ed-safe-scrolled
+scroll_to_top
 
 step "CH-01: Coach with ED-Safe on"
-goto_tab "Coach" "INSIGHTS" || true
+goto_tab "Coach" "INSIGHTS" 243 822
 sleep 2
 shot_u75e CH-01 u75e-coach-ed-safe
 
-# ---- PG-01: High Contrast (the Simulator's own setting, captured after a relaunch) -------------------------
+# ---- PG-01: High Contrast (the Simulator's own setting, captured on a fresh app) ---------------------------
 step "PG-01: High Contrast, Progress"
 xcrun simctl ui "$UDID" increase_contrast enabled || bad "simctl ui increase_contrast enabled failed"
 ok "increase_contrast: $(xcrun simctl ui "$UDID" increase_contrast)"
-app_relaunch "Today" 90
+# A bare app_relaunch never re-entered the JS app on the runner (run
+# 46221639378: no 'Today' within 90 s): terminate, then the dev client URL.
+xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+sleep 1
+app_open "Today" 120
 goto_tab "Progress" "Progress" || true
 sleep 3
 shot_u75e PG-01 u75e-progress-high-contrast
