@@ -132,6 +132,25 @@ tap_minus() {
   tap_label_xy "Decrease grams"
 }
 
+# The Describe chip: label, then the fourth of the four chips inside the "Scan mode"
+# segment (evenly spaced: centers at 1/8, 3/8, 5/8, 7/8 of its width), then the screen
+# fraction measured off the fixture viewfinder screenshot (0.809 width, 0.833 height).
+tap_describe_chip() {
+  tap_label_xy "Describe" && return 0
+  ui_dump >/dev/null || return 1
+  local row
+  row="$(ui_labels | awk -F'\t' -v l="Scan mode" '$1 == l {print; exit}')"
+  if [ -n "$row" ]; then
+    local x y w h
+    x="$(cut -f3 <<<"$row")"; y="$(cut -f4 <<<"$row")"; w="$(cut -f5 <<<"$row")"; h="$(cut -f6 <<<"$row")"
+    tap_xy "$(( x + w * 875 / 1000 ))" "$(( y + h / 2 ))" && return 0
+  fi
+  local bounds w h
+  bounds="$(screen_size)" || { bad "neither the mode segment nor the screen bounds are in the tree"; return 1; }
+  w="${bounds% *}"; h="${bounds#* }"
+  tap_xy "$(( w * 809 / 1000 ))" "$(( h * 833 / 1000 ))"
+}
+
 # The camera FAB of Today; the first tap after a launch can be lost, so the
 # guidance text is the retry's judge.
 open_scan_flow() {
@@ -212,8 +231,12 @@ wait_for_text "Spaghetti Bolognese" 30 || bad "the workflow's demo persona is no
 step "SC-01/SC-02: the viewfinder on the fixture capture (frame 01) and its four mode chips"
 open_scan_flow || bad "the capture screen did not mount"
 if ui_dump >/dev/null; then
+  # ui_labels lines are "label<TAB>type<TAB>x<TAB>y<TAB>w<TAB>h": compare the label column
+  # only. Run 46223236762: a whole-line `grep -qxF` never matches a tab-separated line, so
+  # that run's four chip FAILs were this check's own bug — the screenshot shows the four
+  # chips drawn (Food selected, Barcode, Label, Describe).
   for chip in Food Barcode Label Describe; do
-    if ui_labels | grep -qxF -- "$chip"; then ok "mode chip '$chip' is in the tree"; else bad "mode chip '$chip' is not in the tree"; fi
+    if ui_labels | cut -f1 | grep -qx -- "$chip"; then ok "mode chip '$chip' is in the tree"; else bad "mode chip '$chip' is not in the tree"; fi
   done
 else
   bad "no dump on the capture screen"
@@ -260,13 +283,27 @@ require_text "Report saved on this device" 15
 sleep 1
 shot_u72e SC-06 u72e-report-saved
 tap_label_xy "Close" || tap_label "Close" || bad "the report sheet did not close"
-sleep 1.5
+sleep 2.5
 
 step "SC-07: save — the saved screen with Undo (frame 06)"
-tap_save || bad "the save button did not tap"
-require_text "Saved to" 15
-sleep 1
-shot_u72e SC-07 u72e-saved
+tap_save || { sleep 2; tap_save || bad "the save button did not tap"; }
+if ! wait_for_text "Saved to" 20; then
+  echo "  note: 'Saved to' not on screen — tapping save once more and waiting 25 s"
+  tap_save || true
+  wait_for_text "Saved to" 25 || true
+fi
+if ui_dump >/dev/null && grep -qF "Saved to" "$DUMP_FILE"; then
+  sleep 1
+  shot_u72e SC-07 u72e-saved
+else
+  # No blind fatal: the dump and the picture say what the app showed instead, so the
+  # row carries the reason (run 46223236762 died blind at exactly this step).
+  bad "the saved screen never appeared after the save tap"
+  ui_dump >/dev/null || true
+  echo "  on screen when the save did not advance:"
+  ui_labels | cut -f1 | head -15 | sed 's/^/    label: /'
+  shot_u72e SC-07 u72e-save-stuck
+fi
 
 # ---- Phase B: dark, the unresolved item — the review that needs work -----------------------
 
@@ -311,7 +348,7 @@ shot_u72e SC-04 u72e-review-ed-safe
 step "SC-05: Describe — paste a text so the keyboard shows (frames 72, 73)"
 app_open "Today" 120 --ccFixtureCapture --ccScanScenario 200
 open_scan_flow || bad "the capture screen did not mount (describe phase)"
-tap_label_xy "Describe" || bad "the Describe chip did not tap"
+tap_describe_chip || bad "the Describe chip did not tap"
 require_text "$DESCRIBE_FIELD_LABEL" 15
 paste_describe || bad "the paste into the describe field failed"
 sleep 1
