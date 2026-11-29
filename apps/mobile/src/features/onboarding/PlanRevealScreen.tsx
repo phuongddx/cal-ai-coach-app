@@ -11,8 +11,9 @@
  * are decisions/follow-ups recorded in findings U-73.
  */
 
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import {
   BannerNote,
@@ -45,6 +46,9 @@ export function PlanRevealScreen({ model, onFinished }: PlanRevealScreenProps) {
   const { colors } = useTokens();
   const [editing, setEditing] = useState(false);
   const reveal = snapshot.reveal;
+  // The window's top inset from the app root's SafeAreaProvider; tests render
+  // without a provider and read 0, keeping the bare grid value.
+  const insetTop = useContext(SafeAreaInsetsContext)?.top ?? 0;
 
   async function continuePressed(): Promise<void> {
     await model.persistAndFinish();
@@ -54,7 +58,9 @@ export function PlanRevealScreen({ model, onFinished }: PlanRevealScreenProps) {
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} bounces={false}>
-        <View style={styles.inner}>
+        {/* The title clears the status bar (run 46220838364: it sat at y=32, under
+            the clock). */}
+        <View testID="plan.revealInner" style={[styles.inner, { paddingTop: insetTop + space.xl3 }]}>
           <Text
             testID="plan.reveal"
             style={[styles.title, { color: colors.textPrimary }]}
@@ -256,7 +262,6 @@ const styles = StyleSheet.create({
   inner: {
     gap: space.xl2,
     paddingHorizontal: space.lg,
-    paddingTop: space.xl3,
     paddingBottom: space.lg,
   },
   title: { ...typography.title },

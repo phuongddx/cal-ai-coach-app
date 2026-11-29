@@ -10,10 +10,11 @@
  * button — the branch lives in the design components (invariant I7).
  */
 
-import { useEffect } from 'react';
+import { useContext, useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { SymbolView } from 'expo-symbols';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { ACTIVITY_MULTIPLIER, TargetsEngine } from '@coachcal/core';
 
@@ -39,6 +40,9 @@ const RING_SIZE = size.ringCompact;
 export function GeneratingPlanScreen({ model }: { model: OnboardingModel }) {
   const snapshot = useOnboardingModel(model);
   const { colors } = useTokens();
+  // The window's top inset from the app root's SafeAreaProvider; tests render
+  // without a provider and read 0, keeping the bare grid value.
+  const insetTop = useContext(SafeAreaInsetsContext)?.top ?? 0;
 
   useEffect(() => {
     model.beginGeneration();
@@ -69,7 +73,12 @@ export function GeneratingPlanScreen({ model }: { model: OnboardingModel }) {
       testID="onboarding.generating"
       style={[styles.root, { backgroundColor: colors.background }]}
     >
-      <View style={styles.rail}>
+      {/* The caption clears the status bar (run 46220838364: the rail sat at y=4,
+          inside the status bar, over the clock). */}
+      <View
+        testID="onboarding.generatingRail"
+        style={[styles.rail, { paddingTop: insetTop + space.xs }]}
+      >
         <Text style={[styles.stepCaption, { color: colors.text2 }]}>Step 8 of 9</Text>
         <ProgressRail progress={snapshot.progress} />
       </View>
@@ -162,7 +171,6 @@ const styles = StyleSheet.create({
   rail: {
     gap: space.sm,
     paddingHorizontal: space.lg,
-    paddingTop: space.xs,
   },
   stepCaption: {
     ...typography.footnote,
