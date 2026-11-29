@@ -196,6 +196,13 @@ wheel_value() {
   ui_labels | awk -F'\t' '$1 ~ /^[0-9]+ kg$/ {print $1; exit}'
 }
 
+# The grams Stepper's accessibilityValue ("<n> grams"): the only per-tap proof that a tap moved
+# the value (the accessible container aggregates its ± buttons and its value text into one
+# element, so the buttons themselves never surface in the tree).
+stepper_value() {
+  jq -r '.. | objects | select((.AXLabel == "White Rice, Cooked") and ((.AXValue // "") | endswith("grams"))) | .AXValue' "$DUMP_FILE" 2>/dev/null | tail -1
+}
+
 # One wheel drag: from the center of the last (bottom) visible wheel row, 108 pt up — three rows
 # of WHEEL_ROW_HEIGHT 36; the snap and the momentum end fire the selection change.
 wheel_drag_once() {
@@ -309,20 +316,42 @@ if ui_dump >/dev/null; then
 else
   echo "  note: the manual sheet's opening grams/kcal were not readable"
 fi
-# The DS Stepper's + button carries no label: tap the right 44 pt of the container labeled
-# "White Rice, Cooked" (the accessible Stepper aggregates its children).
+# The DS Stepper's ± buttons carry no label (testID only) and the accessible container aggregates
+# them into one element. The row lays out − (44 pt), the value text (min-width 48) and + (44 pt)
+# packed from its LEFT edge with a 12 pt gap (Stepper.tsx, gap: space.md = 12), so the + center
+# sits 138 pt from the dumped frame's left; the container stretches full width and its right end
+# is empty space (run 46233325035 tapped x + w - 22 there three times and the sheet stayed at
+# 200 g). Every tap is verified against the accessibilityValue and repeated when the runner
+# dropped it, so a lost tap can never pass silently.
 STEPPER_LINE=""
 if ui_dump >/dev/null; then
-  STEPPER_LINE="$(ui_labels | awk -F'\t' -v l="White Rice, Cooked" '$1 == l {print}' | tail -1)"
+  STEPPER_LINE="$(jq -r '.. | objects | select((.AXLabel == "White Rice, Cooked") and ((.AXValue // "") | endswith("grams"))) | "\(.AXLabel)\t\(.type)\t\(.frame.x)\t\(.frame.y)\t\(.frame.width)\t\(.frame.height)"' "$DUMP_FILE" 2>/dev/null | tail -1)"
 fi
 if [ -n "$STEPPER_LINE" ]; then
-  SX="$(cut -f3 <<<"$STEPPER_LINE")"; SY="$(cut -f4 <<<"$STEPPER_LINE")"
-  SW="$(cut -f5 <<<"$STEPPER_LINE")"; SH="$(cut -f6 <<<"$STEPPER_LINE")"
-  PCX="$(awk -v x="$SX" -v w="$SW" 'BEGIN {printf "%d", x + w - 22}')"
+  SX="$(cut -f3 <<<"$STEPPER_LINE")"; SY="$(cut -f4 <<<"$STEPPER_LINE")"; SH="$(cut -f6 <<<"$STEPPER_LINE")"
+  PCX="$(awk -v x="$SX" 'BEGIN {printf "%d", x + 138}')"
   PCY="$(awk -v y="$SY" -v h="$SH" 'BEGIN {printf "%d", y + h / 2}')"
   for i in 1 2 3; do
+    BEFORE="$(stepper_value)"
     tap_xy "$PCX" "$PCY" || bad "the grams stepper + tap $i failed"
-    sleep 1
+    if [ -n "$BEFORE" ]; then
+      AFTER=""
+      for r in 1 2 3; do
+        sleep 1
+        ui_dump >/dev/null || continue
+        AFTER="$(stepper_value)"
+        { [ -n "$AFTER" ] && [ "$AFTER" != "$BEFORE" ]; } && break
+        tap_xy "$PCX" "$PCY" 2>/dev/null || true   # the tap did not move the value: again
+      done
+      if [ -n "$AFTER" ] && [ "$AFTER" != "$BEFORE" ]; then
+        ok "the grams stepper stepped: $BEFORE -> $AFTER"
+      else
+        bad "the grams stepper did not move at tap $i (${BEFORE:-?} -> ${AFTER:-?})"
+      fi
+    else
+      sleep 1
+      echo "  note: the Stepper's accessibilityValue was unreadable at tap $i — the kcal wait below is the check"
+    fi
   done
   wait_for_text "299" 15 || bad "the kcal did not recompute to 299 at 230 g (130 kcal/100 g)"
 else
@@ -330,7 +359,9 @@ else
 fi
 sleep 1
 shot_u87 DB-01 u87-manual-log-sheet
-tap_label_xy "Add to Dinner" || bad "the Add to Dinner button was not tappable"
+# The search view behind the sheet holds a StaticText "Add to Dinner" (its title): tap the
+# Button by its role and its label (run 46233325035 tapped the title at y 19 and saved nothing).
+tap_label_xy "Add to Dinner" Button || bad "no Button labeled 'Add to Dinner' in the tree"
 wait_for_text "Saved to Dinner" 15 || true
 sleep 1.2           # the re-read removes the pre-save render before the reads
 wait_for_text "Breakfast" 15 || bad "the day sheet did not come back after the save"
@@ -417,7 +448,7 @@ wait_for_text "6000" 15 || bad "the kcal field does not hold 6000"
 ok "the sheet accepted the out-of-range 6000 in the field (the clamp is the model's, at save)"
 sleep 1
 shot_u87 DB-06 u87-exercise-sheet-6000
-tap_label_xy "Save" || bad "the Save button was not tappable"
+tap_label_xy "Save" Button || bad "no Button labeled 'Save' in the tree"
 wait_for_text "−5300 kcal" 20 \
   && ok "DB-06 after the exercise write: the sheet saved 6000 as 5000 kcal — the section reads −5300 kcal (300 Running + 5000 Cycling, the clamp at the model boundary)" \
   || bad "the −5300 kcal exercise total (300 + the clamped 5000) never appeared after the save"
@@ -462,7 +493,7 @@ wait_for_text "2,200 kcal" 15 || bad "the daily target did not step to 2,200 kca
 ok "the daily target stepped 2,150 -> 2,200 kcal (+50)"
 sleep 1
 shot_u87 DB-05 u87-edit-goal-sheet
-tap_label_xy "Save goal" || bad "the Save goal button was not tappable"
+tap_label_xy "Save goal" Button || bad "no Button labeled 'Save goal' in the tree"
 sleep 2
 GV="${V1% kg}"
 if [ -n "$GV" ]; then
