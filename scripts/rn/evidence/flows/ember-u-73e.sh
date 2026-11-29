@@ -10,12 +10,14 @@
 #                      with the persona of the walk. It recaptures no plain picture (run 46220838364
 #                      overwrote walk 1's light pictures) and adds only the three ed-safe-on pictures.
 #
-# The clamp proof's blur (corrected after run 46220838364): the flow taps the Female chip — a
-# touchable inside the ScrollView. A tap on a Text is not such a touchable: the title tap never
-# ended editing, so the blur never ran, no clamp happened and the field still held 250. After the
-# proof the height goes back to 165, the default, so all three walks carry the same persona and
-# steps 8/9 show the same numbers in light and dark (the run of 46220838364 restored 170 and the
-# light plan read 1,743 over dark's 1,693).
+# The clamp proof's blur (corrected after runs 46220838364 and 46233344688): the app clamps in the
+# onBlur of the field (BodyMetricsScreen.tsx heightBlur), and onBlur fires only when focus leaves the
+# field. Tapping the Female chip moves no focus (a Pressable never takes it from a TextInput on iOS:
+# the picture of run 46233344688 shows the height field still ringed in orange and holding 250), and
+# the Simulator draws no software keyboard under a hardware keyboard, so there is no return key. The
+# flow moves focus the way a user does: it taps the next field, "Current weight". After the proof the
+# height goes back to 165, the default, so all three walks carry the same persona and steps 8/9 show
+# the same numbers in light and dark.
 #
 # Pictures: one folder, docs/rn-migration/evidence/OB-01/, a name that carries the parity row of the screen:
 #   OB-02 step 1 · OB-04 step 2 · OB-06 step 3 · OB-07 step 4 · OB-05 step 5 · OB-10 step 6 · OB-03 step 7
@@ -202,12 +204,11 @@ set_field() {
   return 1
 }
 
-# blur_by_tapping <touchable label>: leave the focused field by tapping a touchable of the screen
-# (the Female chip). With the keyboard up, a tap the ScrollView cannot hand to a child dismisses
-# the keyboard and blurs the field; a tap on a Text is not such a tap (run 46220838364: the field
-# still held 250 after a tap on the screen title).
-blur_by_tapping() {
-  tap_re "^$1\$" || return 1
+# blur_by_moving_focus <text field label regex>: leave the focused field by tapping another text field, which
+# takes the focus and so fires the onBlur of the first. A tap on a chip or on a Text moves no focus (run
+# 46233344688: the height field kept its focus ring and its 250 after a tap on the Female chip).
+blur_by_moving_focus() {
+  tap_re "$1" TextField || return 1
   sleep 1.5
 }
 
@@ -259,20 +260,20 @@ walk() {
     step "the clamp on blur (proof, row OB-06): 250 becomes 220, 9 becomes 120"
     if set_field '^Height' 250; then
       shot_ob "OB-06-step3-clamp-250-typed"
-      blur_by_tapping "Female"
+      blur_by_moving_focus '^Current weight'
       v="$(field_value '^Height')"
       expect "the height field after 250 and a blur" 220 "$v"
       shot_ob "OB-06-step3-clamp-250-to-220"
     fi
     if set_field '^Height' 9; then
-      blur_by_tapping "Female"
+      blur_by_moving_focus '^Current weight'
       v="$(field_value '^Height')"
       expect "the height field after 9 and a blur" 120 "$v"
       shot_ob "OB-06-step3-clamp-9-to-120"
     fi
     # Back to the default profile for the rest of the walk (the default height is 165): all three
     # walks then carry the same persona, and steps 8/9 show the same numbers in light and dark.
-    set_field '^Height' 165 && blur_by_tapping "Female"
+    set_field '^Height' 165 && blur_by_moving_focus '^Current weight'
     expect "the height field put back" 165 "$(field_value '^Height')"
   fi
 
