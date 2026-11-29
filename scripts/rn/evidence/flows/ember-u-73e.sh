@@ -1,0 +1,363 @@
+#!/usr/bin/env bash
+# Flow ember-u-73e — the evidence of the nine onboarding steps on the Simulator (parity OB-01 to OB-10, unit U-73e).
+#
+# Three walks of the nine steps, each from a wiped store (--ccFreshStart in app_open), "Get started" to the plan:
+#   walk 1, light      rows 20 to 28   + High Contrast of step 1, the clamp on blur (250 -> 220, 9 -> 120),
+#                                        the three paces of step 4, step 8 captured before the tap
+#   walk 2, dark       rows 47 to 55   (appearance dark before the walk)
+#   walk 3, light      the ED-Safe toggle of step 7 turned on: step 7 with the toggle on, step 8, the reveal with
+#                      ED-Safe on; "Continue" at the end leaves the app past onboarding with the persona of the walk
+#
+# Pictures: one folder, docs/rn-migration/evidence/OB-01/, a name that carries the parity row of the screen:
+#   OB-02 step 1 · OB-04 step 2 · OB-06 step 3 · OB-07 step 4 · OB-05 step 5 · OB-10 step 6 · OB-03 step 7
+#   OB-08 step 8 · OB-09 step 9 (OB-01 is the flow: the nine pictures in order).
+#   e.g. OB-02-step1-light.png, OB-09-step9-dark.png, OB-09-step9-ed-safe-on.png
+#
+# What the harness cannot do (findings U-74 section 12, U-77ce): `axe tap --id` never matches (tap by label, or by the
+# centre of the frame in a fresh dump); `axe type` drops characters into a controlled input. The numeric fields take the
+# digits as hardware-keyboard HID keys (the way U-77ce filled the code cells), verified by the field's value in the dump;
+# the paste route (axe clipboard copy + the Paste callout) is the fallback. Dumps stay at least a second apart.
+#
+# Nothing is read from a fixed number of seconds alone: every step waits for the title of the next screen. The
+# accessibility labels of every screen go into the transcript, so a run that fails says what the tree held.
+set -uo pipefail
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib.sh"
+
+# The parity row of each step's screen (index = step number).
+ROWID=(x OB-02 OB-04 OB-06 OB-07 OB-05 OB-10 OB-03 OB-08 OB-09)
+EVID_FOLDER="OB-01"
+
+# --- the tree -----------------------------------------------------------------------------------
+
+# "label<TAB>type<TAB>x<TAB>y<TAB>w<TAB>h<TAB>value" of every typed element of the last dump (label may be empty).
+ui_nodes() {
+  jq -r '.. | objects | select(.type != null and .frame != null) |
+    "\(.AXLabel // "")\t\(.type)\t\(.frame.x)\t\(.frame.y)\t\(.frame.width)\t\(.frame.height)\t\(.AXValue // "")"' "$DUMP_FILE"
+}
+
+# Fresh dump (up to 3 tries), quiet.
+fresh_dump() {
+  local i
+  for i in 1 2 3; do
+    ui_dump >/dev/null && return 0
+    sleep 1
+  done
+  return 1
+}
+
+# The labels of the screen, into the transcript (diagnosis for the next run).
+log_tree() {
+  fresh_dump || { echo "  (no dump for the tree log: $1)"; return 1; }
+  echo "  tree of $1:"
+  ui_nodes | awk -F'\t' '$1 != "" || $2 == "Switch" || $2 == "TextField" {
+    l = $1; if (length(l) > 90) l = substr(l, 1, 90) "…"
+    printf "    [%s] \"%s\" x=%d y=%d w=%d h=%d value=%s\n", $2, l, $3, $4, $5, $6, $7 }'
+}
+
+# center_re <label regex> [type]: "cx cy" of the matching element with the largest y (the bottom-most: a pinned CTA
+# sits under any text that shares its words). Exit 1 when none matches.
+center_re() {
+  ui_nodes | awk -F'\t' -v re="$1" -v ty="${2:-}" '
+    (ty == "" || $2 == ty) && $1 ~ re { if (!found || $4 + 0 >= by) { by = $4 + 0; cx = int($3 + $5 / 2); cy = int($4 + $6 / 2); found = 1 } }
+    END { if (!found) exit 1; printf "%d %d\n", cx, cy }'
+}
+
+# tap_re <label regex> [type]: tap the centre of the element of a fresh dump (a tap with y under about 62 is eaten by
+# the status bar: the centre of every element tapped here sits lower).
+tap_re() {
+  local c
+  fresh_dump || { bad "ui_dump failed before tapping /$1/"; return 1; }
+  c="$(center_re "$1" "${2:-}")" || { bad "no element matches /$1/${2:+ ($2)}"; return 1; }
+  if axe tap -x "${c% *}" -y "${c#* }" --udid "$UDID" >/dev/null 2>&1; then
+    ok "tap /$1/ at (${c% *}, ${c#* })"
+    return 0
+  fi
+  bad "tap /$1/ at (${c% *}, ${c#* }) failed"
+  return 1
+}
+
+# has_text <text> <seconds>: quiet wait (no FAIL on timeout).
+has_text() {
+  local text="$1" deadline="$((SECONDS + ${2:-8}))"
+  while (( SECONDS < deadline )); do
+    if ui_dump >/dev/null && grep -qF -- "$text" "$DUMP_FILE"; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+
+# advance <button label> <title of the next screen>: tap the button, wait for the next title; one retap when it
+# did not come (a tap right after a transition can be eaten); the second wait is the one that FAILs.
+advance() {
+  local button="$1" next="$2"
+  tap_re "^${button}\$" || return 1
+  if has_text "$next" 8; then ok "the screen '$next' is up"; sleep 2; return 0; fi
+  echo "  '$next' did not come — one retap of '$button'"
+  tap_re "^${button}\$" || return 1
+  wait_for_text "$next" 15 || return 1
+  sleep 2
+}
+
+# --- the pictures -----------------------------------------------------------------------------------
+
+# One shot of a row: folder OB-01, a name that carries the row. The rows page refuses a picture over 700 KB, so an
+# oversized one is resampled right after the capture (lib.sh keeps only the 2 MB rule of the parity files).
+shot_ob() {
+  local name="$1" path size
+  shot "$EVID_FOLDER" "$name" || return 1
+  path="$EV_DIR/$EVID_FOLDER/$name.png"
+  size="$(stat -f%z "$path" 2>/dev/null || echo 0)"
+  if [ "$size" -gt 716800 ]; then
+    sips --resampleWidth 900 "$path" >/dev/null 2>&1 || true
+    size="$(stat -f%z "$path" 2>/dev/null || echo 0)"
+  fi
+  if [ "$size" -gt 716800 ]; then
+    sips --resampleWidth 700 "$path" >/dev/null 2>&1 || true
+    size="$(stat -f%z "$path" 2>/dev/null || echo 0)"
+  fi
+  echo "  final size: $((size / 1024)) KB ($name)"
+}
+
+# step_shot <step number> <suffix>: the picture of the screen of a step, once its animation has settled.
+step_shot() {
+  sleep 1.5
+  shot_ob "${ROWID[$1]}-step$1-$2"
+}
+
+# --- fields -----------------------------------------------------------------------------------------
+
+# field_value <label regex>: the value of the text field in a fresh dump.
+field_value() {
+  fresh_dump || return 1
+  ui_nodes | awk -F'\t' -v re="$1" '$2 == "TextField" && $1 ~ re { print $7; exit }'
+}
+
+# hid_key <digit>: the HID usage of a digit key (30..38 are 1..9, 39 is 0).
+hid_key() {
+  case "$1" in
+    0) echo 39 ;; 1) echo 30 ;; 2) echo 31 ;; 3) echo 32 ;; 4) echo 33 ;;
+    5) echo 34 ;; 6) echo 35 ;; 7) echo 36 ;; 8) echo 37 ;; 9) echo 38 ;;
+    *) return 1 ;;
+  esac
+}
+
+# clear_focused: forward-delete and backspace enough times to empty a field of up to seven characters, wherever the
+# caret stands (HID 76 is forward delete, 42 is backspace).
+clear_focused() {
+  local i
+  for i in 1 2 3 4 5 6 7; do axe key 76 --udid "$UDID" >/dev/null 2>&1 || true; sleep 0.1; done
+  for i in 1 2 3 4 5 6 7; do axe key 42 --udid "$UDID" >/dev/null 2>&1 || true; sleep 0.1; done
+}
+
+# tap_paste_callout: the system "Paste" bubble over the focused field: a GenericElement the label tap does not reach,
+# tapped by the coordinates of a fresh dump (findings U-77ce). 1 when it is not there.
+tap_paste_callout() {
+  local c
+  fresh_dump || return 1
+  c="$(ui_labels | awk -F'\t' '$1 == "Paste" && $2 == "GenericElement" { printf "%d %d", $3 + $5 / 2, $4 + $6 / 2; found = 1; exit } END { if (!found) exit 1 }')" || return 1
+  axe tap -x "${c% *}" -y "${c#* }" --udid "$UDID" >/dev/null 2>&1 || return 1
+  sleep 1.5
+}
+
+# set_field <field label regex> <digits>: put the digits into a typed field, verified by the field's value.
+# Route 1: HID keys after a tap and a clear. Route 2 (when the value is wrong): clear, then paste.
+set_field() {
+  local re="$1" digits="$2" c i key got
+  fresh_dump || { bad "no dump before filling /$re/"; return 1; }
+  c="$(center_re "$re" TextField)" || { bad "no text field matches /$re/"; return 1; }
+  axe tap -x "${c% *}" -y "${c#* }" --udid "$UDID" >/dev/null 2>&1 || { bad "the tap on the field /$re/ failed"; return 1; }
+  sleep 1.5
+  clear_focused
+  for ((i = 0; i < ${#digits}; i++)); do
+    key="$(hid_key "${digits:$i:1}")" || { bad "not a digit: ${digits:$i:1}"; return 1; }
+    axe key "$key" --udid "$UDID" >/dev/null 2>&1 || { bad "axe key failed for ${digits:$i:1}"; return 1; }
+    sleep 0.4
+  done
+  sleep 1
+  got="$(field_value "$re")"
+  if [ "$got" = "$digits" ]; then ok "field /$re/ holds $digits (HID keys)"; return 0; fi
+  echo "  HID keys left [$got] in /$re/, wanted [$digits] — the paste route"
+  clear_focused
+  printf '%s' "$digits" | axe clipboard copy --stdin --udid "$UDID" || { bad "clipboard copy failed"; return 1; }
+  fresh_dump && c="$(center_re "$re" TextField)" || { bad "the field /$re/ left the tree"; return 1; }
+  axe tap -x "${c% *}" -y "${c#* }" --udid "$UDID" >/dev/null 2>&1 || true
+  sleep 1.5
+  tap_paste_callout || {
+    axe tap -x "${c% *}" -y "${c#* }" --hold 1 --udid "$UDID" >/dev/null 2>&1 || true
+    sleep 1.5
+    tap_paste_callout || { bad "the Paste callout did not appear for /$re/"; return 1; }
+  }
+  got="$(field_value "$re")"
+  if [ "$got" = "$digits" ]; then ok "field /$re/ holds $digits (paste)"; return 0; fi
+  bad "field /$re/ holds [$got], wanted [$digits]"
+  return 1
+}
+
+# blur_by_tapping <title text>: leave the focused field by tapping the title of the screen (a tap outside a
+# ScrollView's touchables dismisses the keyboard and blurs the field).
+blur_by_tapping() {
+  tap_re "^$1\$" || return 1
+  sleep 1.5
+}
+
+# --- one walk ---------------------------------------------------------------------------------------------
+
+# walk <light|dark|edsafe>
+walk() {
+  local mode="$1" suffix="light" v
+  [ "$mode" = "dark" ] && suffix="dark"
+
+  step "walk $mode: a wiped store, the first screen"
+  app_open "Track calories with a photo" 120 --ccFreshStart
+  wait_for_text "Get started" 20 || true
+  sleep 2
+  log_tree "step 1 ($mode)"
+  step_shot 1 "$suffix"
+
+  if [ "$mode" = "light" ]; then
+    step "High Contrast of step 1 (the Simulator's increase_contrast setting, next to frame 20)"
+    xcrun simctl ui "$UDID" increase_contrast enabled || bad "simctl ui increase_contrast enabled failed"
+    sleep 3
+    shot_ob "OB-02-step1-high-contrast"
+    xcrun simctl ui "$UDID" increase_contrast disabled || bad "simctl ui increase_contrast disabled failed"
+    sleep 3
+  fi
+
+  step "walk $mode, step 1 to 2 (Get started)"
+  advance "Get started" "What's your goal?"
+  log_tree "step 2 ($mode)"
+  step_shot 2 "$suffix"
+
+  step "walk $mode, step 2 to 3"
+  advance "Continue" "About you"
+  log_tree "step 3 ($mode)"
+  step_shot 3 "$suffix"
+
+  if [ "$mode" = "light" ]; then
+    step "the clamp on blur (proof, row OB-06): 250 becomes 220, 9 becomes 120"
+    if set_field '^Height' 250; then
+      shot_ob "OB-06-step3-clamp-250-typed"
+      blur_by_tapping "About you"
+      v="$(field_value '^Height')"
+      expect "the height field after 250 and a blur" 220 "$v"
+      shot_ob "OB-06-step3-clamp-250-to-220"
+    fi
+    if set_field '^Height' 9; then
+      blur_by_tapping "About you"
+      v="$(field_value '^Height')"
+      expect "the height field after 9 and a blur" 120 "$v"
+      shot_ob "OB-06-step3-clamp-9-to-120"
+    fi
+    # Back to a plain adult profile for the rest of the walk.
+    set_field '^Height' 170 && blur_by_tapping "About you"
+    expect "the height field put back" 170 "$(field_value '^Height')"
+  fi
+
+  step "walk $mode, step 3 to 4"
+  advance "Continue" "Your target"
+  log_tree "step 4 ($mode)"
+  step_shot 4 "$suffix"
+
+  if [ "$mode" = "light" ]; then
+    step "the pace of step 4 (row OB-07): Relaxed and Faster, then Steady again"
+    if tap_re '^Relaxed'; then
+      sleep 2
+      log_tree "step 4, Relaxed"
+      shot_ob "OB-07-step4-pace-relaxed"
+    fi
+    if tap_re '^Faster'; then
+      sleep 2
+      log_tree "step 4, Faster"
+      shot_ob "OB-07-step4-pace-faster"
+    fi
+    tap_re '^Steady' || true
+    sleep 2
+    if fresh_dump && ui_labels | awk -F'\t' '$1 ~ /kg\/wk$/ { print "  pace readout after Steady: " $1 }' | grep -q .; then
+      ui_labels | awk -F'\t' '$1 ~ /kg\/wk$/ { print "  pace readout after Steady: " $1 }'
+    fi
+  fi
+
+  step "walk $mode, step 4 to 5"
+  advance "Continue" "Lifestyle"
+  log_tree "step 5 ($mode)"
+  step_shot 5 "$suffix"
+
+  step "walk $mode, step 5 to 6"
+  advance "Continue" "Your projection"
+  log_tree "step 6 ($mode)"
+  step_shot 6 "$suffix"
+
+  step "walk $mode, step 6 to 7"
+  advance "Continue" "Privacy & Health"
+  log_tree "step 7 ($mode)"
+  step_shot 7 "$suffix"
+
+  if [ "$mode" = "edsafe" ]; then
+    step "the ED-Safe toggle of step 7 turned on (row: step 7 with the toggle on)"
+    local sw
+    fresh_dump || bad "no dump before the ED-Safe toggle"
+    sw="$(ui_nodes | awk -F'\t' '$2 == "Switch" { printf "%d %d\n", $3 + $5 / 2, $4 + $6 / 2; found = 1; exit } END { if (!found) exit 1 }')" || sw=""
+    if [ -z "$sw" ]; then
+      # No Switch element in the tree: the toggle sits at the right edge of the row that names it.
+      sw="$(ui_nodes | awk -F'\t' '$1 ~ /^ED-Safe mode/ { printf "%d %d\n", 402 - 44, $4 + $6 / 2; found = 1; exit } END { if (!found) exit 1 }')" || sw=""
+      echo "  no Switch in the tree: tapping the right edge of the ED-Safe row"
+    fi
+    if [ -n "$sw" ]; then
+      axe tap -x "${sw% *}" -y "${sw#* }" --udid "$UDID" >/dev/null 2>&1 && ok "tap the ED-Safe toggle at (${sw% *}, ${sw#* })" || bad "the tap on the ED-Safe toggle failed"
+      sleep 2
+      v="$(fresh_dump && ui_nodes | awk -F'\t' '$2 == "Switch" { print $7; exit }')"
+      echo "  the Switch value after the tap: [$v]"
+      expect "the ED-Safe switch is on" 1 "$v"
+    else
+      bad "the ED-Safe toggle is not in the tree"
+    fi
+    log_tree "step 7 with the toggle on"
+    shot_ob "OB-03-step7-ed-safe-on"
+  fi
+
+  step "walk $mode, step 7 to 8 (Skip for now)"
+  advance "Skip for now" "Creating your plan"
+  log_tree "step 8 ($mode)"
+  # Step 8 has no timer: it waits for "See your plan" — captured as it is, before the tap.
+  step_shot 8 "$([ "$mode" = "edsafe" ] && echo ed-safe-on || echo "$suffix")"
+
+  step "walk $mode, step 8 to 9 (See your plan)"
+  advance "See your plan" "Your daily target"
+  log_tree "step 9 ($mode)"
+  step_shot 9 "$([ "$mode" = "edsafe" ] && echo ed-safe-on || echo "$suffix")"
+}
+
+# --- the flow -------------------------------------------------------------------------------------------
+
+step "setup: the Simulator in light, no High Contrast"
+sim_boot
+sim_appearance light
+xcrun simctl ui "$UDID" increase_contrast disabled >/dev/null 2>&1 || true
+
+walk light
+
+step "walk 2 is dark: appearance dark before the walk (the store is wiped again by the walk)"
+sim_appearance dark
+sleep 3
+walk dark
+
+step "walk 3 is light, with the ED-Safe toggle of step 7"
+sim_appearance light
+sleep 3
+walk edsafe
+
+step "the end of walk 3: Continue leaves onboarding for Today with the persona of the walk"
+if tap_re '^Continue$'; then
+  if wait_for_text "Today" 25; then
+    ok "the app is past onboarding (Today is on screen)"
+  else
+    bad "Today did not come after the last Continue"
+  fi
+fi
+log_tree "the screen after onboarding"
+
+step "put the Simulator back: light, High Contrast off"
+sim_appearance light
+xcrun simctl ui "$UDID" increase_contrast disabled >/dev/null 2>&1 || true
+
+finish
