@@ -52,6 +52,10 @@ the acceptance), then `briefs/evidence-github.md` (the delta on the GitHub runne
    whether the picture shows its frame (captured, with the differences that stay) or not. The owner
    turns the rows of the area to `done` in one pull request per area after your pull request is
    merged. A row whose picture shows a difference that stays stays `partial`: say which.
+5. **The machine.** No Jest, no `npm test`, no `tsc` and no build on the machine while
+   `/tmp/coachcal-rn-sim.lock` exists: another unit captures on the Simulator, and a Jest load there
+   starves its first bundle (it broke a capture on 2026-11-29). Your verdict comes from GitHub.
+
 
 ## U-73e Onboarding (Worker-S1)
 
