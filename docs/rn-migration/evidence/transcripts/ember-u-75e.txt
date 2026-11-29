@@ -1,0 +1,107 @@
+
+=== setup: the workflow's seeded Today, light, contrast off ===
+  ok: simulator already booted
+  ok: simulator ready (7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA)
+  ok: appearance light
+
+=== opening the app via the dev client URL ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: found text: Spaghetti Bolognese
+
+=== PG-01: the Progress tab, light (frame 11) ===
+  tap 'Progress' (RadioButton) at (158, 822) from frame x=110.66666666666669 y=795 w=95 h=54
+  ok: tap at (158, 822)
+  ok: found title 'Progress' (StaticText at y=370)
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PG-01/u75e-progress-light.png (549 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PG-01-u75e-progress-light.png
+
+=== PG-01/PG-03/PG-04: the page below the fold — weekly energy and badges ===
+  FAIL: the weekly energy card is not on the scrolled page
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PG-01/u75e-progress-light-scrolled.png (576 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PG-01-u75e-progress-light-scrolled.png
+
+=== PG-02: the range selector (Week, Month, 3M, Year) ===
+  tap 'Week' () at (63, 152) from frame x=19 y=130.66666412353516 w=89.666664123535156 h=44
+  ok: tap at (63, 152)
+  ok: found text: in 7 days
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PG-02/u75e-range-week.png (551 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PG-02-u75e-range-week.png
+  tap 'Month' () at (155, 152) from frame x=110.66666412353516 y=130.66666412353516 w=89.333335876464844 h=44
+  ok: tap at (155, 152)
+  ok: found text: in 30 days
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PG-02/u75e-range-month.png (551 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PG-02-u75e-range-month.png
+  tap '3M' () at (246, 152) from frame x=202 y=130.66666412353516 w=89.666664123535156 h=44
+  ok: tap at (246, 152)
+  ok: found text: in 90 days
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PG-02/u75e-range-3m.png (552 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PG-02-u75e-range-3m.png
+  tap 'Year' () at (338, 152) from frame x=293.66665649414062 y=130.66666412353516 w=89.333335876464844 h=44
+  ok: tap at (338, 152)
+  ok: found text: in 365 days
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PG-02/u75e-range-year.png (552 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PG-02-u75e-range-year.png
+  tap 'Month' () at (155, 152) from frame x=110.66666412353516 y=130.66666412353516 w=89.333335876464844 h=44
+  ok: tap at (155, 152)
+  ok: found text: in 30 days
+
+=== PG-02: the weight log sheet over the Log weight chip ===
+  tap 'Log weight' () at (312, 225) from frame x=256.66667175292969 y=203.66666412353516 w=112.33333587646484 h=44
+  ok: tap at (312, 225)
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PG-02/u75e-weight-log-sheet.png (110 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PG-02-u75e-weight-log-sheet.png
+jq: error: writing output failed: Broken pipe
+  tap 'Close' () at (364, 585) from frame x=342 y=563.33331298828125 w=44 h=44
+  ok: tap at (364, 585)
+  ok: the weight log sheet closed
+
+=== PG-01: the Progress tab in dark ===
+  ok: appearance dark
+  ok: found text: in 30 days
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PG-01/u75e-progress-dark.png (431 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PG-01-u75e-progress-dark.png
+  ok: appearance light
+
+=== CH-01: the Coach tab, light (frame 12) ===
+  FAIL: no RadioButton element labeled 'Coach' in the tree
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/CH-01/u75e-coach-light.png (551 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/CH-01-u75e-coach-light.png
+
+=== CH-01: the Coach tab in dark ===
+  ok: appearance dark
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/CH-01/u75e-coach-dark.png (431 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/CH-01-u75e-coach-dark.png
+  ok: appearance light
+
+=== CH-01: See the days — the local day list of an insight ===
+  FAIL: no 'See the days' action in the tree
+
+=== PG-01: Progress with ED-Safe on — the weekly energy card is not drawn ===
+
+=== opening the app via the dev client URL with launch arguments: --ccEDSafe ===
+  ok: launched com.nextlabs.coachcal with: --ccEDSafe
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  tap 'Progress' (RadioButton) at (158, 822) from frame x=110.66666666666669 y=795 w=95 h=54
+  ok: tap at (158, 822)
+  ok: found title 'Progress' (StaticText at y=370)
+  ok: ED-Safe hides the weekly energy card
+  ok: ED-Safe keeps the weight trend card (kg framing is not calorie framing)
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PG-01/u75e-progress-ed-safe.png (635 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PG-01-u75e-progress-ed-safe.png
+  ok: the whole ED-Safe page draws no weekly energy card
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PG-01/u75e-progress-ed-safe-scrolled.png (576 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PG-01-u75e-progress-ed-safe-scrolled.png
+
+=== CH-01: Coach with ED-Safe on ===
+  FAIL: no RadioButton element labeled 'Coach' in the tree
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/CH-01/u75e-coach-ed-safe.png (576 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/CH-01-u75e-coach-ed-safe.png
+
+=== PG-01: High Contrast, Progress ===
+  ok: increase_contrast: enabled
+
+=== relaunching the app ===
+  FAIL: title 'Today' not on screen within 90s
+  FATAL: the app never showed 'Today' — cannot continue
