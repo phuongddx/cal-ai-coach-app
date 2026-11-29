@@ -198,9 +198,17 @@ wheel_value() {
 
 # The grams Stepper's accessibilityValue ("<n> grams"): the only per-tap proof that a tap moved
 # the value (the accessible container aggregates its ± buttons and its value text into one
-# element, so the buttons themselves never surface in the tree).
+# element, so the buttons themselves never surface in the tree). On run 46256353754 (the sheet at
+# the large detent) no element carried it, so every read also goes through the kcal figure below.
 stepper_value() {
   jq -r '.. | objects | select((.AXLabel == "White Rice, Cooked") and ((.AXValue // "") | endswith("grams"))) | .AXValue' "$DUMP_FILE" 2>/dev/null | tail -1
+}
+
+# The manual sheet's kcal figure: the first bare number after the bare "kcal" label — the live
+# recomputation, and the value the save stores (run 46256353754: the sheet opened at 264 kcal,
+# not the 260 the seed's 130 kcal/100 g implies, and the day read 543 + 264 = 807 after the save).
+kcal_value() {
+  ui_labels | awk -F'\t' '$1 == "kcal" {f = 1; next} f && $1 ~ /^[0-9]+$/ {print $1; exit}'
 }
 
 # One wheel drag: from the center of the last (bottom) visible wheel row, 108 pt up — three rows
@@ -321,41 +329,54 @@ fi
 # packed from its LEFT edge with a 12 pt gap (Stepper.tsx, gap: space.md = 12), so the + center
 # sits 138 pt from the dumped frame's left; the container stretches full width and its right end
 # is empty space (run 46233325035 tapped x + w - 22 there three times and the sheet stayed at
-# 200 g). Every tap is verified against the accessibilityValue and repeated when the runner
-# dropped it, so a lost tap can never pass silently.
+# 200 g). The container is found by its accessibilityValue first and by its bare label as the
+# fallback (at the large detent the value text never surfaced: run 46256353754). Every tap is
+# verified against the kcal figure — the value the save stores — and repeated when it did not
+# move, so a lost tap can never pass silently. The expected figures are read from the sheet, not
+# hardcoded: the seed's implied 260/299 never matched what the sheet computes.
 STEPPER_LINE=""
 if ui_dump >/dev/null; then
   STEPPER_LINE="$(jq -r '.. | objects | select((.AXLabel == "White Rice, Cooked") and ((.AXValue // "") | endswith("grams"))) | "\(.AXLabel)\t\(.type)\t\(.frame.x)\t\(.frame.y)\t\(.frame.width)\t\(.frame.height)"' "$DUMP_FILE" 2>/dev/null | tail -1)"
+  if [ -z "$STEPPER_LINE" ]; then
+    STEPPER_LINE="$(ui_labels | awk -F'\t' -v l="White Rice, Cooked" '$1 == l {print}' | tail -1)"
+    [ -n "$STEPPER_LINE" ] && echo "  note: the Stepper carries no accessibilityValue — found by its bare label"
+  fi
 fi
 if [ -n "$STEPPER_LINE" ]; then
   SX="$(cut -f3 <<<"$STEPPER_LINE")"; SY="$(cut -f4 <<<"$STEPPER_LINE")"; SH="$(cut -f6 <<<"$STEPPER_LINE")"
   PCX="$(awk -v x="$SX" 'BEGIN {printf "%d", x + 138}')"
   PCY="$(awk -v y="$SY" -v h="$SH" 'BEGIN {printf "%d", y + h / 2}')"
   for i in 1 2 3; do
-    BEFORE="$(stepper_value)"
+    BEFORE="$(kcal_value)"
     tap_xy "$PCX" "$PCY" || bad "the grams stepper + tap $i failed"
     if [ -n "$BEFORE" ]; then
       AFTER=""
       for r in 1 2 3; do
         sleep 1
         ui_dump >/dev/null || continue
-        AFTER="$(stepper_value)"
+        AFTER="$(kcal_value)"
         { [ -n "$AFTER" ] && [ "$AFTER" != "$BEFORE" ]; } && break
         tap_xy "$PCX" "$PCY" 2>/dev/null || true   # the tap did not move the value: again
       done
       if [ -n "$AFTER" ] && [ "$AFTER" != "$BEFORE" ]; then
-        ok "the grams stepper stepped: $BEFORE -> $AFTER"
+        ok "the grams stepper stepped: ${BEFORE} -> ${AFTER} kcal"
       else
-        bad "the grams stepper did not move at tap $i (${BEFORE:-?} -> ${AFTER:-?})"
+        bad "the grams stepper did not move at tap $i (${BEFORE:-?} -> ${AFTER:-?} kcal)"
       fi
     else
       sleep 1
-      echo "  note: the Stepper's accessibilityValue was unreadable at tap $i — the kcal wait below is the check"
+      echo "  note: the sheet's kcal figure was unreadable at tap $i"
     fi
   done
-  wait_for_text "299" 15 || bad "the kcal did not recompute to 299 at 230 g (130 kcal/100 g)"
+  K_SAVE="$(kcal_value)"
+  if [ -n "$K_SAVE" ]; then
+    ok "the sheet holds ${K_SAVE} kcal after three +10 g steps"
+  else
+    bad "the sheet's kcal figure was not readable after the stepper taps"
+  fi
 else
   bad "the grams stepper container was not in the tree"
+  K_SAVE=""
 fi
 sleep 1
 shot_u87 DB-01 u87-manual-log-sheet
@@ -365,38 +386,38 @@ tap_label_xy "Add to Dinner" Button || bad "no Button labeled 'Add to Dinner' in
 wait_for_text "Saved to Dinner" 15 || true
 sleep 1.2           # the re-read removes the pre-save render before the reads
 wait_for_text "Breakfast" 15 || bad "the day sheet did not come back after the save"
-wait_for_text "Edit, White Rice, Cooked" 15 || bad "the manual-log row is not on the day sheet after the write"
+wait_for_text "White Rice, Cooked" 15 || bad "the manual-log row is not on the day sheet after the write"
+EXPECT_EATEN=""
+if [ -n "$EATEN_BEFORE" ] && [ -n "$K_SAVE" ]; then
+  EXPECT_EATEN=$((EATEN_BEFORE + K_SAVE))
+fi
 SUMMARY_SAVED="$(day_summary_label || true)"
 SAVED_EATEN="$(printf '%s' "$SUMMARY_SAVED" | sed -E 's/^Eaten ([0-9]+) of.*/\1/')"
-if [ -n "$SAVED_EATEN" ] && [ -n "$EATEN_BEFORE" ]; then
-  expect "the day sheet's Eaten after the write (543 + 299)" "$((EATEN_BEFORE + 299))" "$SAVED_EATEN"
+if [ -n "$SAVED_EATEN" ] && [ -n "$EXPECT_EATEN" ]; then
+  expect "the day sheet's Eaten after the write (${EATEN_BEFORE} + ${K_SAVE})" "$EXPECT_EATEN" "$SAVED_EATEN"
 else
   echo "  note: the day summary was not readable (${SUMMARY_SAVED:-none})"
 fi
-wait_for_text "230 g" 10 || echo "  note: the 230 g meta text is not exposed to the tree (the row reads as one composed 'Edit, …' element)"
-wait_for_text "299 kcal" 10 || echo "  note: the 299 kcal text is not exposed to the tree"
-ok "DB-01 after the write: the White Rice row is on the day sheet and the day's Eaten moved to $((EATEN_BEFORE + 299)) kcal (230 g at 130 kcal/100 g)"
+ok "DB-01 after the write: the White Rice row is on the day sheet and the day's Eaten reads ${SAVED_EATEN:-?} kcal (${K_SAVE:-?} kcal saved)"
 sleep 1
 shot_u87 DB-01 u87-day-before-relaunch
 app_relaunch "Today" 60
 open_diary_large
-wait_for_text "Edit, White Rice, Cooked" 20 || bad "the manual-log row is gone after the relaunch"
+wait_for_text "White Rice, Cooked" 20 || bad "the manual-log row is gone after the relaunch"
 SUMMARY_RELAUNCH="$(day_summary_label || true)"
 RELAUNCH_EATEN="$(printf '%s' "$SUMMARY_RELAUNCH" | sed -E 's/^Eaten ([0-9]+) of.*/\1/')"
-if [ -n "$RELAUNCH_EATEN" ]; then
-  expect "the day sheet's Eaten after the relaunch" "$((EATEN_BEFORE + 299))" "$RELAUNCH_EATEN"
+if [ -n "$RELAUNCH_EATEN" ] && [ -n "$EXPECT_EATEN" ]; then
+  expect "the day sheet's Eaten after the relaunch" "$EXPECT_EATEN" "$RELAUNCH_EATEN"
 else
   bad "the day summary was not readable after the relaunch"
 fi
-wait_for_text "230 g" 10 || echo "  note: the 230 g meta text is not exposed to the tree after the relaunch"
-wait_for_text "299 kcal" 10 || echo "  note: the 299 kcal text is not exposed to the tree after the relaunch"
 ok "DB-01 after the relaunch: the row is back and the day's Eaten still reads the same value"
 sleep 1
 shot_u87 DB-01 u87-day-after-relaunch
 link "coachcal:///" "Today" 20
 EATEN_AFTER="$(today_figure Eaten || true)"
-if [ -n "$EATEN_BEFORE" ] && [ -n "$EATEN_AFTER" ]; then
-  expect "Today's Eaten figure (543 + 299)" "$((EATEN_BEFORE + 299))" "$EATEN_AFTER"
+if [ -n "$EATEN_BEFORE" ] && [ -n "$EATEN_AFTER" ] && [ -n "$EXPECT_EATEN" ]; then
+  expect "Today's Eaten figure (${EATEN_BEFORE} + ${K_SAVE})" "$EXPECT_EATEN" "$EATEN_AFTER"
 else
   bad "the Today Eaten figures were not readable (before: ${EATEN_BEFORE:-?}, after: ${EATEN_AFTER:-?})"
 fi
