@@ -14,11 +14,39 @@ set -uo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib.sh"
 
 # axe tap --label failed twice on the shutter of run 46193353982 while the screen was up
-# (the guidance text was in the dump), so: try the direct label tap first, then the dump-
-# centered tap of the same label (the spike-proven way for elements whose label tap misses).
-tap_button() { # label
-  tap_label "$1" && return 0
-  tap_label_xy "$1"
+# (the guidance text was in the dump), so the taps below resolve their targets from the
+# accessibility dump and tap exact coordinates (the spike-proven way for elements whose label
+# tap misses).
+
+# The shutter has no label in axe's tree (run 46198356807: "no element labeled 'Capture photo,
+# button' in the tree"), but its two neighbours do: the library circle on the left and the flip
+# circle on the right of the same controls row. The shutter is the horizontal midpoint of the
+# two, at their shared center height.
+tap_shutter() {
+  ui_dump >/dev/null || return 1
+  local lib flip
+  lib="$(ui_labels | awk -F'\t' -v l="Choose from library" '$1 == l {print; exit}')"
+  flip="$(ui_labels | awk -F'\t' -v l="Flip camera" '$1 == l {print; exit}')"
+  [ -n "$lib" ] && [ -n "$flip" ] || { bad "the capture controls are not in the tree"; return 1; }
+  local lcx fcx cy
+  lcx="$(awk -F'\t' -v l="$lib" 'BEGIN {split(l, a, "\t"); printf "%d", a[3] + a[5] / 2}')"
+  fcx="$(awk -F'\t' -v l="$flip" 'BEGIN {split(l, a, "\t"); printf "%d", a[3] + a[5] / 2}')"
+  cy="$(awk -F'\t' -v l="$flip" 'BEGIN {split(l, a, "\t"); printf "%d", a[4] + a[6] / 2}')"
+  tap_xy "$(( (lcx + fcx) / 2 ))" "$cy"
+}
+
+# The grams plus button may be flattened into the accessible "Grams" row of axe's tree; when
+# its own label is not there, tap near the row's right edge (the 44 pt plus button).
+tap_plus() {
+  tap_label "Increase grams" && return 0
+  tap_label_xy "Increase grams" && return 0
+  ui_dump >/dev/null || return 1
+  local row
+  row="$(ui_labels | awk -F'\t' -v l="Grams" '$1 == l {print; exit}')"
+  [ -n "$row" ] || { bad "the grams row is not in the tree"; return 1; }
+  local x y w h
+  x="$(cut -f3 <<<"$row")"; y="$(cut -f4 <<<"$row")"; w="$(cut -f5 <<<"$row")"; h="$(cut -f6 <<<"$row")"
+  tap_xy "$(( x + w - 22 ))" "$(( y + h / 2 ))"
 }
 
 sim_boot
@@ -30,19 +58,19 @@ tap_label "Scan food" || true
 sleep 2
 # The capture screen has no title; its guidance line is the proof that it mounted.
 wait_for_text "Fit the whole plate in the frame" 30 || true
-tap_button "Capture photo, button"
+tap_shutter
 if ! wait_for_text "464 kcal" 10; then
-  tap_button "Capture photo, button"
+  tap_shutter
   require_text "464 kcal" 20
 fi
 shot PL-12 ci-scan-kcal-464
 
 step "three taps on the plus: 320 g -> 350 g, 145 kcal/100 g -> 508"
-tap_button "Increase grams"
-tap_button "Increase grams"
-tap_button "Increase grams"
+tap_plus
+tap_plus
+tap_plus
 if ! wait_for_text "508 kcal" 10; then
-  tap_button "Increase grams" || true
+  tap_plus || true
   require_text "508 kcal" 20
 fi
 shot PL-12 ci-scan-kcal-508
