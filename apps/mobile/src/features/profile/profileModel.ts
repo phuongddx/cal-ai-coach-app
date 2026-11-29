@@ -5,9 +5,11 @@
  * demand. Dependencies are constructor-injected (standing order 19): the route
  * file builds them from the data environment; Jest builds them with doubles.
  *
- * React surface: the model bumps a `revision` on every mutation, so screens
- * subscribe with `useSyncExternalStore(model.subscribe, model.getRevision)`
- * and read the fields directly — the RN counterpart of Swift's `@Observable`.
+ * React surface: the model bumps a `revision` on every mutation and replaces the `stats` object,
+ * so screens subscribe with `useSyncExternalStore(model.subscribe, model.getSnapshot)` and read
+ * the returned snapshot — its identity is stable between two changes and new after each (U-84).
+ * A bare `model.stats` read is memoized on the model under the React Compiler and freezes on the
+ * first value (U-77f); `getRevision` stays for callers that want the bare counter.
  */
 import type { UserTarget } from '../../data/repos/targetRepository';
 
@@ -77,6 +79,9 @@ export class ProfileModel {
   };
 
   readonly getRevision = (): number => this.revision;
+
+  /** The stats object `refresh` replaces: the snapshot the subscribed route reads (U-84, U-77f). */
+  readonly getSnapshot = (): ProfileStats => this.stats;
 
   private touch(): void {
     this.revision += 1;
