@@ -4,28 +4,42 @@ A turn that a worker result started cannot address that worker without the rewor
 thread. A turn opens at most five new threads: a further unit of the same worker goes into a
 thread that is already open, with its thread id, or waits for the next turn.
 
-## State on 2026-11-29 at 10:15
+## State on 2026-11-29 at 10:30
 
-`main` is `3d2d964`. Since 05:00: PR 84 (the diary rows done, rule 3, the harness flakes) merged at 08:20 and
-PR 58 (the pull-request CI on the evidence harness, Maestro out) merged at 09:49, both by the owner session of the
-thread "@Zed · work"; this thread took the owner loop back at 10:00. Parity: 30 done, 56 partial, 2 todo (PL-09,
-CL-01), 1 n/a. The GitHub runner is proven (cold green in 64 minutes; a warm run measured 51 and 56 minutes: the
-build cache did not shorten the build until PR 86).
+`main` is `7a1db9d` (PR 85 merged at 10:15). Parity: 30 done, 56 partial, 2 todo (PL-09, CL-01), 1 n/a.
+
+**The order to done (Phương asked through Bo's at 10:08).** One pull request per area closes its rows, as
+PR 84 did for the diary. The times are targets in Vietnam time; a second correction round in an area moves
+its end by two to three hours.
+
+| Order | Area (rows) | Who | Target |
+|---|---|---|---|
+| 1 | Diary: the sheets at the height of their frames (U-74g; the rows are done) | Worker-G2 | 12:30 |
+| 2 | Tests (QA-02, QA-03) and the rows whose note is stale (PL-14, BE-07, CO-05) | owner | 13:00 |
+| 3 | Widgets and Live Activity, stage A (PR 83) | Worker-S2 | 13:00 |
+| 4 | Onboarding (OB-01 to OB-10) | Worker-S1, GitHub runner | 16:00 |
+| 5 | Progress and Coach (PG-01 to PG-04, CH-01) | Worker-G1, GitHub runner | 16:30 |
+| 6 | Data and network (DB-01 to DB-07, NW-01, NW-04, PL-03, PL-04): a sweep with the API on the machine, then an owner pull request citing it and the integration job | Worker-G2 after U-74g | 15:30 |
+| 7 | Profile, Settings, Billing (PR-01 to PR-03) | the first free of S1 and G1, GitHub runner | 18:00 |
+| 8 | Scan (SC-01 to SC-07) | the next free, GitHub runner | 19:00 |
+| 9 | Platform on the Simulator (PL-11, PL-12, PL-17 by stage B; PL-01, PL-05, PL-08 by citation) | Worker-S2 on the machine | 19:00 |
+| 10 | Notifications (PL-10, U-24) | Worker-S2 | 20:00 |
+| 11 | The tag `archive/swiftui-final`, PR 61, the final report | owner | 22:00 |
+
+Rows that wait for Phương (they stay `partial` until he acts; the report lists the steps): NW-03, BE-06,
+BE-09, BE-10, BE-12, PL-09, PL-15, and on a real device the looks of PL-11, PL-12 and PL-13.
 
 | Unit | Worker (thread) | State | Next |
 |---|---|---|---|
-| PR 86 (owner: the runner caches the prebuild output) | owner | head `21c23c8`; its pull_request run is the first cold run of the new entry | merge on the checks; dispatch a cold run on `main`; then a warm run; write the measurement into U-82b |
-| PR 85 (U-86) | Worker-S1 | head `d480275`, RN CI green; the independent review runs | merge; then U-73e on GitHub (a worktree from main) |
-| PR 83 (U-78 stage A) | Worker-S2 (4acddbeb) | correction running (receipt f7075a37) after a review FAIL by the letter (reviews/U-78-PR-83.md) | a review of the delta, merge; then stage B (a build of the development client with the widget families, 15 to 20 minutes, then the captures: 88, 90, 106, 89, 91, 105, 107 and the first addition of the widgets by hand) and U-24 |
-| U-74g (the diary sheets at the height of their frames) | Worker-G2 (266c7f13) | resumed at 10:05 (receipt a2585c6c): three local commits, the full run died with its shell | the owner opens the pictures, merges; then U-77e on GitHub |
-| U-82b proof record | Worker-G1 (1079bd42) | running (receipt f0c83e9d): docs PR `rn/u-82b-proof` | merge; then U-75e on GitHub |
-| U-73e (onboarding) | Worker-S1 after PR 85 | on the GitHub runner (briefs/evidence-common.md, evidence-github.md, the rows of evidence-rows.md) | the line with a worktree |
-| U-75e (progress and coach) | Worker-G1 after the record | on the GitHub runner | the line |
-| U-77e (profile, settings, billing) | Worker-G2 after U-74g | on the GitHub runner | the line |
-| U-72e (scan) | the first free worker | on the GitHub runner | the line |
-| U-24 | Worker-S2 after U-78 stage B | brief in three parts | a worktree, the line |
-| U-80 stage B | nobody | needs a build and the Simulator: with U-78 stage B | - |
-| PR 61 (U-70) | Worker-S1 | `a1c9c25`; merges LAST | the last merge of main and the lines for the workflows right before the tag |
+| PR 86 (the runner caches the prebuild output) | owner | head `21c23c8`, RN CI green; its evidence run 46218351867 runs since 10:00 (the owner waits on it) | merge; one cold run on `main` with all the flows; one warm run to measure; the line to the workers |
+| U-73e onboarding | Worker-S1 (a7b1579a) | dispatched 10:27 (receipt e778de18), worktree `rn-u-73e` | the report |
+| U-74g | Worker-G2 (266c7f13) | the run of 10:02 died at 10:15 (flow 01 never showed the welcome); woken at 10:28 (receipt b4fe33a3) | the rerun; then the sweep with the API |
+| U-82b proof record | Worker-G1 (1079bd42) | running (receipt f0c83e9d), worktree `rn-u-82b-proof` at `9ab9855` | merge; then U-75e (worktree `rn-u-75e` is ready) |
+| PR 83 (U-78 stage A) | Worker-S2 (4acddbeb) | correction running (receipt f7075a37), worktree at `6c77a05` | a review of the delta, merge; then stage B (`briefs/U-78b.md`), then U-24 |
+| U-77e, U-72e | not assigned | worktree `rn-u-77e` is ready | the first free worker |
+
+Workers log under `/tmp/<unit>-*.log`, never in `rn-logs`: the wildcard cleanup of the owner at 10:06 removed
+the live log of the run of U-74g.
 
 ## The disk and the native build (10:20)
 
