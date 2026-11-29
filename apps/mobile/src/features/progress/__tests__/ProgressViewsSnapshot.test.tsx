@@ -27,8 +27,9 @@ async function makeWorld() {
   const fixture = await createRepoFixture();
   await createSeedDataManager(fixture.db, { now: fixture.clock, newId: fixture.newId }).ensureSeeded();
   const engagement = createEngagementRepository(fixture.db);
-  // The seed stamps its weight logs up to 49 days AFTER the fixture clock; a weight written
-  // later has to be newer than all of them to become the latest, so the test moves the clock.
+  // The seed's weigh-ins end on today at the fixture clock; a logged weight
+  // must land on a strictly later day to sort newest, so the test moves the
+  // clock before logging.
   const clock = { skewMs: 0 };
   const deps: ProgressDeps = {
     db: fixture.db,

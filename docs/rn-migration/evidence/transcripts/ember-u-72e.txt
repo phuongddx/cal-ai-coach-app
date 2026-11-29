@@ -1,0 +1,155 @@
+
+=== setup: the workflow's seeded Today, light, contrast off ===
+  ok: simulator already booted
+  ok: simulator ready (7E987314-1960-4C46-A7DF-867FCB8D1424)
+  ok: appearance light
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200 ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: found text: Spaghetti Bolognese
+
+=== SC-01/SC-02: the viewfinder on the fixture capture (frame 01) and its four mode chips ===
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  ok: mode chip 'Food' is in the tree
+  ok: mode chip 'Barcode' is in the tree
+  ok: mode chip 'Label' is in the tree
+  ok: mode chip 'Describe' is in the tree
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/SC-01/u72e-viewfinder.png (143 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/tmp/SC-01-u72e-viewfinder.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/SC-02/u72e-viewfinder-describe-chip.png (143 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/tmp/SC-02-u72e-viewfinder-describe-chip.png
+
+=== SC-03: the analyzing phase — shot right after the shutter (frame 02) ===
+  ok: tap --label Take photo
+  ok: the fixture answered before a waiting phase rendered (derived row)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/SC-03/u72e-analyzing.png (226 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/tmp/SC-03-u72e-analyzing.png
+  ok: found text: 464 kcal
+
+=== SC-04: the review in light (frame 03) ===
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/SC-04/u72e-review-light.png (226 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/tmp/SC-04-u72e-review-light.png
+
+=== SC-06: the kcal rule — three plus taps: 320 g -> 350 g, 145 kcal/100 g -> 508 ===
+  ok: tap --label Increase grams
+  ok: tap --label Increase grams
+  ok: tap --label Increase grams
+  ok: found text: 508 kcal
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/SC-06/u72e-kcal-508.png (229 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/tmp/SC-06-u72e-kcal-508.png
+
+=== SC-06: back to 320 g so the saved frame reads the fixture's numbers ===
+  ok: tap --label Decrease grams
+  ok: tap --label Decrease grams
+  ok: tap --label Decrease grams
+  ok: found text: 464 kcal
+
+=== SC-06: Report a problem over the expanded item, and its saved state (frames 75, 77) ===
+  tap 'Report a problem' () at (85, 489) from frame x=33 y=467.33332824707031 w=105 h=44
+  ok: tap at (85, 489)
+  ok: found text: Save report
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/SC-06/u72e-report-sheet.png (248 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/tmp/SC-06-u72e-report-sheet.png
+  tap 'Save report' () at (201, 826) from frame x=16 y=798.00001525878906 w=370 h=56
+  ok: tap at (201, 826)
+  ok: found text: Report saved on this device
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/SC-06/u72e-report-saved.png (212 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/tmp/SC-06-u72e-report-saved.png
+  tap the sheet's Close at (364, 401)
+  ok: tap at (364, 401)
+
+=== SC-07: save — the saved screen with Undo (frame 06) ===
+  tap 'Save to Lunch' () at (201, 830) from frame x=16 y=802.00002288818359 w=370 h=56
+  ok: tap at (201, 830)
+  ok: found text: Saved to
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/SC-07/u72e-saved.png (281 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/tmp/SC-07-u72e-saved.png
+
+=== SC-04: the review in dark with an item that needs review (frame 04) ===
+  ok: appearance dark
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200-unresolved ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200-unresolved
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  ok: tap --label Take photo
+  ok: found text: Review needed
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/SC-04/u72e-review-dark-unresolved.png (248 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/tmp/SC-04-u72e-review-dark-unresolved.png
+
+=== SC-06: the report sheet in dark (frame 76) — open, shoot, close ===
+  tap 'Report a problem' () at (86, 563) from frame x=33.666666030883789 y=541 w=105 h=44
+  ok: tap at (86, 563)
+  ok: found text: Save report
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/SC-06/u72e-report-sheet-dark.png (246 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/tmp/SC-06-u72e-report-sheet-dark.png
+  tap the sheet's Close at (364, 260)
+  ok: tap at (364, 260)
+
+=== SC-04: the review with ED-Safe on (frame 05) ===
+  ok: appearance light
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200 --ccEDSafe ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200 --ccEDSafe
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  ok: tap --label Take photo
+  ok: found text: Numbers are hidden in ED-Safe mode
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/SC-04/u72e-review-ed-safe.png (218 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/tmp/SC-04-u72e-review-ed-safe.png
+
+=== SC-05: Describe — paste a text so the keyboard shows (frames 72, 73) ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200 ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  tap 'Describe' () at (322, 728) from frame x=276.33333969116211 y=706 w=92 h=44
+  ok: tap at (322, 728)
+  ok: found text: What did you eat? Describe the dish, portions, and anything hidden in it.
+Copied 49 bytes to the clipboard of 7E987314-1960-4C46-A7DF-867FCB8D1424 (sha256 9ac2768552805ceb757b77643d09ef687f5f1b1e98406ddcd14878620982e511)
+  ok: the software keyboard shows (the Q key is on screen)
+  note: no Paste callout yet — tapping the field again
+  ok: the describe field holds the pasted text (counter 49/500 or the text in the tree)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/SC-05/u72e-describe-typing-light.png (237 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/tmp/SC-05-u72e-describe-typing-light.png
+  ok: appearance dark
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/SC-05/u72e-describe-typing-dark.png (218 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/tmp/SC-05-u72e-describe-typing-dark.png
+  ok: appearance light
+
+=== SC-05: Describe estimating — after the send (frame 74; derived when the fixture answers first) ===
+  tap 'Estimate' () at (306, 491) from frame x=226 y=463 w=160 h=56
+  ok: tap at (306, 491)
+  note: the fixture answered before the estimating stage rendered — derived row
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/SC-05/u72e-describe-estimating.png (214 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/tmp/SC-05-u72e-describe-estimating.png
+
+=== SC-04: High Contrast, the review ===
+  ok: increase_contrast: enabled
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200 ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  ok: tap --label Take photo
+  ok: found text: 464 kcal
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/SC-04/u72e-review-high-contrast.png (227 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72e/docs/rn-migration/evidence/tmp/SC-04-u72e-review-high-contrast.png
+
+=== put the Simulator back: terminate the app, light, contrast off ===
+  ok: appearance light
+  ok: increase_contrast after: disabled
+
+=== flow done — 0 failed ===
