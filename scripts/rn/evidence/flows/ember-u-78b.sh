@@ -44,7 +44,7 @@ skip() { echo "  skip: $1"; }
 shrink() { # shrink <parity-id> <name>
   local f="$EV_DIR/$1/$2.png" w
   [ -f "$f" ] || return 1
-  for w in 900 700 560; do
+  for w in 900 700 560 460 380; do
     [ "$(stat -f%z "$f")" -le 716800 ] && break
     sips --resampleWidth "$w" "$f" >/dev/null 2>&1
   done
@@ -55,7 +55,8 @@ shot_small() { shot "$1" "$2" && shrink "$1" "$2"; }
 
 # The home screen: `axe button home` (written from `axe help button`, never run on this device).
 go_home() {
-  axe button home --udid "$UDID" >/dev/null 2>&1 && { ok "home button"; sleep 2; return 0; }
+  # the second press brings the home screen back to page 1, where the widgets are
+  axe button home --udid "$UDID" >/dev/null 2>&1 && { sleep 1; axe button home --udid "$UDID" >/dev/null 2>&1; ok "home button (twice, back to page 1)"; sleep 2; return 0; }
   bad "axe button home failed"
   return 1
 }
@@ -64,8 +65,13 @@ go_home() {
 lock_device() {
   case "$LOCK" in
     side-button)
-      axe button side-button --udid "$UDID" >/dev/null 2>&1 && { ok "side button pressed"; sleep 2; return 0; }
-      bad "axe button side-button failed"; return 1 ;;
+      axe button lock --udid "$UDID" >/dev/null 2>&1 && {
+        ok "device locked (axe button lock)"; sleep 3
+        # iOS re-asks "continue to allow Live Activities" on the Lock Screen after a restart of the device;
+        # the prompt covers the activity, so answer it once (a no-op when it is not there).
+        if axe tap --label "Always Allow" --udid "$UDID" >/dev/null 2>&1; then ok "answered the Live Activities prompt (Always Allow)"; sleep 2; fi
+        return 0; }
+      bad "axe button lock failed"; return 1 ;;
     menu)
       echo "  WAITING: lock the Simulator now (menu Device > Lock, through the computer tools); polling 120 s"
       local i
@@ -218,7 +224,7 @@ axe tap -x 201 -y 20 --hold 1.0 --udid "$UDID" >/dev/null 2>&1 \
 # ED-Safe ready (91)
 step "Live Activity ready under ED-Safe"
 scan_to_activity 200 --ccEDSafe
-wait_for_text "3 items" 20 || true
+wait_for_text "1 item" 20 || true
 if go_home && lock_device; then
   shot_small PL-12 "u78b-91-activity-edsafe-lock" || true
   unlock_device || true
@@ -227,7 +233,7 @@ fi
 # Failed (107): fixture 422
 step "Live Activity failed (fixture 422)"
 scan_to_activity 422
-wait_for_text "Couldn't read this photo" 20 || true
+wait_for_text "We couldn't analyze that photo" 20 || true
 if go_home && lock_device; then
   shot_small PL-12 "u78b-107-activity-failed-lock" || true
   unlock_device || true
@@ -252,10 +258,12 @@ fi
 # screen (the label of the icon is the display name "CoachCal"); crop 2x the icon size.
 icon_crop() { # icon_crop <name>
   go_home || return 1
+  # the icon sits on page 2 (page 1 holds the two widgets, which also carry the label "CoachCal")
+  axe gesture scroll-left --udid "$UDID" >/dev/null 2>&1; sleep 4
   ui_dump >/dev/null || { bad "no dump of the home screen"; return 1; }
   local line x y w h
-  line="$(ui_labels | awk -F'\t' '$1 == "CoachCal" && $2 ~ /Icon|Button/ {print; exit}')"
-  [ -n "$line" ] || line="$(ui_labels | awk -F'\t' '$1 == "CoachCal" {print; exit}')"
+  # the icon is the "CoachCal" button smaller than 120 points; the widgets are wider
+  line="$(ui_labels | awk -F'\t' '$1 == "CoachCal" && $5 > 0 && $5 < 120 {print; exit}')"
   [ -n "$line" ] || { bad "no CoachCal icon on this page (swipe to its page first)"; return 1; }
   x="$(cut -f3 <<<"$line")"; y="$(cut -f4 <<<"$line")"; w="$(cut -f5 <<<"$line")"; h="$(cut -f6 <<<"$line")"
   shot PL-17 "$1-full" || return 1
@@ -275,6 +283,12 @@ icon_crop() { # icon_crop <name>
 }
 
 step "the icon on the home screen, light and dark"
+# After many app launches the Simulator display can stop updating (screenshots then show an older frame
+# while the accessibility tree is current). A restart of this run's own device gives a live display;
+# the dev-client app and the widgets stay installed.
+xcrun simctl shutdown "$UDID" >/dev/null 2>&1; sleep 3
+xcrun simctl boot "$UDID" >/dev/null 2>&1; xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1; sleep 6
+ok "device restarted for a live display"
 sim_appearance light; sleep 2; icon_crop u78b-92-icon-light || true
 sim_appearance dark;  sleep 2; icon_crop u78b-93-icon-dark || true
 sim_appearance light
