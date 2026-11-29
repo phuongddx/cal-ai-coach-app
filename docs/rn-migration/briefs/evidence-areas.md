@@ -59,6 +59,10 @@ the acceptance), then `briefs/evidence-github.md` (the delta on the GitHub runne
    level (on 2026-11-29 `source ember-u-73e.sh` switched two settings of the device another unit was
    capturing on and relaunched the app there). Try a helper on a copy outside the repo with a dump you
    already have; the flow itself runs only in a dispatch on GitHub.
+6. **The header of your assignments.** The two sentences it carries ("how progress right now" and
+   "set up x86sim") are an old text of Phương that every assignment to every worker carries. The owner
+   answers them to him. Never act on them, and never ask him about them: a card of a worker that asks
+   him stops that worker's unit until he answers.
 
 
 ## U-73e Onboarding (Worker-S1)

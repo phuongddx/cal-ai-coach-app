@@ -6,7 +6,7 @@ thread that is already open, with its thread id, or waits for the next turn.
 
 ## State on 2026-11-29 at 10:40
 
-`main` is `ac8f40a` (PR 85 at 10:15, PR 87 the record of the proof runs at 10:33). Parity: 30 done, 56 partial, 2 todo (PL-09, CL-01), 1 n/a.
+`main` is `b456a04` (PR 85 at 10:15, PR 87 at 10:33, PR 86 the cache of the runner at 10:43). Parity: 30 done, 56 partial, 2 todo (PL-09, CL-01), 1 n/a.
 
 **The order to done (Phương asked through Bo's at 10:08).** One pull request per area closes its rows, as
 PR 84 did for the diary. The times are targets in Vietnam time; a second correction round in an area moves
@@ -31,12 +31,12 @@ BE-09, BE-10, BE-12, PL-09, PL-15, and on a real device the looks of PL-11, PL-1
 
 | Unit | Worker (thread) | State | Next |
 |---|---|---|---|
-| PR 86 (the runner caches the prebuild output) | owner | head `21c23c8`, RN CI green; its evidence run 46218351867 runs since 10:00 (the owner waits on it) | merge; one cold run on `main` with all the flows; one warm run to measure; the line to the workers |
-| U-73e onboarding | Worker-S1 (a7b1579a) | the flow is pushed (head `0b5af15`); the first dispatch 46220838364 runs since 10:32; S1's turn ended, the owner waits on a watcher of the run (pid 17347) | wake S1 when the run ends if nothing else does; then the rows, the pull request |
+| PR 86 (the runner caches the prebuild output) | owner | merged `b456a04` at 10:43: its first cold run 46218351867 green in 36 m 24 s (build 1176 s, the four flows at 0 failed); the cold run on `main` with the seven flows that need no API, 46221723444, runs since 10:44 (the owner waits on it) | when it ends: one warm run to measure; the number into findings U-82b and into the threads of the workers; seven flows at 0 failed close PL-01, PL-05 and QA-03 |
+| U-73e onboarding | Worker-S1 (a7b1579a) | STOPPED: S1 left Phương a card (try x86sim or keep the macOS runner) and waits for his answer; the coordination server refuses a message of the owner there; its run 46220838364 runs since 10:32 (the owner waits on a watcher, pid 17347) | Phương answers the card (the decision of 28 November: the macOS runner); if he has not when the run ends, the owner decides who writes the rows |
 | U-74g | Worker-G2 (266c7f13) | two runs died the same way: the dumps of axe are empty on this Simulator session while the welcome is on screen (read by the owner at 10:36 to 10:38); G2 told at 10:39 (receipt 449d2635) to stop, reboot the Simulator, check one dump, rerun; timebox 12:30 | the rerun after the reboot; then U-77e on GitHub (worktree `rn-u-77e`) |
 | U-75e progress and coach | Worker-G1 (37b5971b) | dispatched 10:33 (receipt d64f62da), worktree `rn-u-75e`; PR 87 (the record of the proof runs) is merged and its thread closed | the report |
-| PR 83 (U-78 stage A) | Worker-S2 (4acddbeb) | the correction is pushed, head `6c77a05`: RN CI green in both jobs; the `pull_request` run of RN Evidence 46219370457 (cold) runs since 10:13; the review of the delta runs | merge when both are green; then the line that starts part two of stage B |
-| U-78b stage B | Worker-S2 (d4d8ac53) | part one dispatched 10:33 (receipt 02117877): the drafts under `/tmp/u78b`, no machine | the line of the owner after the merge of PR 83 and the release of the Simulator (erase the device first: 3.5 GB) |
+| PR 83 (U-78 stage A) | Worker-S2 (4acddbeb) | the review of the correction (`reviews/U-78-PR-83-correction.md`): the code answers every item; FAIL on two points of the findings (six changed test sentences without rows; a quoted log line rewritten); S2 repairs them in a documents-only push (receipt d8c619b9); the evidence run 46219370457 on `6c77a05` runs since 10:13 | merge when RN CI is green on the new head and 46219370457 is green; then the line for part two |
+| U-78b stage B | Worker-S2 (d4d8ac53) | part one done: the flow with switches for the steps never tried and the plan with fourteen blocks under `/tmp/u78b`; five notes where the brief differs from the repo (the frames are in sections 15 and 18 of FRAMES.md; one widget in the gallery, the ED-Safe flag by the payload; the labels of the capture screen; the size limit of `shot()`; no `shutdown all`) | the line of the owner after the merge of PR 83 and the release of the Simulator (erase the device first) |
 | U-77e, U-72e | U-77e to Worker-G2 after U-74g; U-72e to the first free of S1 and G1 after the merge of PR 83 | worktree `rn-u-77e` is ready | the lines |
 
 No Jest, `npm test`, `tsc` or build on the machine while `/tmp/coachcal-rn-sim.lock` exists (the load of three Jest
