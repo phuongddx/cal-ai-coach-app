@@ -17,7 +17,8 @@ import type { CoachCalApi } from '../../data/api/scanClient';
 import { buildScanRequest, isScanApiError } from '../../data/api/scanClient';
 import type { DiaryEntry, EntryDetailUpsert } from '../../data/repos/diaryEntryRepository';
 import { newUuid } from '../../data/sync/uuid';
-import { noopScanActivity } from './scanActivity';
+import { confidenceTier } from '../../design/components/ConfidenceBadge';
+import { ACTIVITY_MAX_MS, activityFailureReason, noopScanActivity } from './scanActivity';
 import {
   MEAL_SLOTS,
   type CorrectionKind,
@@ -25,6 +26,7 @@ import {
   type PickedFood,
   type ResultItem,
   type ReviewFigures,
+  type ScanActivityContent,
   type ScanActivityPort,
   type ScanCapture,
   type ScanItem,
@@ -35,11 +37,11 @@ import {
 } from './scanTypes';
 
 export type ScanModelTiming = {
-  /** The Live Activity ends itself this long after the save (60 s). */
-  activityLifetimeMs: number;
+  /** The Live Activity ends itself this long after it started (8 h), if nothing ended it first. */
+  activityMaxMs: number;
 };
 
-export const DEFAULT_TIMING: ScanModelTiming = { activityLifetimeMs: 60_000 };
+export const DEFAULT_TIMING: ScanModelTiming = { activityMaxMs: ACTIVITY_MAX_MS };
 
 export type ScanModelOptions = {
   api: CoachCalApi;
@@ -202,7 +204,12 @@ export function createScanModel(options: ScanModelOptions) {
   const listeners = new Set<Listener>();
   // `analyzeTask`/`workTask` of the Swift model: a generation, bumped on cancel and on every start.
   let generation = 0;
+  // The scan's Live Activity: `activitySession` is bumped by every start and every end, so a start that
+  // resolves after its scan ended can tell it is stale and ends itself.
   let activityId: string | null = null;
+  let activitySession = 0;
+  let activityStarted: Promise<string | null> | null = null;
+  let activityTimer: ReturnType<typeof setTimeout> | null = null;
   // The next item id of the review: a counter, so an id is never reused after a removal.
   let nextItemId = 0;
 
@@ -218,6 +225,7 @@ export function createScanModel(options: ScanModelOptions) {
     generation += 1;
     const mine = generation;
     set({ isAnalyzing: true, phase: { kind: 'analyzing' }, ...(thumb === undefined ? {} : { captureThumb: thumb }) });
+    startScanActivity();
     // The API call starts at once; a synchronous throw is a failed call, like a thrown Swift Task.
     const work = (async () => api.analyzeFood(request))();
     void finishAnalyzing(work, mine);
@@ -252,6 +260,7 @@ export function createScanModel(options: ScanModelOptions) {
   function cancelAnalyzing(): void {
     if (!state.isAnalyzing) return;
     generation += 1;
+    void endScanActivity();
     set({ phase: { kind: 'capture' }, isAnalyzing: false });
   }
 
@@ -273,6 +282,7 @@ export function createScanModel(options: ScanModelOptions) {
       mealTitle: INITIAL_TITLE,
       phase: { kind: 'review' },
     });
+    updateScanActivity('ready');
   }
 
   function route(error: unknown): void {
@@ -280,10 +290,13 @@ export function createScanModel(options: ScanModelOptions) {
     if (isScanApiError(error) && error.kind === 'envelope' && error.code === 'FREE_LIMIT_REACHED') {
       // The limit and the reset day belong to the server: an envelope without an entitlement yields none.
       set({ phase: { kind: 'quotaReached', entitlement: error.entitlement ?? null } });
+      void endScanActivity();
     } else if (isScanApiError(error) && error.isBarcodeNotFound) {
       set({ phase: { kind: 'failed', failure: 'barcodeNotFound' } });
+      updateScanActivity('failed');
     } else {
       set({ phase: { kind: 'failed', failure: 'analysisFailure' } });
+      updateScanActivity('failed');
     }
   }
 
@@ -293,14 +306,17 @@ export function createScanModel(options: ScanModelOptions) {
   }
 
   function retry(): void {
+    void endScanActivity();
     set({ phase: { kind: 'capture' } });
   }
 
   function retake(): void {
+    void endScanActivity();
     set({ result: null, captureThumb: null, phase: { kind: 'capture' } });
   }
 
   function startNewScan(): void {
+    void endScanActivity();
     set({ result: null, captureThumb: null, savedEntryIds: [], savedKcal: null, phase: { kind: 'capture' } });
   }
 
@@ -403,7 +419,7 @@ export function createScanModel(options: ScanModelOptions) {
       set({ savedKcal: mealKcalOf(state), phase: { kind: 'saved' } });
       await persistSavedMeal();
       await loadSavedContext();
-      await startBoundedLiveActivity();
+      await endScanActivity();
     } catch {
       // Local-first write failure keeps the review open so Save can retry from a clean slate: the
       // rolled-back transaction left nothing behind.
@@ -428,7 +444,6 @@ export function createScanModel(options: ScanModelOptions) {
     notify?.();
     set({ savedEntryIds: [], savedKcal: null, phase: { kind: 'review' } });
     isUndoing = false;
-    await endLiveActivityImmediately();
     await loadSavedContext();
   }
 
@@ -471,32 +486,68 @@ export function createScanModel(options: ScanModelOptions) {
     }
   }
 
-  /**
-   * ENG-04: a bounded Live Activity right after a successful save that ends itself ~60 s later; undo
-   * can shorten that window. A refusal is silent: Live Activities are optional.
-   */
-  async function startBoundedLiveActivity(): Promise<void> {
+  // MARK: - Live Activity (U-78)
+
+  /** What the activity shows right now. The ED-safe flag is read per call; in ED-safe mode no figure goes out: `kcal` is null and
+   * `caloriesRemaining` is 0 (the field keeps its name, the contract of the App Group payload). */
+  function activityContent(stage: ScanActivityContent['stage']): ScanActivityContent {
+    const isEdSafe = options.readIsEdSafe?.() ?? false;
     const remaining = state.todayKcal === null ? 0 : (state.goalKcal ?? 0) - state.todayKcal;
-    const started = await activity
-      .start({ mealSlot: state.mealSlot }, { caloriesRemaining: remaining, isEdSafe: options.readIsEdSafe?.() ?? false })
-      .catch(() => null);
-    if (started === null) return;
-    activityId = started;
-    // Each activity ends itself on its own timer, independent of what the shared slot holds now: a
-    // second scan saved before the timer fires must not orphan this one or end the newer one.
-    const timer = setTimeout(() => {
-      if (activityId === started) activityId = null;
-      void activity.end(started).catch(() => undefined);
-    }, timing.activityLifetimeMs);
-    // A pending 60 s timer must never hold a Node process (tests, scripts) open.
-    (timer as unknown as { unref?: () => void }).unref?.();
+    const ready = stage === 'ready' && state.result !== null;
+    const failure = state.phase.kind === 'failed' ? state.phase.failure : 'analysisFailure';
+    return {
+      caloriesRemaining: isEdSafe ? 0 : remaining,
+      isEdSafe,
+      stage,
+      thumb: state.captureThumb,
+      title: ready ? state.mealTitle : null,
+      kcal: ready && !isEdSafe ? state.review.mealKcal : null,
+      confidence: ready && state.result !== null ? confidenceTier(state.result.scanConfidence) : null,
+      itemCount: ready && state.result !== null ? state.result.items.length : null,
+      failureReason: stage === 'failed' ? activityFailureReason(failure) : null,
+    };
   }
 
-  async function endLiveActivityImmediately(): Promise<void> {
-    if (activityId === null) return;
+  /** Starts when the scan starts. A refusal (or a throw) is silent: Live Activities are optional. */
+  function startScanActivity(): void {
+    void endScanActivity();
+    activitySession += 1;
+    const mine = activitySession;
+    const started = (async () => activity.start({ mealSlot: state.mealSlot }, activityContent('processing')))().catch(() => null);
+    activityStarted = started;
+    void started.then((id) => {
+      if (id === null) return;
+      if (mine !== activitySession) {
+        // The scan ended while the system was still starting it.
+        void activity.end(id).catch(() => undefined);
+        return;
+      }
+      activityId = id;
+      // Bounded: if nothing ended it, it ends itself. A pending timer must never hold a Node process open.
+      activityTimer = setTimeout(() => void endScanActivity(), timing.activityMaxMs);
+      (activityTimer as unknown as { unref?: () => void }).unref?.();
+    });
+  }
+
+  function updateScanActivity(stage: ScanActivityContent['stage']): void {
+    const started = activityStarted;
+    if (started === null) return;
+    const mine = activitySession;
+    const content = activityContent(stage);
+    void started.then((id) => {
+      if (id !== null && mine === activitySession) void activity.update(id, content).catch(() => undefined);
+    });
+  }
+
+  /** Ends the current activity, once. A start still in flight sees the bumped session and ends itself. */
+  async function endScanActivity(): Promise<void> {
+    activitySession += 1;
+    if (activityTimer !== null) clearTimeout(activityTimer);
+    activityTimer = null;
+    activityStarted = null;
     const current = activityId;
     activityId = null;
-    await activity.end(current).catch(() => undefined);
+    if (current !== null) await activity.end(current).catch(() => undefined);
   }
 
   return {
@@ -525,6 +576,8 @@ export function createScanModel(options: ScanModelOptions) {
 
     save,
     undo,
+    /** The screen is going away: the Live Activity of an unfinished scan ends with it. */
+    dispose: endScanActivity,
 
     // Getters for tests and non-view callers. A view must read `state.review` instead (the compiler caches
     // `model.method()` calls on the model's stable identity).

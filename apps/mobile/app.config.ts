@@ -137,7 +137,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
             displayName: 'CoachCal Calories',
             description: "Today's remaining kcal at a glance.",
             ios: {
-              supportedFamilies: ['systemSmall'],
+              // One widget, four families (U-78): home small and medium, Lock Screen circular and rectangular.
+              supportedFamilies: ['systemSmall', 'systemMedium', 'accessoryCircular', 'accessoryRectangular'],
               initialLayout: 'src/widgets/CaloriesWidget.tsx',
             },
           },

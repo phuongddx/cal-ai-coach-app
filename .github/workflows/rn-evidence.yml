@@ -83,6 +83,17 @@ jobs:
         working-directory: apps/mobile
         run: npx expo prebuild --platform ios
 
+      # The podspecs write into node_modules when CocoaPods evaluates them: expo-updates copies
+      # its vendored bspatch into ios/EXUpdates/BSPatch. A restored ios/ holds the Pods project
+      # that references those files, but node_modules comes fresh from npm ci, so a hit without
+      # this step fails the build with "Build input file cannot be found" (run 46223720107).
+      # pod install on the restored Podfile.lock regenerates what the podspecs write and keeps
+      # the build incremental; the build step prints its duration.
+      - name: Pod install on a cache hit (the podspecs write into node_modules)
+        if: steps.cache.outputs.cache-hit == 'true'
+        working-directory: apps/mobile/ios
+        run: pod install
+
       - name: Build the app for the Simulator
         working-directory: apps/mobile
         run: |
