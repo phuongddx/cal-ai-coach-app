@@ -9,7 +9,11 @@
  * so screens subscribe with `useSyncExternalStore(model.subscribe, model.getSnapshot)` and read
  * the returned snapshot — its identity is stable between two changes and new after each (U-84).
  * A bare `model.stats` read is memoized on the model under the React Compiler and freezes on the
- * first value (U-77f); `getRevision` stays for callers that want the bare counter.
+ * first value (U-77f); `getRevision` stays for callers that want the bare counter. The refresh
+ * trigger (U-77h): the model takes the sync runtime's re-read signal — the same `subscribe`
+ * TodayModel takes — and refreshes on every signal, restoring the ValueObservation trigger the
+ * first port lost; `dispose()` unsubscribes it. NativeTabs mounts every tab at launch, so the
+ * mount refresh alone would keep the first (empty) snapshot on screen forever.
  */
 import type { UserTarget } from '../../data/repos/targetRepository';
 
@@ -36,6 +40,8 @@ export interface ProfileModelDeps {
   now: () => Date;
   /** The route binds this to the stats queries over the data environment. */
   loadStats: () => Promise<ProfileStats>;
+  /** The re-read signal: fires after every local write and sync run (`makeRuntimeSubscribe()`). */
+  subscribe: (listener: () => void) => () => void;
 }
 
 const MONTH_ABBREVIATIONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -61,11 +67,15 @@ export class ProfileModel {
 
   private revision = 0;
   private readonly subscribers = new Set<() => void>();
+  private readonly unsubscribeRuntime: () => void;
 
   constructor(deps: ProfileModelDeps) {
     this.ownerId = deps.ownerId;
     this.now = deps.now;
     this.loadStats = deps.loadStats;
+    this.unsubscribeRuntime = deps.subscribe(() => {
+      void this.refresh();
+    });
   }
 
   // -- React seam ------------------------------------------------------------
@@ -92,6 +102,11 @@ export class ProfileModel {
     return this.now();
   }
 
+  /** Unsubscribes the re-read signal; the route calls it on unmount (TodayModel.dispose). */
+  dispose(): void {
+    this.unsubscribeRuntime();
+  }
+
   /** The 30-day window start as a day key (ProfileModel.dayString over now−29d). */
   monthStartDay(): string {
     const start = new Date(this.now().getTime() - 29 * 24 * 60 * 60 * 1000);
@@ -101,7 +116,7 @@ export class ProfileModel {
     return `${y}-${m}-${d}`;
   }
 
-  /** Re-reads the stats snapshot; the route calls it when the screen appears. */
+  /** Re-reads the stats snapshot; the mount, the focus effect and every re-read signal call it. */
   async refresh(): Promise<void> {
     this.stats = await this.loadStats();
     this.touch();

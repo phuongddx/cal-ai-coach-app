@@ -146,6 +146,32 @@ export function notifyLocalMutation(): void {
   void getSyncRuntime().then((runtime) => runtime.notifyLocalWrite());
 }
 
+/**
+ * The sync runtime's subscribe, callable before the runtime resolves: early listeners wait for it.
+ * The route files bind their models' re-read signal with it (Today since U-79, Profile since
+ * U-77h) — moved here from the Today route so both routes import the same helper.
+ */
+export function makeRuntimeSubscribe(): (listener: () => void) => () => void {
+  let runtime: SyncRuntime | null = null;
+  const waiting: Array<{ listener: () => void; unsubscribe: (() => void) | null }> = [];
+  void getSyncRuntime().then((resolved) => {
+    runtime = resolved;
+    for (const entry of waiting.splice(0)) {
+      entry.unsubscribe = resolved.subscribe(entry.listener);
+    }
+  });
+  return (listener) => {
+    if (runtime !== null) return runtime.subscribe(listener);
+    const entry: { listener: () => void; unsubscribe: (() => void) | null } = { listener, unsubscribe: null };
+    waiting.push(entry);
+    return () => {
+      entry.unsubscribe?.();
+      const index = waiting.indexOf(entry);
+      if (index >= 0) waiting.splice(index, 1);
+    };
+  };
+}
+
 /** Test hook: forget the memoized runtime. */
 export function resetSyncRuntimeForTests(): void {
   detachSession?.();

@@ -38,13 +38,14 @@ jest.mock('../../../data/environment', () => ({ getDataEnvironment: () => mockEn
 jest.mock('../../../data/sync/runtime', () => ({
   notifyLocalMutation: jest.fn(),
   // The runtime resolves at once; its listener set is what the test inspects for a leak.
-  getSyncRuntime: () =>
-    Promise.resolve({
-      subscribe: (listener: () => void) => {
-        mockListeners.add(listener);
-        return () => mockListeners.delete(listener);
-      },
-    }),
+  makeRuntimeSubscribe:
+    () =>
+    (listener: () => void): (() => void) => {
+      mockListeners.add(listener);
+      return () => {
+        mockListeners.delete(listener);
+      };
+    },
 }));
 jest.mock('../../../spike/firstRender', () => ({ writeFirstRender: jest.fn() }));
 jest.mock('../todayReaders', () => ({
