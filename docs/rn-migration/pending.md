@@ -17,14 +17,14 @@ its end by two to three hours.
 | 1 | Diary: the sheets at the height of their frames (U-74g; the rows are done) | Worker-G2 | 12:30 |
 | 2 | Tests (QA-02, QA-03) and the rows whose note is stale (PL-14, BE-07, CO-05) | owner | 13:00 |
 | 3 | Widgets and Live Activity, stage A (PR 83) | Worker-S2 | 13:00 |
-| 4 | Onboarding (OB-01 to OB-10) | Worker-S1, GitHub runner | 16:00 |
-| 5 | Progress and Coach (PG-01 to PG-04, CH-01) | Worker-G1, GitHub runner | 16:30 |
-| 6 | Data and network (DB-01 to DB-07, NW-01, NW-04, PL-03, PL-04): an owner pull request citing the integration job and the device flows where they cover a row; a sweep with the API on the machine for the rest, after stage B | owner; a worker after stage B | 17:30 |
-| 7 | Profile, Settings, Billing (PR-01 to PR-03) | Worker-G2 after U-74g, GitHub runner (worktree `rn-u-77e` is ready) | 17:30 |
-| 8 | Scan (SC-01 to SC-07) | the first free of S1 and G1, after the merge of PR 83, GitHub runner | 18:30 |
+| 4 | Onboarding (OB-01 to OB-10) | Worker-S2 from S1 (stopped on a card) until the line of stage B, then S1 or G2; GitHub runner | 14:30 |
+| 5 | Progress and Coach (PG-01 to PG-04, CH-01) | Worker-G1, GitHub runner (run 46221639378 ends about 11:40) | 13:00 |
+| 6 | Data (U-87): DB-01, DB-04 to DB-07 and PL-03 on GitHub (Worker-G2), the rows DB-02, DB-03, PL-04, NW-01, NW-04 and BE-07 with the API on the machine after stage B, or on GitHub once the API is in the workflow (an owner pull request) | Worker-G2; owner | 15:30 without the API; 18:00 with it on the machine |
+| 7 | Profile, Settings, Billing (PR-01 to PR-03) | Worker-S1 when its card is answered (worktree `rn-u-77e` is ready), else Worker-G2 after U-87 | 14:00 with S1; 17:00 without |
+| 8 | Scan (SC-01 to SC-07) | Worker-G1 beside U-75e, GitHub runner; no change under features/scan before the merge of PR 83 | 14:30 |
 | 9 | Platform on the Simulator (PL-11, PL-12, PL-17 by stage B; PL-01, PL-05, PL-08 by citation) | Worker-S2 on the machine | 19:00 |
 | 10 | Notifications (PL-10, U-24) | Worker-S2 | 20:00 |
-| 11 | The tag `archive/swiftui-final`, PR 61, the final report | owner | 22:00 |
+| 11 | The tag `archive/swiftui-final`, PR 61, the final report | owner | 21:00 to 22:00 |
 
 Rows that wait for Phương (they stay `partial` until he acts; the report lists the steps): NW-03, BE-06,
 BE-09, BE-10, BE-12, PL-09, PL-15, and on a real device the looks of PL-11, PL-12 and PL-13.
@@ -32,12 +32,15 @@ BE-09, BE-10, BE-12, PL-09, PL-15, and on a real device the looks of PL-11, PL-1
 | Unit | Worker (thread) | State | Next |
 |---|---|---|---|
 | PR 86 (the runner caches the prebuild output) | owner | merged `b456a04` at 10:43: its first cold run 46218351867 green in 36 m 24 s (build 1176 s, the four flows at 0 failed); the cold run on `main` with the seven flows that need no API, 46221723444, runs since 10:44 (the owner waits on it) | when it ends: one warm run to measure; the number into findings U-82b and into the threads of the workers; seven flows at 0 failed close PL-01, PL-05 and QA-03 |
-| U-73e onboarding | Worker-S1 (a7b1579a) | STOPPED: S1 left Phương a card (try x86sim or keep the macOS runner) and waits for his answer; the coordination server refuses a message of the owner there; its run 46220838364 runs since 10:32 (the owner waits on a watcher, pid 17347) | Phương answers the card (the decision of 28 November: the macOS runner); if he has not at 11:27, G2 takes the rows after U-74g and S1 takes U-77e when it resumes |
+| U-73e onboarding | Worker-S1 (a7b1579a) | STOPPED: S1 left Phương a card (try x86sim or keep the macOS runner) and waits for his answer; the coordination server refuses a message of the owner there; its run 46220838364 runs since 10:32 (the owner waits on a watcher, pid 17347) | Phương answers the card (the decision of 28 November: the macOS runner) and takes U-77e; until then S2 holds the first pass of the unit (thread 0edf987e) and G2 continues it after U-74g |
 | U-74g | Worker-G2 (266c7f13) | two runs died the same way: the dumps of axe are empty on this Simulator session while the welcome is on screen (read by the owner at 10:36 to 10:38); the reboot cured the empty dumps (a real tree by hand at 10:44); run 3 from 10:44 with a wait of G2; the estimate of G2: the pull request about 12:00 | after the pull request of U-74g: U-73e (the rows of onboarding, if S1 is still stopped), else U-77e on GitHub (worktree `rn-u-77e`) |
 | U-75e progress and coach | Worker-G1 (37b5971b) | the flow is pushed; one run 46221639378 dispatched 10:43 (old workflow, warm), ends about 11:40; G1 has a wait on it; head `611eeba` (main with PR 86 merged) | the report; the estimate of G1: the pull request at the earliest 13:00 |
 | PR 83 (U-78 stage A) | Worker-S2 (4acddbeb) | the review of the correction (`reviews/U-78-PR-83-correction.md`): the code answers every item; FAIL on two points of the findings (six changed test sentences without rows; a quoted log line rewritten); S2 repaired them (head `42130a2`, read by the owner); the push started a new evidence run 46221844608 (the paths filter holds on the whole diff of the pull request) and the run of `6c77a05` is replaced; the owner waits on a watcher of the new run | merge when RN CI and 46221844608 are green (about 11:50); then the line for part two |
 | U-78b stage B | Worker-S2 (d4d8ac53) | part one done: the flow with switches for the steps never tried and the plan with fourteen blocks under `/tmp/u78b`; five notes where the brief differs from the repo (the frames are in sections 15 and 18 of FRAMES.md; one widget in the gallery, the ED-Safe flag by the payload; the labels of the capture screen; the size limit of `shot()`; no `shutdown all`) | the line of the owner after the merge of PR 83 and the release of the Simulator (erase the device first) |
-| U-77e, U-72e | U-77e to Worker-G2 after U-74g; U-72e to the first free of S1 and G1 after the merge of PR 83 | worktree `rn-u-77e` is ready | the lines |
+| U-72e scan | Worker-G1 (04ed1a4c) | dispatched 10:59 (receipt d9a495f7), worktree `rn-u-72e`; the thread of U-75e comes first when its wait fires | the report |
+| U-73e first pass | Worker-S2 (0edf987e) | dispatched 10:59 (receipt d78a8069), worktree `rn-u-73e-b` from S1's head; the owner wakes S2 at about 11:27 | the handover or the pull request before the line of stage B |
+| U-87 data | Worker-G2 (41a453ba) | dispatched 10:59 (receipt c04ca4c6), worktree `rn-u-87`; the flow and one dispatch now, the rows after U-74g | the report |
+| U-77e | Worker-S1 when its card is answered, else Worker-G2 after U-87 | worktree `rn-u-77e` is ready | the line |
 
 No Jest, `npm test`, `tsc` or build on the machine while `/tmp/coachcal-rn-sim.lock` exists (the load of three Jest
 runners broke the first flow of the capture of U-74g at 10:15). Workers log under `/tmp/<unit>-*.log`, never in `rn-logs`: the wildcard cleanup of the owner at 10:06 removed
