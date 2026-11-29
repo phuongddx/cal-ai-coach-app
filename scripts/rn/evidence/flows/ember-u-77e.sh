@@ -13,9 +13,11 @@
 #          u77e-78-paywall-loading-light (a race; derived with the reason when the state does not
 #          outlast the first dump)  u77e-79-paywall-failed-light  u77e-80-paywall-failed-dark
 #          u77e-19-cancel-flow-light  u77e-58-cancel-flow-dark
-#   PR-03  u77e-68-edit-goal-light  u77e-69-edit-goal-dark  u77e-70-edit-goal-edsafe-light
-#          (a goal under the minimum, next to 71: derived without a shot — the wheel's lowest
-#          item is 40, the engine's flat minimum, so no caution card is reachable from the UI)
+#   PR-03  derived without shots: the edit goal sheet cannot open — the Goal weight row reports
+#          disabled by the route's compiler-cached empty stats (apps/mobile/src/app/(tabs)/
+#          profile.tsx, the U-74 defect class; the store verified seeded), so frames 68, 69 and
+#          70 stay uncaptured this round, and a goal under the minimum is unreachable from the
+#          UI (the wheel's lowest item is 40, the engine's flat minimum)
 #   PL-14  u77e-43-export-no-data-light  u77e-44-export-no-data-dark
 #          u77e-45-export-share-cancelled-light  u77e-46-export-share-cancelled-dark
 #          (write failed, 41/42: derived without a shot — no fixture and no Debug-console switch
@@ -119,6 +121,41 @@ tap_row() {
   tap_label "$1" && return 0
   tap_label_xy "$1" "Button" && return 0
   tap_label_xy "$1"
+}
+
+# tap_row_labeled <prefix>: the first dump element whose label STARTS WITH the prefix, tapped at
+# its center. SettingsRow composes the accessible label of a row with a value as "Label, value"
+# (settingsA11yLabel in apps/mobile/src/design/components/SettingsRow.tsx), so "Goal weight" is
+# never an exact label on the profile — the machine run of 2026-11-29 19:00 proved it (the text
+# was in the tree, no element carried it exactly).
+tap_row_labeled() {
+  local prefix="$1" line x y w h cx cy
+  ui_dump >/dev/null || { bad "ui_dump failed before tapping '$prefix'"; return 1; }
+  line="$(ui_labels | awk -F'\t' -v p="$prefix" 'index($1, p) == 1 {print; exit}')"
+  if [ -z "$line" ]; then
+    bad "no element with a label starting '$prefix' in the tree"
+    return 1
+  fi
+  x="$(cut -f3 <<<"$line")"; y="$(cut -f4 <<<"$line")"
+  w="$(cut -f5 <<<"$line")"; h="$(cut -f6 <<<"$line")"
+  cx="$(awk -v x="$x" -v w="$w" 'BEGIN {printf "%d", x + w / 2}')"
+  cy="$(awk -v y="$y" -v h="$h" 'BEGIN {printf "%d", y + h / 2}')"
+  echo "  tap label-starting '$prefix' at ($cx, $cy) — full label: $(cut -f1 <<<"$line")"
+  tap_xy "$cx" "$cy"
+}
+
+# disabled_prefix_in_tree <prefix>: ok when a dump element whose label starts with the prefix
+# reports enabled=false (the composed row label — see tap_row_labeled).
+disabled_prefix_in_tree() {
+  local prefix="$1"
+  ui_dump >/dev/null || { bad "ui_dump failed before checking '$prefix'"; return 1; }
+  if jq -e --arg p "$prefix" '.. | objects | select(((.AXLabel? // "") | startswith($p)) and (.enabled == false))' \
+    "$DUMP_FILE" >/dev/null 2>&1; then
+    ok "an element labeled '${prefix}…' reports disabled"
+    return 0
+  fi
+  bad "no element labeled '${prefix}…' reports disabled"
+  return 1
 }
 
 # --- 0. the device ------------------------------------------------------------------------------
@@ -238,12 +275,21 @@ step "tap the export row, dismiss the system share sheet"
 ensure_on_screen "Export diary as CSV"
 sleep 1
 tap_row "Export diary as CSV" || { sleep 5; tap_row "Export diary as CSV" || bad "the export row did not take the tap"; }
-sleep 2
-if ! tap_label "Cancel"; then
-  sleep 2
-  tap_label "Cancel" || axe gesture swipe-from-bottom-edge --udid "$UDID" >/dev/null 2>&1 || bad "neither Cancel nor the swipe dismissed the share sheet"
+sleep 4   # the sheet presentation
+# The machine run of 19:08: the sheet presented the file ("CoachCal Data, Text Document · 11 KB",
+# Copy / Save to Files) and draws NO Cancel — the iOS 26 activity view has none and its remote
+# tree never answers a Cancel label. A tap outside the sheet dismisses it as a cancelled share;
+# a drag down along the sheet is the fallback.
+ui_dump >/dev/null && cp "$DUMP_FILE" "$EV_DIR/PL-14/ui-dump-share-sheet.json" 2>/dev/null || true
+tap_xy 200 200 || true
+sleep 1.5
+if ! wait_for_text "Not shared" 10; then
+  axe swipe --start-x 200 --start-y 650 --end-x 200 --end-y 950 --udid "$UDID" >/dev/null 2>&1 || true
+  sleep 1.5
+  tap_xy 200 150 || true
+  sleep 1.5
+  wait_for_text "Not shared" 15 || bad "the cancelled-share row did not appear after the dismissal"
 fi
-wait_for_text "Not shared" 20 || bad "the cancelled-share row did not appear"
 sleep 1
 shot_u77e PL-14 "u77e-45-export-share-cancelled-light" || true
 sim_appearance dark; sleep 3
@@ -304,40 +350,24 @@ shot_u77e PR-02 "u77e-58-cancel-flow-dark" || true
 sim_appearance light; sleep 2
 tap_row "Back" || true   # the header's back; never the destructive primary
 
-# --- 9. the edit goal sheet (PR-03, frames 68, 69, 70; a goal under the minimum derived) ----------
+# --- 9. the edit goal sheet (PR-03): blocked by a difference of the app outside this unit --------
+# The machine run of 19:06: every stat of the profile reads em-dash while the store holds the
+# seeded persona (user_targets 2150/74/82.4 for the demo user, verified in the app's
+# Documents/SQLite/coachcal.db). The React Compiler caches the route's `model.stats` read (a
+# mutable model whose identity never changes — the U-74 defect class; Jest does not run the
+# compiler, so no unit test fails first), the route passes the cached empty stats and
+# editTargets === null, and the Goal weight row reports disabled: the sheet cannot open. The
+# correction reads the state through a replaced snapshot and touches
+# apps/mobile/src/app/(tabs)/profile.tsx — a file under src/app, outside this unit's writable
+# scope, so the rows of PR-03 are derived and the cause goes to the findings.
 
-step "the edit goal sheet in light and dark"
+step "the edit goal sheet: the Goal weight row is disabled by the route's compiler cache"
 link "coachcal://profile" "" 20
 wait_for_text "Goal weight" 30 || bad "the profile did not open"
-tap_row "Goal weight" || bad "the goal weight row did not take the tap"
-wait_for_text "Save goal" 20 || bad "the edit goal sheet did not open"
-sleep 1.5
-shot_u77e PR-03 "u77e-68-edit-goal-light" || true
-sim_appearance dark; sleep 3
-shot_u77e PR-03 "u77e-69-edit-goal-dark" || true
-sim_appearance light; sleep 2
-tap_row "Close" || true
-
-step "the edit goal sheet under ED-Safe (frame 70): no daily target section"
-skip "a goal under the minimum (next to 71): the wheel's lowest item is 40, the engine's flat minimum (TargetEditSheet.tsx GOAL_WEIGHT_ITEMS), so no caution card is reachable from the UI; the frame's height-based floor is not built"
-app_open "Today" 120 --ccEDSafe
-link "coachcal://profile" "" 20
-wait_for_text "Goal weight" 30 || bad "the profile did not open under ED-Safe"
-tap_row "Goal weight" || bad "the goal weight row did not take the tap under ED-Safe"
-wait_for_text "Save goal" 20 || bad "the edit goal sheet did not open under ED-Safe"
 sleep 2
-if ui_dump >/dev/null; then
-  if grep -qF "Daily target" "$DUMP_FILE"; then
-    bad "the daily target section is on the sheet under ED-Safe"
-  else
-    ok "the daily target section is collapsed under ED-Safe"
-  fi
-else
-  bad "ui_dump failed on the ED-Safe edit goal sheet"
-fi
-shot_u77e PR-03 "u77e-70-edit-goal-edsafe-light" || true
-tap_row "Close" || true
-app_relaunch "Today" 90   # clears --ccEDSafe
+disabled_prefix_in_tree "Goal weight" || true
+skip "frames 68, 69, 70: the edit goal sheet cannot open — the Goal weight row reports disabled by the route's compiler-cached empty stats (apps/mobile/src/app/(tabs)/profile.tsx, ProfileRoute's model.stats read; the U-74 defect class) — derived rows, the owner writes the correction"
+skip "a goal under the minimum (next to 71): the wheel's lowest item is 40, the engine's flat minimum (TargetEditSheet.tsx GOAL_WEIGHT_ITEMS), so no caution card is reachable from the UI; the frame's height-based floor is not built"
 
 # --- 10. put the Simulator back ----------------------------------------------------------------
 
