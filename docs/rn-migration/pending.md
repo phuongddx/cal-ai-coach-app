@@ -27,6 +27,18 @@ build cache did not shorten the build until PR 86).
 | U-80 stage B | nobody | needs a build and the Simulator: with U-78 stage B | - |
 | PR 61 (U-70) | Worker-S1 | `a1c9c25`; merges LAST | the last merge of main and the lines for the workflows right before the tag |
 
+## The disk and the native build (10:20)
+
+The data volume has 6 GB free of 460 (the other projects build here too). The native build of stage B (the
+widgets, the Live Activity and the icon: briefs/U-78b.md) needs 6 GB before it starts and 5.3 GB during; the
+owner gives the disk back afterwards. Before the line to Worker-S2: erase the Simulator device when nobody holds
+it (`xcrun simctl shutdown all && xcrun simctl erase A902237E-29DE-4A6F-9E93-23199FC2107F`: its data was 3.5 GB
+of the 3.5 GB of all devices; the harness installs and seeds again), check out origin/main in rn-native, and read
+8 GB free. If that is not enough, stage B runs on the GitHub runner for the home screen widgets and the icon,
+and the Lock Screen rows are "needs a hand". The owner deleted the old logs of rn-logs (461 MB) at 10:20 with
+the `*.log` pattern: the logs `g2-u74f-ember*.log` that findings U-74 cite as the record of its runs are gone;
+the transcripts in the repository are the record.
+
 ## For the next owner pull request
 
 - Rule 10 of `standing-orders.md`: the verdict of a pull request that changes the app adds the pull_request run of
