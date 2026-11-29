@@ -193,8 +193,8 @@ water_card_label() {
 # The goal-weight wheel's SELECTED value: with PR 99 the wheel opens scrolled to its selection,
 # so the selected row is the middle bare-kg row of the viewport (not the first or the last).
 wheel_selected() {
-  ui_labels | awk -F'\t' '$1 ~ /^[0-9]+ kg$/ {print $1 "\t" $4}' \
-    | sort -t"$(printf '\t')" -k2,2n \
+  ui_labels | awk -F'\t' '$1 ~ /^[0-9]+ kg$/ && $4 > 100 && $4 < 800 {print $1 "\t" int($4)}' \
+    | sort -t"$(printf '\t')" -k2,2n -u \
     | awk -F'\t' '{a[NR] = $1} END {if (NR > 0) print a[int((NR + 1) / 2)]}'
 }
 
@@ -326,11 +326,17 @@ else
   bad "the search did not reach results (DB-04 without its picture)"
 fi
 # The row is a Button (dump session 2026-11-29: x=29 y=378 w=344 h=60); re-dump and tap directly,
-# no header tap in between.
-tap_label_xy "Add food, White Rice, Cooked" Button \
-  || { sleep 2; tap_label_xy "Add food, White Rice, Cooked" Button; } \
-  || axe tap --label "Add food, White Rice, Cooked" --udid "$UDID" >/dev/null 2>&1 \
-  || bad "the White Rice search row was not tappable"
+# no header tap in between. Three attempts: the tree sheds the list rows for a dump or two right
+# after the shot on the machine (try 3), then hands them back.
+TAPPED=""
+for att in 1 2 3; do
+  if tap_label_xy "Add food, White Rice, Cooked" Button; then TAPPED=1; break; fi
+  sleep 2
+done
+if [ -z "$TAPPED" ]; then
+  axe tap --label "Add food, White Rice, Cooked" --udid "$UDID" >/dev/null 2>&1 \
+    || bad "the White Rice search row was not tappable"
+fi
 wait_for_text "Per 100 g values" 15 || true
 if ui_dump >/dev/null; then
   OPEN_G="$(jq -r '.. | objects | select(.AXLabel == "White Rice, Cooked") | .AXValue // empty' "$DUMP_FILE" 2>/dev/null | tail -1)"
