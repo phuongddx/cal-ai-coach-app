@@ -32,7 +32,9 @@ Closed at this stage: the PL-17 note "the current production icon is RGBA and mu
 the App Store" — the store icon is now the flat light PNG and the compliance check fails if it ever
 carries alpha again.
 
-**Open for stage B (a unit with a build):** the icon on a home screen — light, dark and tinted —
+**Stage B (U-78b, 2026-11-29, iOS 26.4 Simulator):** the icon on a home screen: light (frame 92) matches; dark (93) and tinted (95) show the right colours but the centre of the ring is filled where the frame's ring is open (cause not established); the splash picture is `evidence/PL-17/u78b-splash-launch.png`. Pictures in `evidence/PL-17/`, rows in `evidence/ember/U-80.md`. Not done: the back-deployed renditions on iOS 18 (the machine has the iOS 18.4 runtime; no run) and the Icon Composer comparison by a person.
+
+**Was open for stage B (a unit with a build):** the icon on a home screen — light, dark and tinted —
 next to frames 92 and 93; the splash picture on a launch; the back-deployed renditions of the
 `.icon` on iOS 18. The steps only a person does (open the bundle in Icon Composer, compare the six
 appearances with `composer/*.png`, save) are written down for Phương in the findings.
@@ -55,6 +57,8 @@ Stage A is JavaScript only; nothing has been seen on a device. Details and per-f
   (every literal is a token value, and the named values are present).
 - No High Contrast variant exists for the widgets (deviation): the widget environment has no contrast flag.
 
-**Open for stage B (a unit with a native slot):** rebuild the dev client with the new families; see each frame on a
+**Stage B (U-78b, 2026-11-29, iOS 26.4 Simulator):** the dev client was rebuilt with `ExpoWidgetsTarget.appex`, `NSSupportsLiveActivities` and the icon bundle. Seen on the device: small widget light, dark and ED-Safe (frames 85, 86), medium light, dark and ED-Safe (87, 104), Live Activity ready on the Lock Screen and in the app (89), expanded Island (90), ED-Safe activity (91), failed (107). Differences are in `evidence/ember/U-78.md`: fixture numbers, no "2 of 3 meals" line in ED-Safe, cut titles, no failure reason line, the compact island pill is empty. Not seen: Lock Screen widgets (88), processing (105, 106), the compact and minimal island. The thumb copy and the `ProgressView` with no value were not checked.
+
+**Was open for stage B (a unit with a native slot):** rebuild the dev client with the new families; see each frame on a
 device and compare with 85-91 and 104-107; the thumb copy into the App Group; the `ProgressView` with no value; the
 Dynamic Island. The failure reasons of frame 107 need U-72's error-code mapping.

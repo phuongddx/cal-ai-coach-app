@@ -14,6 +14,7 @@ import { createSeedDataManager, DEMO_USER_ID } from '../../../data/repos/seedDat
 import { createTargetRepository } from '../../../data/repos/targetRepository';
 import { createTrackingRepository } from '../../../data/repos/trackingRepository';
 
+import { addDays, dayString, type ProgressRange } from '../progressMath';
 import { createProgressModel } from '../progressModel';
 import { ProgressView } from '../screens/ProgressView';
 import type { ProgressDeps } from '../progressModel';
@@ -65,20 +66,55 @@ describe('ProgressView screen', () => {
     expect(screen.getByLabelText('Progress photos, coming later')).toBeOnTheScreen();
   });
 
-  it('the range segment reads the weight series over the selected window', async () => {
-    const model = await makeSeededModel();
-    const user = userEvent.setup();
+  // U-88: a point belongs to a range when its day is on or after the first
+  // day of the range and on or before today — no window shows a future log.
+  it('each range holds only the points of its window, bounded by today', async () => {
+    const fixture = await createRepoFixture();
+    const seeder = createSeedDataManager(fixture.db, { now: fixture.clock, newId: fixture.newId });
+    await seeder.ensureSeeded();
+    // A future-dated log (a backfilled import) must never enter a window.
+    const future = addDays(fixture.clock(), 7);
+    await createTrackingRepository(fixture.db, { newId: fixture.newId }).addWeight({
+      id: fixture.newId(),
+      userId: USER_ID,
+      day: dayString(future),
+      kg: 90,
+      createdAt: future,
+    });
+    const deps: ProgressDeps = {
+      db: fixture.db,
+      targets: createTargetRepository(fixture.db),
+      tracking: createTrackingRepository(fixture.db, { newId: fixture.newId }),
+      engagement: createEngagementRepository(fixture.db),
+      ownerId: USER_ID,
+      notify: () => undefined,
+      subscribe: () => () => undefined,
+      now: fixture.clock,
+      newId: fixture.newId,
+    };
+    const model = createProgressModel(deps);
+    await model.refresh();
     await render(<ProgressView model={model} />);
 
-    // Month (default): the chart's summary sentence reads the 30-day window.
+    const labels = (range: ProgressRange) => model.weightPoints(range).map((point) => point.label);
+    const weeksAgo = (weeks: number) => dayString(addDays(fixture.clock(), -7 * weeks));
+    const today = dayString(fixture.clock());
+
+    // Week: today's log only; Month: today and the four weeks before; 3M and
+    // Year: all eight seeded logs. The future-dated log shows in no window.
+    expect(labels('week')).toEqual([today]);
+    expect(labels('month')).toEqual([weeksAgo(4), weeksAgo(3), weeksAgo(2), weeksAgo(1), today]);
+    const allEight = [7, 6, 5, 4, 3, 2, 1].map((weeks) => weeksAgo(weeks)).concat(today);
+    expect(labels('3m')).toEqual(allEight);
+    expect(labels('year')).toEqual(allEight);
+
+    // The segment still swaps the window sentence over the selected range.
+    const user = userEvent.setup();
     expect(screen.getByLabelText(/over 30 days/)).toBeOnTheScreen();
-
     await user.press(screen.getByTestId('progress.range.week'));
-    expect(screen.getByLabelText(/over 7 days/)).toBeOnTheScreen();
-
+    expect(screen.getByText('Log your weight to start the trend')).toBeOnTheScreen(); // one point, no chart yet
     await user.press(screen.getByTestId('progress.range.3m'));
     expect(screen.getByLabelText(/over 90 days/)).toBeOnTheScreen();
-
     await user.press(screen.getByTestId('progress.range.year'));
     expect(screen.getByLabelText(/over 365 days/)).toBeOnTheScreen();
   });
