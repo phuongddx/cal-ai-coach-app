@@ -54,6 +54,40 @@ describe('buildTimeline', () => {
     });
   });
 
+  it('resets the four fields of the day at midnight when the payload carries them, and keeps streak and ED-Safe', () => {
+    const carrying: WidgetSnapshot = {
+      ...snapshot,
+      edSafeMode: true,
+      caloriesRemaining: 816,
+      updatedAt: '2026-11-27T14:30:05.000Z',
+      streakDays: 12,
+      dayShare: 0.6,
+      nextSlot: 'dinner',
+      meals: [{ title: 'Chicken rice bowl', slot: 'lunch', eatenAt: '2026-11-27T12:40:00.000Z', kcal: 624, synced: true }],
+    };
+    const [today, midnight] = buildTimeline(carrying, now);
+    expect(today.props).toEqual(carrying);
+    expect(midnight.props).toEqual({
+      ...carrying,
+      date: '2026-11-28',
+      consumedKcal: 0,
+      proteinG: 0,
+      carbsG: 0,
+      fatG: 0,
+      meals: [],
+      dayShare: 0,
+      nextSlot: 'breakfast',
+      caloriesRemaining: 2100,
+    });
+    expect(midnight.props.streakDays).toBe(12);
+    expect(midnight.props.edSafeMode).toBe(true);
+  });
+
+  it('adds none of the four fields to a payload that does not carry them', () => {
+    const [, midnight] = buildTimeline(snapshot, now);
+    for (const key of ['meals', 'dayShare', 'nextSlot', 'caloriesRemaining']) expect(midnight.props).not.toHaveProperty(key);
+  });
+
   it('does not mutate the snapshot it is given', () => {
     const copy = { ...snapshot };
     buildTimeline(snapshot, now);

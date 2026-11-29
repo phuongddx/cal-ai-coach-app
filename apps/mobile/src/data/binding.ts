@@ -15,7 +15,10 @@ import { fixtureTargets, type EmberMeal } from '../features/ember/fixture';
 import { setEmberState } from '../features/ember/emberStore';
 import { subscribeSpike } from '../spike/registry';
 import { spikeLog } from '../spike/spikeLog';
-import { snapshotFromMeals } from './widget/snapshotFromMeals';
+import { edSafeMode } from '../design/edSafe';
+import { createTodayReaders } from '../features/today/todayReaders';
+import { liveScanActivity } from '../features/scan/scanActivity';
+import { pollEdSafe, createWidgetFeed, type WidgetFeed } from './widget/widgetFeed';
 import { publish, startForegroundReload } from './widget/WidgetSnapshotPublisher';
 import { isOfflineFrom } from './sync/offlineState';
 import { getSessionStore } from './auth';
@@ -76,8 +79,6 @@ const toEmberMeal = (m: LocalMeal): EmberMeal => ({
   updatedAt: m.updatedAt,
 });
 
-let lastPublished = '';
-
 /** The widget's goals: the active target of the local store (what Today shows), else the spike fixture. */
 async function widgetGoals() {
   try {
@@ -91,7 +92,32 @@ async function widgetGoals() {
   return fixtureTargets;
 }
 
-async function refresh(runtime: SyncRuntime): Promise<void> {
+/** The feed of the widget payload: the real reads of the data environment and the design system's ED-Safe flag. */
+function createBindingWidgetFeed(): WidgetFeed {
+  const owner = () => getSessionStore().getSession()?.user.id ?? DEMO_USER_ID;
+  return createWidgetFeed({
+    now: () => new Date(),
+    // The one API of the design system, read where the binding runs (U-78: the payload flag was always false).
+    readEdSafe: edSafeMode,
+    watchEdSafe: pollEdSafe(),
+    readGoals: widgetGoals,
+    readDayMeals: async (day) => {
+      const environment = await getDataEnvironment();
+      const rows = await createTodayReaders(environment).meals(owner(), day);
+      return rows.map((row) => ({
+        title: row.title,
+        slot: row.mealSlot,
+        eatenAt: row.loggedAt.toISOString(),
+        kcal: row.kcal ?? 0,
+        synced: row.isSynced,
+      }));
+    },
+    readStreak: async () => (await (await getDataEnvironment()).engagement.streakState())?.currentStreak ?? 0,
+    publish: (snapshot) => publish(snapshot, { log: (event, data) => spikeLog('widget', event, data) }),
+  });
+}
+
+async function refresh(runtime: SyncRuntime, feed: WidgetFeed): Promise<void> {
   const [rows, outbox, cursor, quarantined] = await Promise.all([
     runtime.repository.listMeals(),
     runtime.store.outboxCount(),
@@ -115,12 +141,7 @@ async function refresh(runtime: SyncRuntime): Promise<void> {
   };
   listeners.forEach((l) => l());
 
-  const snapshot = snapshotFromMeals(meals, await widgetGoals(), new Date());
-  const key = JSON.stringify(snapshot);
-  if (key !== lastPublished) {
-    lastPublished = key;
-    publish(snapshot, { log: (event, data) => spikeLog('widget', event, data) });
-  }
+  await feed.push(meals);
 }
 
 /**
@@ -132,6 +153,13 @@ export function startDataBinding(): () => void {
   const stops: Array<() => void> = [];
   const widgetReload = startForegroundReload({ log: (event, data) => spikeLog('widget', event, data) });
   stops.push(() => widgetReload.remove());
+  const feed = createBindingWidgetFeed();
+  stops.push(feed.stop);
+
+  // A scan activity of an earlier run (the app was killed or suspended past its end) is ended now, and the thumb
+  // copies older than eight hours go. The port never touches a scan this process runs. Best effort: it never
+  // fails the binding.
+  void liveScanActivity.sweep().catch((e: unknown) => spikeLog('widget', 'activity-sweep-failed', { message: String(e) }));
 
   void (async () => {
     try {
@@ -140,7 +168,7 @@ export function startDataBinding(): () => void {
       let chain: Promise<void> = Promise.resolve();
       const queueRefresh = () => {
         // Serialized so a slow read never overwrites a newer one.
-        chain = chain.then(() => refresh(runtime)).catch((e) => spikeLog('sync', 'refresh-failed', { message: String(e) }));
+        chain = chain.then(() => refresh(runtime, feed)).catch((e) => spikeLog('sync', 'refresh-failed', { message: String(e) }));
       };
       stops.push(runtime.subscribe(queueRefresh));
       stops.push(subscribeSpike(queueRefresh));
