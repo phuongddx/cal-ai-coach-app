@@ -2,9 +2,13 @@
  * CCWheelField (Components/Controls.swift). Label + value line over a wheel
  * picker. RN has no built-in wheel picker in this worktree's dependency set,
  * so the wheel is a snap-scrolling ScrollView with the selected row centered —
- * the closest native-RN equivalent of `pickerStyle(.wheel)`.
+ * the closest native-RN equivalent of `pickerStyle(.wheel)`. A plain
+ * ScrollView has no `initialScrollIndex`, so the field scrolls the selected
+ * row to the middle once the content has a size (mount) and whenever the
+ * selection changes.
  */
 
+import { useEffect, useRef, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import { radius, space, typography, useTokens } from '../tokens';
@@ -27,6 +31,9 @@ export function WheelField<T extends string | number>({
   displayText,
 }: WheelFieldProps<T>) {
   const { colors } = useTokens();
+  // 'react-native' exports ScrollView as the component; ComponentRef resolves
+  // to its instance type (ScrollViewInstance), which carries scrollTo.
+  const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
   const index = Math.max(items.indexOf(selection), 0);
 
   const handleMomentumEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -38,6 +45,15 @@ export function WheelField<T extends string | number>({
       onSelectionChange(item);
     }
   };
+
+  // Bring the selected row to the middle: a selection that is not in the
+  // items goes to 0, like `index` above.
+  const scrollToSelection = () => {
+    scrollRef.current?.scrollTo({ y: index * WHEEL_ROW_HEIGHT, animated: false });
+  };
+  useEffect(() => {
+    scrollToSelection();
+  }, [index]);
 
   return (
     <View
@@ -53,6 +69,7 @@ export function WheelField<T extends string | number>({
         {displayText(selection)}
       </Text>
       <ScrollView
+        ref={scrollRef}
         testID={`wheel-scroll:${label}`}
         style={styles.wheel}
         contentContainerStyle={styles.wheelContent}
@@ -61,6 +78,7 @@ export function WheelField<T extends string | number>({
         decelerationRate="fast"
         nestedScrollEnabled
         onMomentumScrollEnd={handleMomentumEnd}
+        onContentSizeChange={scrollToSelection}
       >
         {items.map((item, itemIndex) => (
           <View key={String(item)} style={styles.row}>

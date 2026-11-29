@@ -1,0 +1,165 @@
+  ok: simulator already booted
+  ok: simulator ready (7E987314-1960-4C46-A7DF-867FCB8D1424)
+  ok: appearance light
+
+=== wipe the store (--ccFreshStart --ccSeedNoTargets: the tabs without a target, no meals) ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFreshStart --ccSeedNoTargets ===
+  ok: launched com.nextlabs.coachcal with: --ccFreshStart --ccSeedNoTargets
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal://settings ===
+  ok: found text: Plans are not available in this build.
+  ok: found text: Nothing logged yet
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/PL-14/u77e-43-export-no-data-light.png (261 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/tmp/PL-14-u77e-43-export-no-data-light.png
+  final size: 261 KB
+  ok: appearance dark
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/PL-14/u77e-44-export-no-data-dark.png (264 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/tmp/PL-14-u77e-44-export-no-data-dark.png
+  final size: 264 KB
+  ok: appearance light
+
+=== re-seed the demo persona and the meals ===
+
+=== deep link: coachcal:///?seed=1 ===
+  ok: found text: Spaghetti Bolognese
+
+=== deep link: coachcal://debug?action=seed ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+
+=== deep link: coachcal:/// ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: found text: Chicken rice bowl
+  ok: found text: Overnight oats
+
+=== the quota sheet via the scan route deep link with the 402 fixture ===
+
+=== deep link: coachcal://scan?scenario=402 ===
+  ok: found text: Fit the whole plate in the frame
+  ok: tap --label Take photo
+  ok: found text: used this week
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/PR-02/u77e-17-quota-light.png (146 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/tmp/PR-02-u77e-17-quota-light.png
+  final size: 146 KB
+  ok: appearance dark
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/PR-02/u77e-56-quota-dark.png (145 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/tmp/PR-02-u77e-56-quota-dark.png
+  final size: 145 KB
+  ok: appearance light
+  ok: tap --label Close
+
+=== the profile in light and dark ===
+
+=== deep link: coachcal://profile ===
+  ok: found text: Goal weight
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/PR-01/u77e-13-profile-light.png (288 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/tmp/PR-01-u77e-13-profile-light.png
+  final size: 288 KB
+  ok: appearance dark
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/PR-01/u77e-81-profile-dark.png (253 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/tmp/PR-01-u77e-81-profile-dark.png
+  final size: 253 KB
+  ok: appearance light
+
+=== the profile with ED-Safe on (derived, next to 13): the daily target collapses, the weight stays ===
+
+=== opening the app via the dev client URL with launch arguments: --ccEDSafe ===
+  ok: launched com.nextlabs.coachcal with: --ccEDSafe
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal://profile ===
+  ok: found text: Goal weight
+  ok: the kcal/day stat is collapsed under ED-Safe
+  ok: the weight stat stays under ED-Safe
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/PR-01/u77e-profile-edsafe-light.png (274 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/tmp/PR-01-u77e-profile-edsafe-light.png
+  final size: 274 KB
+
+=== relaunching the app ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app relaunched, showing 'Today'
+
+=== settings in light and dark; the billing buttons are disabled (part of 14) ===
+
+=== deep link: coachcal://settings ===
+  ok: found text: Plans are not available in this build.
+  ok: 'Change plan' is in the tree as disabled
+  ok: 'Cancel subscription' is in the tree as disabled
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/PR-02/u77e-14-settings-light.png (251 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/tmp/PR-02-u77e-14-settings-light.png
+  final size: 251 KB
+  ok: appearance dark
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/PR-02/u77e-82-settings-dark.png (254 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/tmp/PR-02-u77e-82-settings-dark.png
+  final size: 254 KB
+  ok: appearance light
+
+=== High Contrast of settings (derived, next to 14): the Simulator's increase_contrast ===
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/PR-02/u77e-settings-high-contrast.png (250 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/tmp/PR-02-u77e-settings-high-contrast.png
+  final size: 250 KB
+
+=== tap the export row, dismiss the system share sheet ===
+  ok: found text: Export diary as CSV
+  ok: tap --label Export diary as CSV
+  ok: tap at (200, 200)
+  ok: found text: Not shared
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/PL-14/u77e-45-export-share-cancelled-light.png (266 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/tmp/PL-14-u77e-45-export-share-cancelled-light.png
+  final size: 266 KB
+  ok: appearance dark
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/PL-14/u77e-46-export-share-cancelled-dark.png (268 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/tmp/PL-14-u77e-46-export-share-cancelled-dark.png
+  final size: 268 KB
+  ok: appearance light
+  ok: tap --label Done
+
+=== the paywall: the loading state (a race), then the failed state ===
+  skip: frame 78: the loading state did not outlast the first dump (the route's loader rejects on the first tick; derived row)
+  ok: found text: Prices didn't load
+  ok: no Restore is drawn
+  ok: 'Try again' is on the failed card
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/PR-02/u77e-79-paywall-failed-light.png (335 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/tmp/PR-02-u77e-79-paywall-failed-light.png
+  final size: 335 KB
+  ok: appearance dark
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/PR-02/u77e-80-paywall-failed-dark.png (334 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/tmp/PR-02-u77e-80-paywall-failed-dark.png
+  final size: 334 KB
+  ok: appearance light
+  ok: tap --label Close
+
+=== the cancel flow: the copy before the tap; the primary is never tapped ===
+
+=== deep link: coachcal://cancel-flow ===
+  ok: found text: Here's what happens if you cancel
+  ok: 'Keep Plus' is on the dock
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/PR-02/u77e-19-cancel-flow-light.png (191 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/tmp/PR-02-u77e-19-cancel-flow-light.png
+  final size: 191 KB
+  ok: appearance dark
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/PR-02/u77e-58-cancel-flow-dark.png (192 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-77e/docs/rn-migration/evidence/tmp/PR-02-u77e-58-cancel-flow-dark.png
+  final size: 192 KB
+  ok: appearance light
+  ok: tap --label Back
+
+=== the edit goal sheet: the Goal weight row is disabled by the route's compiler cache ===
+
+=== deep link: coachcal://profile ===
+  ok: found text: Goal weight
+  ok: an element labeled 'Goal weight…' reports disabled
+  skip: frames 68, 69, 70: the edit goal sheet cannot open — the Goal weight row reports disabled by the route's compiler-cached empty stats (apps/mobile/src/app/(tabs)/profile.tsx, ProfileRoute's model.stats read; the U-74 defect class) — derived rows, the owner writes the correction
+  skip: a goal under the minimum (next to 71): the wheel's lowest item is 40, the engine's flat minimum (TargetEditSheet.tsx GOAL_WEIGHT_ITEMS), so no caution card is reachable from the UI; the frame's height-based floor is not built
+
+=== put the Simulator back: light, contrast off, the app on the seeded Today ===
+  ok: appearance light
+
+=== relaunching the app ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app relaunched, showing 'Today'
+
+=== flow done — 0 failed ===

@@ -7,8 +7,9 @@
  * ruler. The others show their kcal line and a grams pill. An unresolved item always shows its explainer, the
  * report link and "Remove item"; Save names how many items still block it.
  */
-import { useState, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import {
   ConfidenceBadge,
@@ -52,6 +53,11 @@ const RULER_MAX = 1000;
 
 export function ReviewSheetView({ model, onClose, renderPicker }: ReviewSheetViewProps) {
   const { colors } = useTokens();
+  // The route presents the review as a fullScreenModal, whose surface draws no top inset of its own: the
+  // header landed in the status-bar row (U-72e pictures). The window's top inset is read from the root
+  // SafeAreaProvider expo-router mounts; a bare test render has no provider, reads null and stays at 0
+  // (the same read FoodSearchView makes since PR 90).
+  const windowInsets = useContext(SafeAreaInsetsContext);
   const state = useScanState(model);
   const [correctionItemId, setCorrectionItemId] = useState<number | null>(null);
   const [touchedId, setTouchedId] = useState<number | null>(null);
@@ -67,7 +73,7 @@ export function ReviewSheetView({ model, onClose, renderPicker }: ReviewSheetVie
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <View style={styles.headerPad}>
+      <View testID="scan.headerPad" style={[styles.headerPad, { paddingTop: windowInsets?.top ?? 0 }]}>
         <SheetHeader
           title="Review"
           onBack={() => model.retake()}

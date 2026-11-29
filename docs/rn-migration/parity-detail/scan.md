@@ -163,5 +163,4 @@ Flow `scripts/rn/evidence/flows/ember-u-72e.sh` on the machine, transcript `docs
 | SC-06 | Report a problem light and dark, confirmation, kcal proof | `SC-06/u72e-report-sheet.png`, `-report-sheet-dark.png`, `-report-saved.png`, `-kcal-508.png` | 75, 76, 77 | shot |
 | SC-07 | Saved with Undo | `SC-07/u72e-saved.png` | 06 | shot |
 
-Open differences of the app (file and line): the Review header has no top inset (`ReviewSheetView.tsx` lines 70-82; route `fullScreenModal`,
-`apps/mobile/src/app/_layout.tsx` line 71); the rest are listed in `findings/U-72e.md`.
+The Review header starts below the status bar since U-72i (`ReviewSheetView.tsx` pads it by the window's top inset; `findings/U-72e.md`); the other open differences of the app (file and line) are listed in `findings/U-72e.md`.
