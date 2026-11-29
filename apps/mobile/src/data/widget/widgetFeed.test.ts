@@ -11,7 +11,7 @@ const NOW = new Date(2026, 10, 27, 18, 0, 0);
 const goals = { kcal: 2100, proteinG: 130, carbsG: 210, fatG: 70 };
 const meal = { eatenAt: new Date(2026, 10, 27, 12, 0).toISOString(), kcal: 300, proteinG: 10, carbsG: 20, fatG: 5, fiberG: 1 };
 
-function setup(initialEdSafe = false) {
+function setup(initialEdSafe = false, publishFails: { count: number; mode?: 'throw' | 'false' } = { count: 0 }) {
   let edSafe = initialEdSafe;
   const watchers = new Set<() => void>();
   const published: SnapshotFromMeals[] = [];
@@ -32,6 +32,11 @@ function setup(initialEdSafe = false) {
     ],
     readStreak: async () => 12,
     publish: (snapshot) => {
+      if (publishFails.count > 0) {
+        publishFails.count -= 1;
+        if (publishFails.mode === 'false') return false; // the real `publish` answers false and logs
+        throw new Error('the widget refused the timeline');
+      }
       published.push(snapshot);
     },
   });
@@ -114,6 +119,34 @@ describe('the ED-Safe watch compares against the flag the feed last published', 
     setFlag(false); // and the person flips back before the next tick
     await tick();
     expect(published.map((s) => s.edSafeMode)).toEqual([false, true, false]);
+  });
+});
+
+describe('a publish that failed is retried by the next tick', () => {
+  it('keeps the flag unpublished until a publish went through, so the poll tries again', async () => {
+    const fails = { count: 0 };
+    const { feed, published, tick, setFlag } = setup(false, fails);
+    await feed.push([meal]);
+    setFlag(true);
+    fails.count = 1;
+    await tick(); // the publish of the flipped flag throws
+    expect(published.map((s) => s.edSafeMode)).toEqual([false]);
+    await tick(); // the poll still sees a flag the widget does not carry
+    expect(published.map((s) => s.edSafeMode)).toEqual([false, true]);
+  });
+});
+
+describe('a publish answered false is retried too', () => {
+  it('the real publish answers false when the widget refuses: the flag stays unpublished', async () => {
+    const fails: { count: number; mode: 'false' } = { count: 0, mode: 'false' };
+    const { feed, published, tick, setFlag } = setup(false, fails);
+    await feed.push([meal]);
+    setFlag(true);
+    fails.count = 1;
+    await tick();
+    expect(published.map((s) => s.edSafeMode)).toEqual([false]);
+    await tick();
+    expect(published.map((s) => s.edSafeMode)).toEqual([false, true]);
   });
 });
 

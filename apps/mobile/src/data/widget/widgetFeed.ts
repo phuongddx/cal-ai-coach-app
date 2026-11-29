@@ -23,7 +23,8 @@ export type WidgetFeedDeps = {
   /** The live diary rows of the local day `day` (`YYYY-MM-DD`) with slot and sync state, oldest first. */
   readDayMeals: (day: string) => Promise<WidgetMeal[]>;
   readStreak: () => Promise<number>;
-  publish: (snapshot: SnapshotFromMeals) => void;
+  /** Returns false (or throws) when the widget refused the timeline: the feed then tries again on the next tick or read. */
+  publish: (snapshot: SnapshotFromMeals) => void | boolean;
 };
 
 export type WidgetFeed = {
@@ -52,12 +53,13 @@ export function createWidgetFeed(deps: WidgetFeedDeps): WidgetFeed {
       deps.readStreak().catch(() => 0),
     ]);
     const snapshot = snapshotFromMeals(meals, goals, now, deps.readEdSafe(), { streakDays, dayMeals });
-    publishedEdSafe = snapshot.edSafeMode;
     // The same dedupe key the binding used (`JSON.stringify(snapshot)`): an identical payload is not published twice.
     const key = JSON.stringify(snapshot);
     if (key === lastKey) return;
+    if (deps.publish(snapshot) === false) return;
+    // Only after the publish went through: a refusal or a throw leaves the flag unpublished, so the next tick tries again.
     lastKey = key;
-    deps.publish(snapshot);
+    publishedEdSafe = snapshot.edSafeMode;
   };
 
   const enqueue = (meals: readonly FeedMeal[]) => {
