@@ -23,13 +23,11 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib.sh"
 # screen, measured from the fixture screenshots: the shutter rides the bottom controls row at
 # the horizontal center (~92.5% height); the grams plus sits at ~86% width, ~40% height of the
 # review. The bounds come from the dump itself (the largest right/bottom over framed elements).
-screen_size() { # prints "W H" of the largest frame in the dump
+screen_size() { # prints "W H" — the largest right/bottom over the labeled elements of the dump
   ui_dump >/dev/null || return 1
-  local w h
-  w="$(jq -r '[.. | objects | select(.frame != null) | (.frame.x + .frame.w)] | max' "$DUMP_FILE" 2>/dev/null)"
-  h="$(jq -r '[.. | objects | select(.frame != null) | (.frame.y + .frame.h)] | max' "$DUMP_FILE" 2>/dev/null)"
-  [ -n "$w" ] && [ -n "$h" ] && [ "$w" -gt 0 ] && [ "$h" -gt 0 ] || return 1
-  echo "$w $h"
+  # Keep the dump for the artifact: the tree of the capture screen is the open question.
+  cp "$DUMP_FILE" "$EV_DIR/PL-12/ui-dump.json" 2>/dev/null || true
+  ui_labels | awk -F'\t' '{r = $3 + $5; b = $4 + $6; if (r > mw) mw = r; if (b > mb) mb = b} END {if (mw > 0 && mb > 0) print mw, mb; else exit 1}'
 }
 
 # The shutter has no label in axe's tree, but its two neighbours do: the library circle on the
