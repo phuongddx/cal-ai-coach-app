@@ -60,14 +60,23 @@ goto_tab() { # <tab> <marker> <route>
   local tab="$1" marker="$2" route="${3:-}" attempt
   scroll_to_top
   for attempt in 1 2; do
-    if tap_label_xy "$tab" RadioButton; then
-      sleep 1.5
-      if _wait_title "$marker" 10; then
-        return 0
+    # The tab bar of iOS 26.5 can stay minimized after the page is back at the
+    # top (run on the machine, ED-Safe phase): the tree then holds no RadioButton
+    # for the tab. That is a limit of the bar, not a failed expectation: go on
+    # to the route without a FAIL.
+    if ui_dump >/dev/null && ui_labels | awk -F'\t' -v l="$tab" '$2 == "RadioButton" && $1 == l {f = 1} END {exit !f}'; then
+      if tap_label_xy "$tab" RadioButton; then
+        sleep 1.5
+        if _wait_title "$marker" 10; then
+          return 0
+        fi
       fi
+      echo "  note: '$tab' did not stick (attempt $attempt) — scrolling to the top and retrying"
+      scroll_to_top
+    else
+      echo "  note: the tab bar holds no RadioButton '$tab' (it is minimized): using the route"
+      break
     fi
-    echo "  note: '$tab' did not stick (attempt $attempt) — scrolling to the top and retrying"
-    scroll_to_top
   done
   if [ -n "$route" ]; then
     echo "  note: opening the tab by its route: coachcal://$route"
@@ -184,7 +193,10 @@ scroll_to_top
 
 # ---- PG-02: the range selector drives the weight trend only ---------------------------------------------
 step "PG-02: the range selector (Week, Month, 3M, Year)"
-tap_range "Week" "in 7 days" || true
+# U-88 (PR 94): the seeded weigh-ins lie one to seven weeks back, so the Week range
+# holds one point (today's) and the copy reads "holding steady" with the empty
+# trend text, not "in 7 days": the tapped range is proven by that copy.
+tap_range "Week" "holding steady" || true
 shot_u75e PG-02 u75e-range-week
 tap_range "Month" "in 30 days" || true
 shot_u75e PG-02 u75e-range-month
