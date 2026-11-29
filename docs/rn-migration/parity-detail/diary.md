@@ -105,6 +105,26 @@ live-diary join and its localtime day grouping are part of the behavior under te
 | The total card collapses under ED-Safe and the leaf note takes its place; grams and Save stay | — (frame `d-edit-ed`) | `screens/DiaryEditSheet.tsx` (`EdSafeCollapse` + `EdSafeNote`) | `__tests__/DiaryDayView.test.tsx` › "the edit sheet kcal hides in the ED-safe mode and returns when it is off" |
 | The delete confirmation is the frame's stacked action sheet; "Delete item" destructive, "Cancel" | — (frame `d-delete-light`) | `screens/DiaryDayView.tsx` (the dialog) | `__tests__/DiaryDayView.test.tsx` › "a long press on the food row opens the delete confirmation and Delete tombstones"; "Cancel leaves the entry in place" |
 
+## U-74g — the sheets at the height of their frames (look-only, 2026-11-29)
+
+The look corrections of `docs/rn-migration/findings/U-74.md` §19. No behavior, no test sentence and
+no identifier changed (rule 22); the Jest files of the feature are untouched and stay green:
+
+- The five sheets (`ManualLogSheet`, `AddFoodSheet`, `ExerciseLogSheet`, `CustomFoodSheet`,
+  `WaterLogSheet`) render `<Sheet detent="large" style={{ flex: 1 }}>` like `DiaryEditSheet` — the
+  frames draw full-height screens (DY-01 to DY-07 rows, the look only).
+- `FoodSearchView`'s root pads by the window's top inset (read from the safe-area context; null-safe
+  for the bare test renders) so the search bar clears the status bar in its full-screen Modal
+  presentations (DY-03 rows).
+- The day sheet's content starts 32 pt below the sheet top, clear of the native formSheet grabber
+  (DY-01 rows), and the add-food Modal presents with the edit sheet's transparent-Modal-and-backdrop
+  structure (DY-02 row).
+- The saved-meals rail keeps its content height inside the tall sheet (`flexGrow: 0`; RN's ScrollView
+  base style grows otherwise).
+
+Known stay: row titles still truncate to one line — `FoodRow.tsx:64` (`numberOfLines={1}`) sits in
+`design/**`, outside the diary feature's writable scope (findings §19, cause 4).
+
 ## Accessibility identifier inventory
 
 Every `accessibilityIdentifier` of the Swift diary views is the `testID` of the same element (same

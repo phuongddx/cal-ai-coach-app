@@ -118,10 +118,19 @@ jobs:
             build
           echo "build duration: $(( $(date +%s) - started ))s"
 
-      - name: Save the Simulator build into the cache
+      - name: Save the Simulator build into the cache (a run on main only)
         # Right after the build: a red seed, a failed flow or a timeout below still leaves the
         # entry behind, so the retry is warm. Skipped when the restore hit (the key exists).
-        if: always() && steps.cache.outputs.cache-hit != 'true'
+        #
+        # Only a run on main saves. The entry is 3.6 GB and a repository keeps 10 GB of caches,
+        # so two entries fit. On 2026-11-29 the cold runs of main, PR 89, PR 90 and U-72e each
+        # logged "Cache saved" for this key from their own ref between 06:56 and 08:03 UTC;
+        # GitHub evicted the oldest, the entry of main (06:56) was gone before PR 90 restored
+        # at 07:20, and no run of the day was warm. One writer keeps one entry, and every
+        # branch restores the entry of the default branch. A branch whose key differs from
+        # main's (it changed a hashed file) runs cold and saves nothing: merge it, then
+        # dispatch once on main.
+        if: always() && steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@v4
         with:
           path: |

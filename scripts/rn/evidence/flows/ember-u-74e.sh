@@ -46,6 +46,17 @@ wait_diary_large() {
     sleep 1
   done
   sleep 1
+  # The route opens at the large detent (sheetInitialDetentIndex 1): when the
+  # date title already sits above y 400, no swipe may run — the day
+  # ScrollView takes the pan and scrolls its content instead of the sheet
+  # (the U-74g finding: the scrolled capture put the grabber over the Goal
+  # label and the pager out of view).
+  if ui_dump >/dev/null \
+     && ui_labels | awk -F'\t' '$1 ~ /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), [A-Z][a-z][a-z] [0-9]+$/ && $4 < 400 {f=1} END {exit !f}' \
+     && grep -qF "Breakfast" "$DUMP_FILE"; then
+    ok "the diary sheet is open at the large detent"
+    return 0
+  fi
   for i in 1 2 3; do
     axe swipe --start-x 200 --start-y 480 --end-x 200 --end-y 120 --duration 0.4 --udid "$UDID" >/dev/null 2>&1 || true
     sleep 2
