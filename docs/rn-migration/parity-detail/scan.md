@@ -116,7 +116,7 @@ U-78 stage A. The activity follows the scan, not the save (owner decision).
 | Refused activity is silent | ScanModel | same | "a refused Live Activity is silent" |
 | Real port over expo-widgets: a 168 px copy of the still in the App Group (removed on `end`, on a refused start, at a sweep of its instance, and when 8 h old), deep link `coachcal://scan`, null without the native module | CoachCalLiveActivityAttributes | `scanActivity.ts` (`createScanActivity`, `liveScanActivity`) | `scanActivity.test.ts` (18 tests) |
 | The app start ends an activity a killed app left and drops copies older than 8 h; it never ends the scan this process runs | none | `scanActivity.ts` (`sweep`), `binding.ts` | `scanActivity.test.ts` "the app-start sweep …"; `binding.test.ts` "sweeps once when the app starts" |
-| The Ember layouts: processing, ready, failed, Dynamic Island regions, ED-safe without a kcal figure | CoachCalLiveActivityWidget | `src/widgets/ScanLiveActivity.tsx` | `ScanLiveActivity.test.tsx` (26 tests); on a device: not seen |
+| The Ember layouts: processing, ready, failed, Dynamic Island regions, ED-safe without a kcal figure | CoachCalLiveActivityWidget | `src/widgets/ScanLiveActivity.tsx` | `ScanLiveActivity.test.tsx` (26 tests); on a device (U-78b, iOS 26.4 Simulator): ready, ED-Safe and failed seen on the Lock Screen, expanded Island seen; processing and the compact island not seen; details in `evidence/ember/U-78.md` |
 
 Rule 22: the three activity tests of U-30 changed as tabulated in `findings/U-78.md`.
 
