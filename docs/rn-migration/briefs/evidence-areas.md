@@ -55,6 +55,10 @@ the acceptance), then `briefs/evidence-github.md` (the delta on the GitHub runne
 5. **The machine.** No Jest, no `npm test`, no `tsc` and no build on the machine while
    `/tmp/coachcal-rn-sim.lock` exists: another unit captures on the Simulator, and a Jest load there
    starves its first bundle (it broke a capture on 2026-11-29). Your verdict comes from GitHub.
+   Never run or `source` your flow on the machine, not even to try a helper: a flow file runs at its top
+   level (on 2026-11-29 `source ember-u-73e.sh` switched two settings of the device another unit was
+   capturing on and relaunched the app there). Try a helper on a copy outside the repo with a dump you
+   already have; the flow itself runs only in a dispatch on GitHub.
 
 
 ## U-73e Onboarding (Worker-S1)

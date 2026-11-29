@@ -32,8 +32,8 @@ BE-09, BE-10, BE-12, PL-09, PL-15, and on a real device the looks of PL-11, PL-1
 | Unit | Worker (thread) | State | Next |
 |---|---|---|---|
 | PR 86 (the runner caches the prebuild output) | owner | head `21c23c8`, RN CI green; its evidence run 46218351867 runs since 10:00 (the owner waits on it) | merge; one cold run on `main` with all the flows; one warm run to measure; the line to the workers |
-| U-73e onboarding | Worker-S1 (a7b1579a) | dispatched 10:27 (receipt e778de18), worktree `rn-u-73e` | the report |
-| U-74g | Worker-G2 (266c7f13) | the run of 10:02 died at 10:15 (flow 01 never showed the welcome); woken at 10:28 (receipt b4fe33a3) | the rerun; then the sweep with the API |
+| U-73e onboarding | Worker-S1 (a7b1579a) | the flow is pushed (head `0b5af15`); the first dispatch 46220838364 runs since 10:32; S1's turn ended, the owner waits on a watcher of the run (pid 17347) | wake S1 when the run ends if nothing else does; then the rows, the pull request |
+| U-74g | Worker-G2 (266c7f13) | two runs died the same way: the dumps of axe are empty on this Simulator session while the welcome is on screen (read by the owner at 10:36 to 10:38); G2 told at 10:39 (receipt 449d2635) to stop, reboot the Simulator, check one dump, rerun; timebox 12:30 | the rerun after the reboot; then U-77e on GitHub (worktree `rn-u-77e`) |
 | U-75e progress and coach | Worker-G1 (37b5971b) | dispatched 10:33 (receipt d64f62da), worktree `rn-u-75e`; PR 87 (the record of the proof runs) is merged and its thread closed | the report |
 | PR 83 (U-78 stage A) | Worker-S2 (4acddbeb) | the correction is pushed, head `6c77a05`: RN CI green in both jobs; the `pull_request` run of RN Evidence 46219370457 (cold) runs since 10:13; the review of the delta runs | merge when both are green; then the line that starts part two of stage B |
 | U-78b stage B | Worker-S2 (d4d8ac53) | part one dispatched 10:33 (receipt 02117877): the drafts under `/tmp/u78b`, no machine | the line of the owner after the merge of PR 83 and the release of the Simulator (erase the device first: 3.5 GB) |
