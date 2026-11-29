@@ -1,6 +1,6 @@
 # Báo cáo cuối: chuyển CoachCal sang React Native + Expo và dọn app SwiftUI
 
-Viết lúc 22:00 ngày 29/11/2026 (giờ Việt Nam) bởi CoachCal, chủ chương trình, theo yêu cầu của Zed
+Cập nhật lúc 22:40 ngày 29/11/2026 (giờ Việt Nam; bản đầu 22:00) bởi CoachCal, chủ chương trình, theo yêu cầu của Zed
 giao ngày 27/11/2026 (phát biểu gốc của Phương: migrate toàn bộ CoachCal sang React Native + Expo,
 sau đó cleanup mọi thứ liên quan tới Swift của app SwiftUI cũ; tạm bỏ qua Android).
 
@@ -10,12 +10,11 @@ sau đó cleanup mọi thứ liên quan tới Swift của app SwiftUI cũ; tạm
   `expo-sqlite` + Drizzle + outbox), backend mới ở `apps/api` (Hono + PostgreSQL 17), mã dùng chung ở
   `packages/core` và `packages/api-contract`. Toàn bộ chạy trên Simulator iOS 26.5; Jest và typecheck
   xanh trên GitHub Actions.
-- **104 pull request của chương trình đã merge** (#2 đến #105), từ 27/11 09:52 tới 29/11 21:33.
+- **106 pull request của chương trình đã merge** (#2 đến #106 và #108), từ 27/11 09:52 tới 29/11 22:40.
 - **App SwiftUI đã rời `main`** lúc 21:30 ngày 29/11 (PR #61, merge `4a97d08`). Tag
   `archive/swiftui-final` (có ký số) trỏ tới `9c5af06`, commit cuối còn `native/` (309 file).
-- **Bảng parity: 89 hàng, 54 done, 33 partial, 1 todo, 1 n/a** (sau khi CL-01 chuyển done trong PR
-  của báo cáo này; PL-09 chờ Phương). Hai hàng Profile (PR-01, PR-03) đang được chụp lại trong
-  U-77h/U-77g sau một lỗi phát hiện lúc chốt — xem mục 6.
+- **Bảng parity: 89 hàng, 55 done, 32 partial, 1 todo, 1 n/a** (PL-09 chờ Phương). Lỗi refresh của
+  tab Profile phát hiện lúc chốt đã sửa và chụp lại trong U-77h (PR #108) — xem mục 6.
 - **Chưa làm, phải Phương tự chạy:** deploy backend lên VPS, thử trên máy thật, App Store Connect
   (mục 5).
 
@@ -43,7 +42,7 @@ Trạng thái theo khu vực (số hàng done / tổng số):
 | Diary (DY) | 8 | 8 | 0 | 0 | delete-undo, Edited label, saved toast đã có (U-74g) |
 | Progress (PG) | 4 | 3 | 1 | 0 | PG-02 chờ ảnh máy của khoảng thời gian còn lại |
 | Coach (CH) | 1 | 1 | 0 | 0 | |
-| Profile (PR) | 3 | 1 | 2 | 0 | PR-01, PR-03 đang chụp lại (U-77h/U-77g) sau lỗi refresh |
+| Profile (PR) | 3 | 2 | 1 | 0 | PR-03 partial: frame 71 (mục tiêu dưới sàn) không tới được từ UI; tiêu đề sheet nằm ở hàng status bar |
 | Auth (AU) | 1 | 1 | 0 | 0 | lệch nút Google, ghi trong hàng |
 | Data (DB) | 7 | 5 | 2 | 0 | DB-02, DB-05 partial: phần cần API thật; wheel mục tiêu không cuộn được dưới axe |
 | Network (NW) | 4 | 1 | 3 | 0 | chờ API chạy thật trên máy hoặc key của Apple/Google |
@@ -51,7 +50,7 @@ Trạng thái theo khu vực (số hàng done / tổng số):
 | Platform (PL) | 17 | 5 | 10 | 1 | PL-09 (telemetry) chờ Phương; PL-10 chưa có caller; PL-13 caller HealthKit; PL-11/12 chờ máy thật |
 | Core | 8 | 7 | 1 | 0 | CO-05: widget snapshot có, timeline chờ máy thật |
 | Tests (QA) | 4 | 2 | 2 | 0 | QA-01 (audit U-60a): 46 tệp test Swift, 35 có Jest twin đầy đủ, 1 partial, 4 chưa có twin; các unit sau đó thêm suite |
-| Cleanup (CL) | 1 | 1 | 0 | 0 | CL-01 done trong PR của báo cáo này |
+| Cleanup (CL) | 1 | 1 | 0 | 0 | CL-01 done (PR #106) |
 
 Bằng chứng của từng hàng nằm ở cột `evidence` của `parity.tsv`: tệp test, ảnh cạnh frame, transcript
 của flow trên Simulator (máy của Phương hoặc runner macOS của GitHub). Hàng `partial` đều ghi rõ
@@ -70,11 +69,11 @@ Live Activity bị cắt); icon iOS 18; frame 88.
 
 ## 2. Danh sách pull request đã merge
 
-104 pull request, #2 đến #105, đều merge commit vào `main` (không rebase, không force-push), không
+106 pull request, #2 đến #106 và #108, đều merge commit vào `main` (không rebase, không force-push), không
 PR nào ghi AI làm author hay co-author. Bảng đầy đủ ở phụ lục A. Các mốc: #2–#3 đưa monorepo từ
 spike vào gốc repo (27/11); #4–#26 wave 1–3 (nền tảng, backend, màn hình); #27–#43 design Ember;
 #44–#58 CI trên GitHub, widget, Live Activity, harness evidence; #59–#105 restyle theo frame,
-bằng chứng trên Simulator, sửa lỗi, dọn Swift.
+bằng chứng trên Simulator, sửa lỗi, dọn Swift, báo cáo cuối (#106), sửa refresh Profile (#108).
 
 ## 3. Tag archive
 
@@ -128,19 +127,29 @@ nếu còn required check mang tên workflow Swift đã xoá; workflow Xcode Clo
 5. **Icon:** `apps/mobile/assets/.../AppIcon.icon` — `ICON-COMPOSER.md` của Designer vẫn mô tả vòng
    là nét stroke trong khi bundle vẽ hình tô đặc (sau U-80b); mở Icon Composer để kiểm một lần.
 6. **Supabase:** project cũ giữ hay tắt sau khi backend VPS chạy.
-7. **Dọn máy:** các worktree `.worktrees/rn-u-*`, `.worktrees/rn-closing` và DerivedData khi không
-   còn cần (Zed dặn dọn để không đầy đĩa; bot chưa dọn để giữ bằng chứng của các unit đang chạy).
+7. **Dọn máy — đã làm lúc 22:35:** gỡ năm worktree của các unit đã merge (`rn-u-70`, `rn-u-74g`,
+   `rn-u-78b`, `rn-u-87`, `rn-u-77g`) và 19 nhánh cục bộ đã merge; đĩa còn 26 GB trống; không có
+   DerivedData nào của CoachCal. Còn giữ: checkout chính của repo (vẫn ở `64ce8a5`, có thay đổi
+   chưa commit của anh — tôi không đụng; **trước khi `git pull` tới `e51be5c`, stash hoặc commit các
+   sửa tay trong `AGENTS.md`, `ARCHITECTURE.md`, `docs/engineering/tech-stack.md`** vì PR #61 đã viết
+   lại ba file đó), `.worktrees/rn-expo` (sổ ghi), `.worktrees/rn-native` (dev client đã build),
+   `.worktrees/rn-closing` (xoá được sau khi báo cáo này merge), `.worktrees/spike-vlm-cloudflare`
+   (PR #107 draft, spike Cloudflare).
 
 ## 6. Rủi ro còn lại
 
-- **Lỗi refresh của tab Profile (đang sửa, U-77h).** Khi chốt, ảnh chụp 21:13 trên máy cho thấy
-  Profile hiện "—" ở mọi chỉ số dù store đã có target từ 21:10:53. Nguyên nhân: NativeTabs mount
+- **Lỗi refresh của tab Profile — đã sửa (U-77h, PR #108).** Khi chốt, ảnh chụp 21:13 trên máy cho
+  thấy Profile hiện "—" ở mọi chỉ số dù store đã có target từ 21:10:53. Nguyên nhân: NativeTabs mount
   mọi tab lúc launch, `ProfileModel.refresh()` chỉ chạy lúc mount, không có tín hiệu dữ liệu, không
-  refresh khi focus hay sau Save goal. Với người dùng: sau onboarding hoặc sau khi lưu mục tiêu,
-  Profile giữ số cũ tới khi relaunch. U-77f (PR #104) đã sửa phần đăng ký; U-77h sửa phần refresh,
-  G2 đang làm, PR-01/PR-03 chụp lại sau đó. **Nếu PR này chưa kịp merge, lỗi còn trên `main`.**
-- **Lớp lỗi "đọc model mutable không đăng ký" của React Compiler** (U-84, U-77f): Today và Profile
-  đã sửa; các route khác chưa được rà riêng theo lớp lỗi này — chỉ test route bắt được.
+  refresh khi focus hay sau Save goal; với người dùng, sau onboarding hoặc lưu mục tiêu Profile giữ
+  số cũ tới khi relaunch. Bản sửa: model nhận tín hiệu sync runtime và refresh mỗi tín hiệu, route
+  refresh khi focus và dispose khi unmount; ba test route mới (lưu mục tiêu → hàng đọc số mới không
+  cần relaunch; focus; không rò listener). Ảnh chụp lại 22:08 trong đúng kịch bản từng lỗi: 2,150
+  kcal / 82.4 kg / 74 kg; sheet Edit goal mở từ hàng Goal weight. Còn lại: sau Save goal trên
+  Simulator chưa có flow bước nào bấm lưu (chuỗi lưu được Jest chứng minh trên edit model thật).
+- **Lớp lỗi "đọc model mutable không đăng ký" và "model không refresh" của React Compiler / NativeTabs**
+  (U-84, U-77f, U-77h): Today và Profile đã sửa; các route khác chưa được rà riêng theo hai lớp lỗi này —
+  chỉ test route bắt được.
 - **Chưa deploy, chưa máy thật, chưa submit** (mục 5). Backend, auth, sync, webhook chỉ mới chứng
   minh trên PostgreSQL 17 local và CI.
 - **PL-09 telemetry chưa dựng**; PL-10 scheduler thông báo có nhưng chưa có caller; PL-13 service
@@ -157,8 +166,8 @@ nếu còn required check mang tên workflow Swift đã xoá; workflow Xcode Clo
 
 ## Chưa verify lúc viết báo cáo
 
-- PR của U-77h/U-77g (G2): chưa có PR, chưa đọc ảnh chụp lại; phần Profile ở mục 1 và 6 sẽ được
-  cập nhật khi nó land.
+- Run evidence trên GitHub của #108 (khoảng 65 phút): chưa đọc lúc merge; bằng chứng của record là
+  lần chụp trên máy (run 2, 0 failed) và ảnh đã xem.
 - Run evidence của #104 trên GitHub (route Profile không nằm trong flow nào của PR): chưa đọc.
 - Số liệu "đã chạy thử" của backend lấy từ `deploy-vps.md` do worker viết (U-21), owner không
   chạy lại compose stack.
@@ -271,3 +280,5 @@ nếu còn required check mang tên workflow Swift đã xoá; workflow Xcode Clo
 | #103 | 29/11 13:06 | docs(rn): U-73g OB-05 and OB-06 from the machine capture |
 | #104 | 29/11 13:07 | test(rn): pin the profile route's stats subscription (u-77f) |
 | #105 | 29/11 14:33 | test(rn): the U-87 data-layer evidence (rows DB-01 to DB-07 and PL-03) |
+| #106 | 29/11 15:21 | docs(rn): the final report in Vietnamese and CL-01 done (tag archive/swiftui-final, PR 61) |
+| #108 | 29/11 15:29 | fix(rn): the Profile tab refreshes when its data changes, and the U-77g recapture (u-77h) |
