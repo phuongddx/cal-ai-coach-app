@@ -104,13 +104,21 @@ Differences from Swift in SC-02 (intentional):
 
 ## PL-12 Live Activity port (start, update, end)
 
+U-78 stage A. The activity follows the scan, not the save (owner decision).
+
 | Behavior | Swift source | TS file | Proof |
 |---|---|---|---|
-| Starts after save with calories remaining and the ED-safe flag | ScanModel.startLiveActivity | `scanModel.ts`, `scanActivity.ts` (no-op) | transitions: "the Live Activity starts after the save…" |
-| Ends when its lifetime runs out | ScanModel | same | "the Live Activity ends itself when its lifetime runs out" |
+| Starts when a scan starts, in the processing state, with the ED-safe flag and the captured still (none for describe-by-text) | ScanModel.startLiveActivity | `scanModel.ts`, `scanActivity.ts` | transitions: "the Live Activity starts when the scan starts, in the processing state, with the ED-safe flag"; "a describe-by-text scan starts the activity without a thumb" |
+| Updates to ready (title, kcal, confidence tier; no kcal under ED-safe) or failed (reason) | none (Swift never updated) | same | "the result updates the activity to ready…"; "in ED-safe mode the ready update carries no kcal but keeps the confidence tier and the item count"; "under ED-safe the content state carries caloriesRemaining 0 and a normal one carries the real figure"; "a failed analysis updates the activity to failed with the reason" |
+| Ends on save, cancel, retake, new scan, dispose and a quota refusal; leaving the review without a save calls `dispose` (`ScanFlowView` cleanup) | ScanModel | same, `ScanFlowView.tsx` | "save ends the activity"; "cancelling the analysis ends the activity"; "retake, a new scan and dispose each end the activity once"; "a quota refusal ends the activity…"; screens: "closing the review without saving ends the Live Activity once"; "undo touches no activity: the save already ended it" |
+| Ends itself at the 8 h bound (stale date, app timer, sweep before the next start) | ScanModel (60 s after save) | same | "the activity ends itself at the 8 h bound"; "the default bound is eight hours" |
+| A start that resolves after its scan ended ends itself; a second scan ends the first | — | same | "an activity that finishes starting after the scan ended is ended at once"; "a second scan ends the first activity…" |
 | Refused activity is silent | ScanModel | same | "a refused Live Activity is silent" |
-| `update` unused by the model (as in Swift) | — | `scanActivity.ts` | — |
-| Native implementation | CoachCalLiveActivityAttributes | none | U-43 |
+| Real port over expo-widgets: a 168 px copy of the still in the App Group (removed on `end`, on a refused start, at a sweep of its instance, and when 8 h old), deep link `coachcal://scan`, null without the native module | CoachCalLiveActivityAttributes | `scanActivity.ts` (`createScanActivity`, `liveScanActivity`) | `scanActivity.test.ts` (18 tests) |
+| The app start ends an activity a killed app left and drops copies older than 8 h; it never ends the scan this process runs | none | `scanActivity.ts` (`sweep`), `binding.ts` | `scanActivity.test.ts` "the app-start sweep …"; `binding.test.ts` "sweeps once when the app starts" |
+| The Ember layouts: processing, ready, failed, Dynamic Island regions, ED-safe without a kcal figure | CoachCalLiveActivityWidget | `src/widgets/ScanLiveActivity.tsx` | `ScanLiveActivity.test.tsx` (26 tests); on a device: not seen |
+
+Rule 22: the three activity tests of U-30 changed as tabulated in `findings/U-78.md`.
 
 ## DB-01 (Today after save, quit, relaunch)
 
