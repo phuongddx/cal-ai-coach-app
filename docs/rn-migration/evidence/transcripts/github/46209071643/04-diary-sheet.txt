@@ -1,0 +1,15 @@
+  ok: simulator already booted
+  ok: simulator ready (7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA)
+
+=== opening the app via the dev client URL ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal://diary ===
+
+=== the diary sheet shows its date title and the meal sections ===
+  ok: the diary sheet is open (date title and Breakfast section)
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/DY-01/04-diary-sheet.png (285 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/DY-01-04-diary-sheet.png
+
+=== flow done — 0 failed ===
