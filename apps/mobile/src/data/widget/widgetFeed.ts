@@ -17,7 +17,7 @@ export type WidgetFeedDeps = {
   now: () => Date;
   /** `edSafeMode` of the design system. */
   readEdSafe: () => boolean;
-  /** Calls `onChange` whenever the ED-Safe switch may have flipped; returns the unsubscribe. */
+  /** Calls `onChange` whenever the ED-Safe switch may have flipped (a poll calls it every tick); returns the unsubscribe. */
   watchEdSafe: (onChange: () => void) => () => void;
   readGoals: () => Promise<WidgetGoals>;
   /** The live diary rows of the local day `day` (`YYYY-MM-DD`) with slot and sync state, oldest first. */
@@ -39,6 +39,8 @@ const dayOf = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(
 export function createWidgetFeed(deps: WidgetFeedDeps): WidgetFeed {
   let lastMeals: readonly FeedMeal[] | null = null;
   let lastKey = '';
+  // The flag the payload on the widget carries: the watch compares against it, not against what it saw last.
+  let publishedEdSafe: boolean | null = null;
   // Serialized so a slow read never overwrites a newer one.
   let chain: Promise<void> = Promise.resolve();
 
@@ -50,6 +52,7 @@ export function createWidgetFeed(deps: WidgetFeedDeps): WidgetFeed {
       deps.readStreak().catch(() => 0),
     ]);
     const snapshot = snapshotFromMeals(meals, goals, now, deps.readEdSafe(), { streakDays, dayMeals });
+    publishedEdSafe = snapshot.edSafeMode;
     // The same dedupe key the binding used (`JSON.stringify(snapshot)`): an identical payload is not published twice.
     const key = JSON.stringify(snapshot);
     if (key === lastKey) return;
@@ -63,8 +66,8 @@ export function createWidgetFeed(deps: WidgetFeedDeps): WidgetFeed {
   };
 
   const unwatch = deps.watchEdSafe(() => {
-    // Nothing to redraw before the first read of the diary.
-    if (lastMeals !== null) void enqueue(lastMeals);
+    // Nothing to redraw before the first read of the diary, nor while the widget already carries the flag.
+    if (lastMeals !== null && deps.readEdSafe() !== publishedEdSafe) void enqueue(lastMeals);
   });
 
   return {
@@ -77,17 +80,13 @@ export function createWidgetFeed(deps: WidgetFeedDeps): WidgetFeed {
   };
 }
 
-/** The design system exports the flag and hooks, no plain subscriber: poll it (see the findings of U-78). */
-export function pollEdSafe(read: () => boolean, intervalMs = 1000): (onChange: () => void) => () => void {
+/**
+ * The design system exports the flag and hooks, no plain subscriber: tick every `intervalMs` (1000 ms; see the
+ * findings of U-78). The tick carries no flag: the feed compares the current flag with the one it last published.
+ */
+export function pollEdSafe(intervalMs = 1000): (onChange: () => void) => () => void {
   return (onChange) => {
-    let last = read();
-    const timer = setInterval(() => {
-      const next = read();
-      if (next !== last) {
-        last = next;
-        onChange();
-      }
-    }, intervalMs);
+    const timer = setInterval(onChange, intervalMs);
     return () => clearInterval(timer);
   };
 }

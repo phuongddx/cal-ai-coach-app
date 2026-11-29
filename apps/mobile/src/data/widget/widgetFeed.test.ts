@@ -4,7 +4,7 @@ jest.mock('../../widgets/CaloriesWidget', () => ({
   default: { updateTimeline: jest.fn(), reload: jest.fn() },
 }));
 
-import { createWidgetFeed } from './widgetFeed';
+import { createWidgetFeed, pollEdSafe } from './widgetFeed';
 import type { SnapshotFromMeals } from './snapshotFromMeals';
 
 const NOW = new Date(2026, 10, 27, 18, 0, 0);
@@ -15,6 +15,7 @@ function setup(initialEdSafe = false) {
   let edSafe = initialEdSafe;
   const watchers = new Set<() => void>();
   const published: SnapshotFromMeals[] = [];
+  let goalReads = 0;
   const feed = createWidgetFeed({
     now: () => NOW,
     readEdSafe: () => edSafe,
@@ -22,7 +23,10 @@ function setup(initialEdSafe = false) {
       watchers.add(onChange);
       return () => watchers.delete(onChange);
     },
-    readGoals: async () => goals,
+    readGoals: async () => {
+      goalReads += 1;
+      return goals;
+    },
     readDayMeals: async () => [
       { title: 'Oats', slot: 'breakfast', eatenAt: new Date(2026, 10, 27, 8).toISOString(), kcal: 300, synced: true },
     ],
@@ -36,7 +40,14 @@ function setup(initialEdSafe = false) {
     watchers.forEach((w) => w());
     await feed.idle();
   };
-  return { feed, published, flip, watchers };
+  const tick = async () => {
+    watchers.forEach((w) => w());
+    await feed.idle();
+  };
+  const setFlag = (value: boolean) => {
+    edSafe = value;
+  };
+  return { feed, published, flip, watchers, tick, setFlag, goalReads: () => goalReads };
 }
 
 describe('the widget feed', () => {
@@ -82,5 +93,45 @@ describe('the widget feed', () => {
     const { feed, watchers } = setup();
     feed.stop();
     expect(watchers.size).toBe(0);
+  });
+});
+
+describe('the ED-Safe watch compares against the flag the feed last published', () => {
+  it('does no read at all on a tick while the flag still equals the one on the widget', async () => {
+    const { feed, tick, goalReads } = setup(false);
+    await feed.push([meal]);
+    const before = goalReads();
+    await tick();
+    await tick();
+    expect(goalReads()).toBe(before);
+  });
+
+  it('republishes a flag that flipped and flipped back inside one poll window, after a diary push carried the flipped one', async () => {
+    const { feed, published, tick, setFlag } = setup(false);
+    await feed.push([meal]);
+    setFlag(true);
+    await feed.push([meal]); // a diary read in the window publishes the flipped flag
+    setFlag(false); // and the person flips back before the next tick
+    await tick();
+    expect(published.map((s) => s.edSafeMode)).toEqual([false, true, false]);
+  });
+});
+
+describe('pollEdSafe', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('ticks every 1000 ms by default and stops on unsubscribe: the feed decides whether the flag moved', () => {
+    const onChange = jest.fn();
+    const stop = pollEdSafe()(onChange);
+    jest.advanceTimersByTime(999);
+    expect(onChange).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(2000);
+    expect(onChange).toHaveBeenCalledTimes(3);
+    stop();
+    jest.advanceTimersByTime(5000);
+    expect(onChange).toHaveBeenCalledTimes(3);
   });
 });
