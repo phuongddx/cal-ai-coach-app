@@ -51,8 +51,8 @@ describe('plan reveal screen', () => {
   beforeEach(() => setEdSafeMode(false));
   afterEach(() => setEdSafeMode(false));
 
-  it('pads the reveal content by the top inset, so the title clears the status bar', () => {
-    render(inProvider(<PlanRevealScreen model={makeModel()} onFinished={jest.fn()} />));
+  it('pads the reveal content by the top inset, so the title clears the status bar', async () => {
+    await render(inProvider(<PlanRevealScreen model={makeModel()} onFinished={jest.fn()} />));
 
     const inner = screen.getByTestId('plan.revealInner');
     const style = Array.isArray(inner.props.style) ? Object.assign({}, ...inner.props.style) : inner.props.style;

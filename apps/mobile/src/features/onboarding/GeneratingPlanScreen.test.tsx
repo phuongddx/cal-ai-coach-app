@@ -49,8 +49,8 @@ function makeModel() {
 }
 
 describe('generating plan screen', () => {
-  it('pads the caption rail by the top inset, so the caption clears the status bar', () => {
-    render(inProvider(<GeneratingPlanScreen model={makeModel()} />));
+  it('pads the caption rail by the top inset, so the caption clears the status bar', async () => {
+    await render(inProvider(<GeneratingPlanScreen model={makeModel()} />));
 
     const rail = screen.getByTestId('onboarding.generatingRail');
     const style = Array.isArray(rail.props.style) ? Object.assign({}, ...rail.props.style) : rail.props.style;

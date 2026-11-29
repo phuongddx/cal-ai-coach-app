@@ -28,8 +28,8 @@ const metrics = { frame: { x: 0, y: 0, width: 402, height: 874 }, insets: { top:
 const inProvider = (ui: ReactElement) => <SafeAreaProvider initialMetrics={metrics}>{ui}</SafeAreaProvider>;
 
 describe('the shared step scaffold', () => {
-  it('pads the caption rail by the top inset, so the step caption clears the status bar', () => {
-    render(
+  it('pads the caption rail by the top inset, so the step caption clears the status bar', async () => {
+    await render(
       inProvider(
         <StepScaffold title="About you" progress={0.25} action={() => undefined}>
           {null}
