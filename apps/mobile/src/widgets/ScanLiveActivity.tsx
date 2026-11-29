@@ -209,8 +209,11 @@ const ScanLiveActivity = (props: ScanLiveActivityProps) => {
         )}
       </VStack>
     ),
-    expandedBottom:
-      stage === 'ready' ? button('Review', accent, accentInk) : stage === 'failed' ? button('Open', track, textPrimary) : bar,
+    // Frame 90 draws the Review button at the trailing edge of the expanded island and nothing under the text: the
+    // ready state fills `expandedTrailing` and leaves the bottom region out. The processing bar (frame 106) and the
+    // failure's Open button (no expanded frame; the card of frame 107) stay at the bottom.
+    ...(stage === 'ready' ? { expandedTrailing: button('Review', accent, accentInk) } : {}),
+    ...(stage === 'ready' ? {} : { expandedBottom: stage === 'failed' ? button('Open', track, textPrimary) : bar }),
   };
 };
 

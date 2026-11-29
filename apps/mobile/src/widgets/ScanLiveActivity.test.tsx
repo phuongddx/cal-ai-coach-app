@@ -3,7 +3,7 @@ jest.mock('expo-widgets', () => ({
   createLiveActivity: (name: string, layout: unknown) => ({ name, layout }),
 }));
 
-import { darkColors } from '../design/tokens';
+import { darkColors, lightColors } from '../design/tokens';
 import activity, { type ScanLiveActivityProps } from './ScanLiveActivity';
 import { evalLayout, find, modifiersOf, spokenAndDrawn, textOf, walk, type WidgetNode } from './widgetHarness';
 
@@ -40,11 +40,22 @@ describe('ScanLiveActivity: registration', () => {
     expect((activity as unknown as { name: string }).name).toBe('ScanLiveActivity');
   });
 
-  it('fills every region the frames draw', () => {
+  it('fills every region the frames draw, per stage: frame 90 puts Review at the trailing edge and nothing at the bottom', () => {
+    const common = ['banner', 'compactLeading', 'compactTrailing', 'minimal', 'expandedLeading', 'expandedCenter'];
+    const ofStage = (props: Partial<ScanLiveActivityProps>) => Object.keys(draw(props)).sort();
+    expect(ofStage(ready)).toEqual([...common, 'expandedTrailing'].sort());
+    expect(ofStage({ stage: 'processing' })).toEqual([...common, 'expandedBottom'].sort());
+    expect(ofStage({ stage: 'failed' })).toEqual([...common, 'expandedBottom'].sort());
+  });
+
+  it('the expanded Review button of the ready state is the button of the card: label, 44 pt, orange, the scan link', () => {
     const regions = draw(ready);
-    for (const region of ['banner', 'compactLeading', 'compactTrailing', 'minimal', 'expandedLeading', 'expandedCenter', 'expandedBottom']) {
-      expect(regions[region]).toBeDefined();
-    }
+    expect(textOf(regions.expandedTrailing)).toEqual(['Review']);
+    expect(destinations(regions.expandedTrailing)).toEqual(['coachcal://scan']);
+    const [stack] = find(find(regions.expandedTrailing, 'Link')[0], 'HStack');
+    expect(modifiersOf(stack).find((m) => m.modifier === 'frame')?.args[0]).toEqual({ minHeight: 44 });
+    expect(modifiersOf(stack).find((m) => m.modifier === 'background')?.args[0]).toBe('#FF6A00');
+    expect(regions.expandedBottom).toBeUndefined();
   });
 });
 
@@ -93,7 +104,7 @@ describe('ready (frames 89, 90)', () => {
 
   it('opens the scan flow from the Review button', () => {
     expect(destinations(regions.banner)).toEqual(['coachcal://scan']);
-    expect(destinations(regions.expandedBottom)).toEqual(['coachcal://scan']);
+    expect(destinations(regions.expandedTrailing)).toEqual(['coachcal://scan']);
   });
 
   it('expands to "Ready", the confidence, the meal, the kilocalories and the item count', () => {
@@ -166,8 +177,16 @@ describe('failed (frame 107)', () => {
 
 describe('the colours of the serialized function', () => {
   const hexes = new Set((String(layout).match(/#[0-9A-Fa-f]{6}\b/g) ?? []).map((c) => c.toUpperCase()));
+  const upper = (c: string) => c.toUpperCase();
+  const tokenValues = new Set(
+    [...Object.values(lightColors), ...Object.values(darkColors)].filter((v): v is string => typeof v === 'string' && /^#[0-9A-Fa-f]{6}$/.test(v)).map(upper),
+  );
 
-  it('uses the dark Ember tokens of tokens.ts for surface, text, accent, track and the three status colours', () => {
+  it('every hex literal of the function is a value of tokens.ts', () => {
+    expect([...hexes].filter((hex) => !tokenValues.has(hex))).toEqual([]);
+  });
+
+  it('names the dark Ember tokens for text, accent, track and the three status colours', () => {
     for (const hex of [
       darkColors.emberText,
       darkColors.emberText2,
@@ -177,12 +196,13 @@ describe('the colours of the serialized function', () => {
       darkColors.caution,
       darkColors.error,
     ]) {
-      expect(hexes).toContain(hex.toUpperCase());
+      expect(hexes).toContain(upper(hex));
     }
   });
 
-  it('draws the surface from the ember token the widgets share', () => {
-    expect(hexes).toContain('#141210');
+  it('draws the surface and the ink on the accent from lightColors.ember (#141210): darkColors.ember is #1C1A18, not drawn', () => {
+    expect(hexes).toContain(upper(lightColors.ember));
+    expect(hexes).not.toContain(upper(darkColors.ember));
     expect(walk(draw(ready)).length).toBeGreaterThan(10);
   });
 });
