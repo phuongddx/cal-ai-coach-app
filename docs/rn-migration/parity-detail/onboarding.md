@@ -146,3 +146,45 @@ the projection disclaimer and the reveal banners.
 4. **Flow handoff**: `OnboardingFlowTests` ends on the MainShell ring
    (`today.ring`); the RN twin ends on the flow's `onFinished` (Today tab
    navigation) because the shell gate is U-51's.
+5. **DOB wheel is not scrolled to the selection** (OB-06): OPEN, found in
+   U-73f from the runner pictures. The step-3 card reads `1995` in its header
+   but the wheel's visible rows are `1926` and `1927` (dump: `1926` at y=580,
+   `1995` header at y=512; same in light and dark). Cause: the design
+   system's `WheelField` computes `index` for the highlight but the
+   `ScrollView` has no initial offset (`apps/mobile/src/design/components/WheelField.tsx`,
+   the `ScrollView` at line 55), so the wheel starts at the first year while
+   the selection is 1995. Outside this unit's writable scope; the owner of
+   the design components fixes it (a `contentOffset` of `index * WHEEL_ROW_HEIGHT`,
+   test first).
+6. **Step-7 settings rows clip** (OB-03): OPEN. The value texts of the three
+   settings rows ("Sync steps, workouts, and weight automatically") are
+   wider than the screen and are cut at the right edge in the light, dark and
+   ED-Safe pictures. A design-component row owns this layout; not fixable
+   inside the feature.
+
+## Evidence on the GitHub runner (U-73e, fixed in U-73f)
+
+Run 46253806874 (`flows=ember-u-73e`, iPhone 17 Pro, iOS 26.5) ended
+`flow done — 0 failed`. Pictures: `docs/rn-migration/evidence/OB-01/`; rows
+page `docs/rn-migration/evidence/ember/U-73e.md`; findings
+`docs/rn-migration/findings/U-73e.md`.
+
+| Row | Evidence picture(s) | What the run proved |
+|---|---|---|
+| OB-02 | `OB-02-step1-light.png`, `-dark.png`, `-high-contrast.png` | the welcome in light, dark and High Contrast |
+| OB-03 | `OB-03-step7-light.png`, `-dark.png`, `-ed-safe-on.png` | the switch off (dump value=0) and on (value=1, `--ccEDSafe`); named "ED-Safe mode" in the dump |
+| OB-04 | `OB-04-step2-light.png`, `-dark.png` | the goal picker |
+| OB-05 | `OB-05-step5-light.png`, `-dark.png` | activity cards; diet chips sit behind the CTA in the picture |
+| OB-06 | `OB-06-step3-light.png`, `-dark.png`, `-clamp-250-typed.png`, `-clamp-250-to-220.png`, `-clamp-9-to-120.png` | the clamp on blur: 250 becomes 220, 9 becomes 120 after a real move of focus; gap 5 above |
+| OB-07 | `OB-07-step4-light.png`, `-dark.png`, `-pace-relaxed.png`, `-pace-faster.png` | the pace readout 0.25 / 0.45 and the safety-floor banner |
+| OB-08 | `OB-08-step8-light.png`, `-dark.png`, `-ed-safe-on.png` | the formula card; the ED-Safe variant holds no `kcal` and shows "Balancing your meals" |
+| OB-09 | `OB-09-step9-light.png`, `-dark.png`, `-ed-safe-on.png` | the reveal; the ED-Safe variant holds no `calories`/`kcal` |
+| OB-10 | `OB-10-step6-light.png`, `-dark.png` | the projection chart |
+
+Fixes in the feature since the first run: the ED-Safe switch carries
+`accessibilityLabel="ED-Safe mode"` (`PrivacyHealthScreen.tsx`); the caption
+rail of `StepScaffold`, `GeneratingPlanScreen` and `PlanRevealScreen` pads by
+the top safe-area inset (the caption now sits at y=66 under the clock, it was
+at y=4 over it); three tests now `await render(...)`
+(`GeneratingPlanScreen.test.tsx`, `PlanRevealScreen.test.tsx`,
+`StepScaffold.test.tsx`).
