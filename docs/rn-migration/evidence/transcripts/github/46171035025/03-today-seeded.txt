@@ -1,0 +1,30 @@
+  ok: simulator already booted
+  ok: simulator ready (7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA)
+  ok: appearance light
+
+=== opening the app via the dev client URL ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== seed via the debug deep link ===
+
+=== deep link: coachcal://debug?action=seed ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+
+=== deep link: coachcal:/// ===
+  ok: found title 'Today' (Heading at y=318)
+
+=== the seeded meals must be in the tree ===
+  ok: found text: Chicken rice bowl
+  ok: found text: Overnight oats
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/TD-01/03-today-seeded-light.png (577 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/TD-01-03-today-seeded-light.png
+
+=== seeded Today in dark ===
+  ok: appearance dark
+  ok: found text: Chicken rice bowl
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/TD-01/03-today-seeded-dark.png (572 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/TD-01-03-today-seeded-dark.png
+  ok: appearance light
+
+=== flow done — 0 failed ===

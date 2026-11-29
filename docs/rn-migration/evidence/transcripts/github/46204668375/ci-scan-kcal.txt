@@ -1,0 +1,17 @@
+  ok: simulator already booted
+  ok: simulator ready (7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA)
+  ok: appearance light
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200 ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== open the scan flow (the camera FAB) and shoot the fixture ===
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  FAIL: the capture controls are not in the tree
+  FAIL: text not found within 10s: 464 kcal
+  FAIL: the capture controls are not in the tree
+  FAIL: text not found within 20s: 464 kcal
+  FATAL: the app never showed '464 kcal' — cannot continue
