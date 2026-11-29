@@ -47,7 +47,7 @@ export function AddFoodSheet({
   const { colors, space, radius, typography } = useTokens();
 
   return (
-    <Sheet>
+    <Sheet detent="large" style={{ flex: 1 }}>
       <SheetHeader title="Add food" onClose={onDismiss} testID="addfood" />
       <Text style={[typography.footnote, { color: colors.textSecondary }]}>
         {`to ${mealName(mealSlot)}`}
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 12,
   },
-  rail: { marginTop: 4 },
+  rail: { marginTop: 4, flexGrow: 0 },
   railContent: { gap: 8, paddingVertical: 4 },
   mealCard: { width: 100, borderWidth: 1, padding: 8, gap: 4 },
   mealSymbol: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
