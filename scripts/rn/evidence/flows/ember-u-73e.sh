@@ -1,12 +1,21 @@
 #!/usr/bin/env bash
 # Flow ember-u-73e — the evidence of the nine onboarding steps on the Simulator (parity OB-01 to OB-10, unit U-73e).
 #
-# Three walks of the nine steps, each from a wiped store (--ccFreshStart in app_open), "Get started" to the plan:
+# Three walks of the nine steps, each from a wiped store, "Get started" to the plan:
 #   walk 1, light      rows 20 to 28   + High Contrast of step 1, the clamp on blur (250 -> 220, 9 -> 120),
 #                                        the three paces of step 4, step 8 captured before the tap
 #   walk 2, dark       rows 47 to 55   (appearance dark before the walk)
-#   walk 3, light      the ED-Safe toggle of step 7 turned on: step 7 with the toggle on, step 8, the reveal with
-#                      ED-Safe on; "Continue" at the end leaves the app past onboarding with the persona of the walk
+#   walk 3, light      launched with --ccFreshStart --ccEDSafe: step 7 with the toggle on, step 8 and
+#                      the reveal with ED-Safe on; "Continue" at the end leaves the app past onboarding
+#                      with the persona of the walk. It recaptures no plain picture (run 46220838364
+#                      overwrote walk 1's light pictures) and adds only the three ed-safe-on pictures.
+#
+# The clamp proof's blur (corrected after run 46220838364): the flow taps the Female chip — a
+# touchable inside the ScrollView. A tap on a Text is not such a touchable: the title tap never
+# ended editing, so the blur never ran, no clamp happened and the field still held 250. After the
+# proof the height goes back to 165, the default, so all three walks carry the same persona and
+# steps 8/9 show the same numbers in light and dark (the run of 46220838364 restored 170 and the
+# light plan read 1,743 over dark's 1,693).
 #
 # Pictures: one folder, docs/rn-migration/evidence/OB-01/, a name that carries the parity row of the screen:
 #   OB-02 step 1 · OB-04 step 2 · OB-06 step 3 · OB-07 step 4 · OB-05 step 5 · OB-10 step 6 · OB-03 step 7
@@ -193,8 +202,10 @@ set_field() {
   return 1
 }
 
-# blur_by_tapping <title text>: leave the focused field by tapping the title of the screen (a tap outside a
-# ScrollView's touchables dismisses the keyboard and blurs the field).
+# blur_by_tapping <touchable label>: leave the focused field by tapping a touchable of the screen
+# (the Female chip). With the keyboard up, a tap the ScrollView cannot hand to a child dismisses
+# the keyboard and blurs the field; a tap on a Text is not such a tap (run 46220838364: the field
+# still held 250 after a tap on the screen title).
 blur_by_tapping() {
   tap_re "^$1\$" || return 1
   sleep 1.5
@@ -206,13 +217,24 @@ blur_by_tapping() {
 walk() {
   local mode="$1" suffix="light" v
   [ "$mode" = "dark" ] && suffix="dark"
+  # Walk 3 (edsafe) recaptures no plain picture: the light pictures of steps 1 to 7 are walk 1's
+  # (run 46220838364 overwrote them). It adds only the three ed-safe-on pictures of steps 7, 8, 9.
+  local plain="$suffix"
+  [ "$mode" = "edsafe" ] && plain=""
 
   step "walk $mode: a wiped store, the first screen"
-  app_open "Track calories with a photo" 120 --ccFreshStart
+  if [ "$mode" = "edsafe" ]; then
+    # ED-Safe from the launch (the brief's sanctioned route): the switch of step 7 carries the
+    # design flag, so it shows on, and steps 8/9 draw their ED-safe variants. The in-screen
+    # switch carries the accessibility label "ED-Safe mode" since the fix of run 46220838364.
+    app_open "Track calories with a photo" 120 --ccFreshStart --ccEDSafe
+  else
+    app_open "Track calories with a photo" 120 --ccFreshStart
+  fi
   wait_for_text "Get started" 20 || true
   sleep 2
   log_tree "step 1 ($mode)"
-  step_shot 1 "$suffix"
+  [ -n "$plain" ] && step_shot 1 "$plain"
 
   if [ "$mode" = "light" ]; then
     step "High Contrast of step 1 (the Simulator's increase_contrast setting, next to frame 20)"
@@ -226,37 +248,38 @@ walk() {
   step "walk $mode, step 1 to 2 (Get started)"
   advance "Get started" "What's your goal?"
   log_tree "step 2 ($mode)"
-  step_shot 2 "$suffix"
+  [ -n "$plain" ] && step_shot 2 "$plain"
 
   step "walk $mode, step 2 to 3"
   advance "Continue" "About you"
   log_tree "step 3 ($mode)"
-  step_shot 3 "$suffix"
+  [ -n "$plain" ] && step_shot 3 "$plain"
 
   if [ "$mode" = "light" ]; then
     step "the clamp on blur (proof, row OB-06): 250 becomes 220, 9 becomes 120"
     if set_field '^Height' 250; then
       shot_ob "OB-06-step3-clamp-250-typed"
-      blur_by_tapping "About you"
+      blur_by_tapping "Female"
       v="$(field_value '^Height')"
       expect "the height field after 250 and a blur" 220 "$v"
       shot_ob "OB-06-step3-clamp-250-to-220"
     fi
     if set_field '^Height' 9; then
-      blur_by_tapping "About you"
+      blur_by_tapping "Female"
       v="$(field_value '^Height')"
       expect "the height field after 9 and a blur" 120 "$v"
       shot_ob "OB-06-step3-clamp-9-to-120"
     fi
-    # Back to a plain adult profile for the rest of the walk.
-    set_field '^Height' 170 && blur_by_tapping "About you"
-    expect "the height field put back" 170 "$(field_value '^Height')"
+    # Back to the default profile for the rest of the walk (the default height is 165): all three
+    # walks then carry the same persona, and steps 8/9 show the same numbers in light and dark.
+    set_field '^Height' 165 && blur_by_tapping "Female"
+    expect "the height field put back" 165 "$(field_value '^Height')"
   fi
 
   step "walk $mode, step 3 to 4"
   advance "Continue" "Your target"
   log_tree "step 4 ($mode)"
-  step_shot 4 "$suffix"
+  [ -n "$plain" ] && step_shot 4 "$plain"
 
   if [ "$mode" = "light" ]; then
     step "the pace of step 4 (row OB-07): Relaxed and Faster, then Steady again"
@@ -280,37 +303,20 @@ walk() {
   step "walk $mode, step 4 to 5"
   advance "Continue" "Lifestyle"
   log_tree "step 5 ($mode)"
-  step_shot 5 "$suffix"
+  [ -n "$plain" ] && step_shot 5 "$plain"
 
   step "walk $mode, step 5 to 6"
   advance "Continue" "Your projection"
   log_tree "step 6 ($mode)"
-  step_shot 6 "$suffix"
+  [ -n "$plain" ] && step_shot 6 "$plain"
 
   step "walk $mode, step 6 to 7"
   advance "Continue" "Privacy & Health"
   log_tree "step 7 ($mode)"
-  step_shot 7 "$suffix"
+  [ -n "$plain" ] && step_shot 7 "$plain"
 
   if [ "$mode" = "edsafe" ]; then
-    step "the ED-Safe toggle of step 7 turned on (row: step 7 with the toggle on)"
-    local sw
-    fresh_dump || bad "no dump before the ED-Safe toggle"
-    sw="$(ui_nodes | awk -F'\t' '$2 == "Switch" { printf "%d %d\n", $3 + $5 / 2, $4 + $6 / 2; found = 1; exit } END { if (!found) exit 1 }')" || sw=""
-    if [ -z "$sw" ]; then
-      # No Switch element in the tree: the toggle sits at the right edge of the row that names it.
-      sw="$(ui_nodes | awk -F'\t' '$1 ~ /^ED-Safe mode/ { printf "%d %d\n", 402 - 44, $4 + $6 / 2; found = 1; exit } END { if (!found) exit 1 }')" || sw=""
-      echo "  no Switch in the tree: tapping the right edge of the ED-Safe row"
-    fi
-    if [ -n "$sw" ]; then
-      axe tap -x "${sw% *}" -y "${sw#* }" --udid "$UDID" >/dev/null 2>&1 && ok "tap the ED-Safe toggle at (${sw% *}, ${sw#* })" || bad "the tap on the ED-Safe toggle failed"
-      sleep 2
-      v="$(fresh_dump && ui_nodes | awk -F'\t' '$2 == "Switch" { print $7; exit }')"
-      echo "  the Switch value after the tap: [$v]"
-      expect "the ED-Safe switch is on" 1 "$v"
-    else
-      bad "the ED-Safe toggle is not in the tree"
-    fi
+    step "ED-Safe is on from the launch: step 7 with the toggle on (row: step 7 with the toggle on)"
     log_tree "step 7 with the toggle on"
     shot_ob "OB-03-step7-ed-safe-on"
   fi
@@ -318,12 +324,30 @@ walk() {
   step "walk $mode, step 7 to 8 (Skip for now)"
   advance "Skip for now" "Creating your plan"
   log_tree "step 8 ($mode)"
+  if [ "$mode" = "edsafe" ]; then
+    # The formula card collapses under ED-safe mode (EdSafeCollapse) and the ED-safe note renders
+    # in its place: the tree must hold no kcal and the note's body.
+    if fresh_dump && grep -qi 'kcal' "$DUMP_FILE"; then
+      bad "the plan screen still shows a kcal number with ED-Safe on"
+    else
+      ok "the plan screen hides the calorie numbers (ED-Safe on)"
+    fi
+    wait_for_text "Balancing your meals" 8 || bad "the ED-safe note 'Balancing your meals' is not on the plan screen"
+  fi
   # Step 8 has no timer: it waits for "See your plan" — captured as it is, before the tap.
   step_shot 8 "$([ "$mode" = "edsafe" ] && echo ed-safe-on || echo "$suffix")"
 
   step "walk $mode, step 8 to 9 (See your plan)"
   advance "See your plan" "Your daily target"
   log_tree "step 9 ($mode)"
+  if [ "$mode" = "edsafe" ]; then
+    # The hero card and the weekly range line collapse under ED-safe mode: no calories in the tree.
+    if fresh_dump && grep -Eqi 'calories|kcal' "$DUMP_FILE"; then
+      bad "the reveal still shows calories with ED-Safe on"
+    else
+      ok "the reveal hides the calorie numbers (ED-Safe on)"
+    fi
+  fi
   step_shot 9 "$([ "$mode" = "edsafe" ] && echo ed-safe-on || echo "$suffix")"
 }
 
