@@ -99,11 +99,12 @@ export const placeholderProps: CaloriesWidgetProps = {
 const CaloriesWidget = (props: CaloriesWidgetProps, environment: WidgetEnvironment) => {
   'widget';
 
-  const dark = environment.colorScheme !== 'light';
-  const surface = dark ? '#141210' : '#F7F5F2';
-  const glow = dark ? 'rgba(255, 106, 0, 0.30)' : 'rgba(255, 106, 0, 0.14)';
-  const textPrimary = dark ? '#F7F5F2' : '#141210';
-  const textSecondary = dark ? '#ABA6A0' : '#5F5B57';
+  // One ember surface in every appearance (frames 85, 87 and 104 draw one): the system appearance changes nothing
+  // here, so the text and the macro bars are the dark-mode Ember tokens that sit on that surface.
+  const surface = '#141210';
+  const glow = 'rgba(255, 106, 0, 0.30)';
+  const textPrimary = '#F7F5F2';
+  const textSecondary = '#ABA6A0';
   const accent = '#FF6A00';
   const accentInk = '#141210';
   const protein = '#6EA8FF';
@@ -319,7 +320,7 @@ const CaloriesWidget = (props: CaloriesWidgetProps, environment: WidgetEnvironme
   if (family === 'systemMedium') {
     return (
       <HStack spacing={16} modifiers={[background_, widgetURL('coachcal://')]}>
-        {ring(104, 24)}
+        {ring(120, 26)}
         <VStack spacing={8}>
           {edSafe ? (
             <VStack spacing={6}>

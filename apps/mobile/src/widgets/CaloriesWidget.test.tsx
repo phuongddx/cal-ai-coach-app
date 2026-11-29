@@ -94,6 +94,21 @@ describe('medium widget (frame 87)', () => {
     expect(find(tree, 'ProgressView')).toHaveLength(3);
   });
 
+  it('draws the ring at the 120 pt of frame 87 with a 26 pt number; the small ring stays at 96 pt until stage B', () => {
+    const ringSize = (t: WidgetNode) => {
+      const [gauge] = find(t, 'Gauge');
+      const scale = modifiersOf(gauge).find((m) => m.modifier === 'scaleEffect')?.args[0] as number;
+      return Math.round(58 * scale);
+    };
+    const numberSize = (t: WidgetNode, text: string) => {
+      const node = find(t, 'Text').find((n) => textOf(n).includes(text));
+      return (modifiersOf(node as WidgetNode).find((m) => m.modifier === 'font')?.args[0] as { size: number }).size;
+    };
+    expect(ringSize(tree)).toBe(120);
+    expect(numberSize(tree, '816')).toBe(26);
+    expect(ringSize(draw('systemSmall'))).toBe(96);
+  });
+
   it('links Scan a meal to coachcal://scan with the viewfinder symbol (deviation D14)', () => {
     const [link] = find(tree, 'Link');
     expect(link.props.destination).toBe('coachcal://scan');
@@ -173,23 +188,43 @@ describe('payloads of an older build and the placeholder', () => {
 
 describe('the colours of the serialized function', () => {
   // The widget function cannot import tokens.ts (it runs in the widget's own JS runtime), so its literals mirror
-  // the Ember chain. This is the drift guard the brief asks for in place of an import.
+  // the Ember chain. The drift guard runs both ways: every literal is a value of tokens.ts, and the named values
+  // are present (a ninth literal that is no token, or a swap of two colours, fails).
   const hexes = String(layout).match(/#[0-9A-Fa-f]{6}\b/g) ?? [];
   const upper = (c: string) => c.toUpperCase();
+  const literals = new Set(hexes.map(upper));
+  const tokenValues = new Set(
+    [...Object.values(lightColors), ...Object.values(darkColors)].filter((v): v is string => typeof v === 'string' && /^#[0-9A-Fa-f]{6}$/.test(v)).map(upper),
+  );
 
-  it('uses the Ember surface, text and accent values of tokens.ts', () => {
-    const literals = new Set(hexes.map(upper));
-    expect(literals).toContain(upper(lightColors.ember)); // the ember surface (dark mode) and the ink (light mode)
-    expect(literals).toContain(upper(darkColors.emberText)); // the light surface and the dark-mode text
+  it('every hex literal of the function is a value of tokens.ts', () => {
+    expect([...literals].filter((literal) => !tokenValues.has(literal))).toEqual([]);
+  });
+
+  it('names the ember surface, the ember text, the accent and the ink, each from its own token', () => {
+    expect(upper(darkColors.emberText)).toBe('#F7F5F2');
+    expect(literals).toContain(upper(lightColors.ember)); // the ember surface of the frames, and the ink on the accent
+    expect(literals).toContain(upper(darkColors.emberText));
     expect(literals).toContain(upper(darkColors.emberText2));
-    expect(literals).toContain(upper(lightColors.text2));
     expect(literals).toContain(upper(darkColors.accent));
   });
 
-  it('uses the dark-mode macro colours of tokens.ts for the macro bars', () => {
-    const literals = new Set(hexes.map(upper));
-    expect(literals).toContain(upper(darkColors.protein));
-    expect(literals).toContain(upper(darkColors.carbs));
-    expect(literals).toContain(upper(darkColors.fat));
+  it('draws no light-mode value: no light surface, no light secondary text, no light macro colour', () => {
+    for (const lightOnly of [lightColors.protein, lightColors.carbs, lightColors.fat, lightColors.text2, lightColors.bg]) {
+      expect(literals).not.toContain(upper(lightOnly));
+    }
+  });
+
+  it('uses the dark-mode macro colours of tokens.ts for the macro bars, one per bar', () => {
+    const bars = (tree: WidgetNode) => find(tree, 'ProgressView').map((bar) => modifiersOf(bar).find((m) => m.modifier === 'tint')?.args[0]);
+    expect(bars(draw('systemMedium'))).toEqual([darkColors.protein, darkColors.carbs, darkColors.fat].map(upper));
+  });
+
+  it('the surface is the same in a light and a dark appearance: the two draws are identical', () => {
+    for (const family of ['systemSmall', 'systemMedium', 'accessoryCircular', 'accessoryRectangular']) {
+      for (const edSafeMode of [false, true]) {
+        expect(JSON.stringify(draw(family, { edSafeMode }, { colorScheme: 'light' }))).toBe(JSON.stringify(draw(family, { edSafeMode }, { colorScheme: 'dark' })));
+      }
+    }
   });
 });
