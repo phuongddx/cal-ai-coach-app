@@ -18,35 +18,60 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib.sh"
 # accessibility dump and tap exact coordinates (the spike-proven way for elements whose label
 # tap misses).
 
-# The shutter has no label in axe's tree (run 46198356807: "no element labeled 'Capture photo,
-# button' in the tree"), but its two neighbours do: the library circle on the left and the flip
-# circle on the right of the same controls row. The shutter is the horizontal midpoint of the
-# two, at their shared center height.
+# axe's tree on the capture screen holds the text nodes but NOT the buttons ("the capture
+# controls are not in the tree", run 46204668375), so the taps fall back to fractions of the
+# screen, measured from the fixture screenshots: the shutter rides the bottom controls row at
+# the horizontal center (~92.5% height); the grams plus sits at ~86% width, ~40% height of the
+# review. The bounds come from the dump itself (the largest right/bottom over framed elements).
+screen_size() { # prints "W H" of the largest frame in the dump
+  ui_dump >/dev/null || return 1
+  local w h
+  w="$(jq -r '[.. | objects | select(.frame != null) | (.frame.x + .frame.w)] | max' "$DUMP_FILE" 2>/dev/null)"
+  h="$(jq -r '[.. | objects | select(.frame != null) | (.frame.y + .frame.h)] | max' "$DUMP_FILE" 2>/dev/null)"
+  [ -n "$w" ] && [ -n "$h" ] && [ "$w" -gt 0 ] && [ "$h" -gt 0 ] || return 1
+  echo "$w $h"
+}
+
+# The shutter has no label in axe's tree, but its two neighbours do: the library circle on the
+# left and the flip circle on the right of the same controls row. The shutter is the horizontal
+# midpoint of the two, at their shared center height — and when even they are missing, the
+# screen-fraction tap.
 tap_shutter() {
   ui_dump >/dev/null || return 1
   local lib flip
   lib="$(ui_labels | awk -F'\t' -v l="Choose from library" '$1 == l {print; exit}')"
   flip="$(ui_labels | awk -F'\t' -v l="Flip camera" '$1 == l {print; exit}')"
-  [ -n "$lib" ] && [ -n "$flip" ] || { bad "the capture controls are not in the tree"; return 1; }
-  local lcx fcx cy
-  lcx="$(awk -F'\t' -v l="$lib" 'BEGIN {split(l, a, "\t"); printf "%d", a[3] + a[5] / 2}')"
-  fcx="$(awk -F'\t' -v l="$flip" 'BEGIN {split(l, a, "\t"); printf "%d", a[3] + a[5] / 2}')"
-  cy="$(awk -F'\t' -v l="$flip" 'BEGIN {split(l, a, "\t"); printf "%d", a[4] + a[6] / 2}')"
-  tap_xy "$(( (lcx + fcx) / 2 ))" "$cy"
+  if [ -n "$lib" ] && [ -n "$flip" ]; then
+    local lcx fcx cy
+    lcx="$(awk -F'\t' -v l="$lib" 'BEGIN {split(l, a, "\t"); printf "%d", a[3] + a[5] / 2}')"
+    fcx="$(awk -F'\t' -v l="$flip" 'BEGIN {split(l, a, "\t"); printf "%d", a[3] + a[5] / 2}')"
+    cy="$(awk -F'\t' -v l="$flip" 'BEGIN {split(l, a, "\t"); printf "%d", a[4] + a[6] / 2}')"
+    tap_xy "$(( (lcx + fcx) / 2 ))" "$cy" && return 0
+  fi
+  local bounds w h
+  bounds="$(screen_size)" || { bad "neither the capture controls nor the screen bounds are in the tree"; return 1; }
+  w="${bounds% *}"; h="${bounds#* }"
+  tap_xy "$(( w / 2 ))" "$(( h * 925 / 1000 ))"
 }
 
 # The grams plus button may be flattened into the accessible "Grams" row of axe's tree; when
-# its own label is not there, tap near the row's right edge (the 44 pt plus button).
+# its own label is not there, tap near the row's right edge — and when the row is missing too,
+# the screen-fraction tap measured off the fixture review screenshot.
 tap_plus() {
   tap_label "Increase grams" && return 0
   tap_label_xy "Increase grams" && return 0
   ui_dump >/dev/null || return 1
   local row
   row="$(ui_labels | awk -F'\t' -v l="Grams" '$1 == l {print; exit}')"
-  [ -n "$row" ] || { bad "the grams row is not in the tree"; return 1; }
-  local x y w h
-  x="$(cut -f3 <<<"$row")"; y="$(cut -f4 <<<"$row")"; w="$(cut -f5 <<<"$row")"; h="$(cut -f6 <<<"$row")"
-  tap_xy "$(( x + w - 22 ))" "$(( y + h / 2 ))"
+  if [ -n "$row" ]; then
+    local x y w h
+    x="$(cut -f3 <<<"$row")"; y="$(cut -f4 <<<"$row")"; w="$(cut -f5 <<<"$row")"; h="$(cut -f6 <<<"$row")"
+    tap_xy "$(( x + w - 22 ))" "$(( y + h / 2 ))" && return 0
+  fi
+  local bounds w h
+  bounds="$(screen_size)" || { bad "neither the grams row nor the screen bounds are in the tree"; return 1; }
+  w="${bounds% *}"; h="${bounds#* }"
+  tap_xy "$(( w * 859 / 1000 ))" "$(( h * 405 / 1000 ))"
 }
 
 sim_boot
@@ -58,6 +83,7 @@ tap_label "Scan food" || true
 sleep 2
 # The capture screen has no title; its guidance line is the proof that it mounted.
 wait_for_text "Fit the whole plate in the frame" 30 || true
+shot PL-12 ci-scan-kcal-capture || true
 tap_shutter
 if ! wait_for_text "464 kcal" 10; then
   tap_shutter
