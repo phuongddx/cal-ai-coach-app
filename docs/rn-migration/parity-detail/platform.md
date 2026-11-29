@@ -44,12 +44,16 @@ Stage A is JavaScript only; nothing has been seen on a device. Details and per-f
 - The snapshot in the App Group carries the ED-Safe flag (`edSafeMode`), `streakDays`, `dayShare`, `nextSlot` and the
   last six meals of the day, besides the old fields. The binding republishes when the ED-Safe switch flips.
 - `src/widgets/CaloriesWidget.tsx` is one widget entry with four families (`app.config.ts`): small (frames 85, 86),
-  medium (87, 104), Lock Screen circular and rectangular (88). The ring is the system `Gauge`; the Scan button is a
+  medium (87, 104), Lock Screen circular and rectangular (88). The surface is the ember surface in every system appearance
+  (one surface in the frames; no light branch). The medium ring is 120 pt with a 26 pt number; the small ring stays at
+  96 pt (see `findings/U-78.md`). The ring is the system `Gauge`; the Scan button is a
   `Link` to `coachcal://scan` (deviation D14); the glyph is the SF Symbol `viewfinder`. ED-Safe draws "On track" and
   the share of the day, never a kilocalorie figure, drawn or spoken.
 - `src/widgets/ScanLiveActivity.tsx` is the scan Live Activity (frames 89-91, 105-107): processing without a number,
-  ready, failed, and the Dynamic Island regions. The behaviour of the port is the PL-12 table in `scan.md`.
-- The widget layouts are serialized strings and carry token hex literals; Jest compares them with `tokens.ts`.
+  ready, failed, and the Dynamic Island regions (the ready state puts Review in `expandedTrailing`, as frame 90 draws it). The behaviour of the port is the PL-12 table in `scan.md`.
+- The widget layouts are serialized strings and carry token hex literals; Jest compares them with `tokens.ts` both ways
+  (every literal is a token value, and the named values are present).
+- No High Contrast variant exists for the widgets (deviation): the widget environment has no contrast flag.
 
 **Open for stage B (a unit with a native slot):** rebuild the dev client with the new families; see each frame on a
 device and compare with 85-91 and 104-107; the thumb copy into the App Group; the `ProgressView` with no value; the
