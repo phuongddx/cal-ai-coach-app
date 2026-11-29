@@ -74,6 +74,18 @@ tap_plus() {
 
 sim_boot
 sim_appearance light
+
+# The scan button lives on the seeded Today. In the full run this flow comes after
+# 06-launch-args, which ends with a wiped store (run 46221723444: "the app never showed
+# 'Today'"), so the persona is seeded first; after the pull-request flows it is already there,
+# and this only seeds it again.
+app_open "Today" 120 --ccSeedNoTargets
+link "coachcal:///?seed=1" "Today" 25
+wait_for_text "Spaghetti Bolognese" 30 || bad "the demo persona was not seeded"
+sleep 2
+xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+sleep 1
+
 app_open "Today" 120 --ccFixtureCapture --ccScanScenario 200
 
 step "open the scan flow (the camera FAB) and shoot the fixture"
