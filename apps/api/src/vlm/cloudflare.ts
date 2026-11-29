@@ -202,7 +202,14 @@ export class CloudflareProvider implements VlmProvider {
       throw new UpstreamError('cloudflare workers ai request failed');
     }
     if (!response.ok) {
-      const code = (await response.json() as WorkersAiRunResponse).errors?.[0]?.code;
+      // An edge or gateway error body is not the API envelope; it still maps
+      // to the same typed upstream failure, never to an unhandled parse error.
+      let code: number | undefined;
+      try {
+        code = (await response.json() as WorkersAiRunResponse).errors?.[0]?.code;
+      } catch {
+        // a non-JSON error body carries no code
+      }
       throw new UpstreamError(`cloudflare workers ai returned a non-OK status (code ${code ?? 'unknown'})`);
     }
 

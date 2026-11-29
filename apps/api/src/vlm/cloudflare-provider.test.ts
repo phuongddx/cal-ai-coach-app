@@ -186,6 +186,11 @@ describe('cloudflare-provider', () => {
     await expect(new CloudflareProvider().analyze(PHOTO, 'tier1')).rejects.toThrow(
       new UpstreamError('cloudflare workers ai returned a non-OK status (code 10000)'),
     );
+    // A gateway page instead of the API envelope is still a typed upstream failure.
+    stubReplies([() => new Response('bad gateway', { status: 502 })]);
+    await expect(new CloudflareProvider().analyze(PHOTO, 'tier1')).rejects.toThrow(
+      new UpstreamError('cloudflare workers ai returned a non-OK status (code unknown)'),
+    );
   });
 
   it('cloudflare: a network failure throws UpstreamError (502 upstream, not 500 internal)', async () => {

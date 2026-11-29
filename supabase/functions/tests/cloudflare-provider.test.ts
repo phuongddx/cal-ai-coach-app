@@ -204,6 +204,13 @@ Deno.test('cloudflare: a non-OK response throws UpstreamError naming the API cod
       UpstreamError,
     );
     assert(error.message.includes('10000'), 'the API error code is kept for the server log');
+    // A gateway page instead of the API envelope is still a typed upstream failure.
+    stubReplies([() => new Response('bad gateway', { status: 502 })]);
+    const untyped = await assertRejects(
+      () => new CloudflareProvider().analyze(PHOTO, 'tier1'),
+      UpstreamError,
+    );
+    assert(untyped.message.includes('code unknown'));
   } finally {
     cloudflareFetch.impl = original;
   }
