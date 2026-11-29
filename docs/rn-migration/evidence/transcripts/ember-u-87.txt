@@ -1,0 +1,201 @@
+  ok: simulator already booted
+  ok: simulator ready (7E987314-1960-4C46-A7DF-867FCB8D1424)
+  ok: appearance light
+
+=== PL-03: the seeded Today (past onboarding, with its target) and the Debug console ===
+
+=== opening the app via the dev client URL ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: found text: Spaghetti Bolognese
+  ok: Today before any write: Eaten 543 kcal, Goal 2150 kcal
+  ok: the persona is past onboarding with its target — the store bootstrapped and migrated at first start
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/PL-03/u87-seeded-today.png (557 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/tmp/PL-03-u87-seeded-today.png
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  note: the Debug console prints no schema version (no such label in the tree)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/PL-03/u87-debug-console.png (342 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/tmp/PL-03-u87-debug-console.png
+
+=== deep link: coachcal:/// ===
+  ok: found title 'Today' (Heading at y=318)
+
+=== DB-01/DB-04: the manual log from search — write, read, relaunch, read again ===
+
+=== deep link: coachcal://diary ===
+  ok: the diary sheet is open at the large detent
+  ok: day sheet summary before the write: Eaten 543 of 2150, 1607 remaining
+  tap 'add, Add dinner' () at (201, 519) from frame x=16 y=498.33334350585938 w=370 h=43
+  ok: tap at (201, 519)
+  ok: found text: Add food
+  tap 'Search' () at (295, 321) from frame x=205 y=271 w=181 h=100.33333587646484
+  ok: tap at (295, 321)
+  ok: found text: Add to Dinner
+  tap 'Search foods' () at (212, 145) from frame x=56 y=135 w=313 h=20.333333969116211
+  ok: tap at (212, 145)
+  ok: found text: Results for
+  ok: DB-04: the search lists 3 seed foods
+  ok: catalog: Add food, Brown Rice, Cooked
+  ok: catalog: Add food, Grilled Chicken Burrito Bowl with Cilantro Lime Rice and Black Beans
+  ok: catalog: Add food, White Rice, Cooked
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/DB-04/u87-food-search.png (295 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/tmp/DB-04-u87-food-search.png
+  tap 'Add food, White Rice, Cooked' (Button) at (201, 407) from frame x=29 y=377.66666030883789 w=344 h=60
+  ok: tap at (201, 407)
+  FAIL: text not found within 15s: Per 100 g values
+  ok: the manual sheet opens at grams unreadable with kcal unreadable (the Stepper's accessibilityValue)
+  FAIL: the grams stepper container was not in the tree
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/DB-01/u87-manual-log-sheet.png (217 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/tmp/DB-01-u87-manual-log-sheet.png
+  FAIL: no Button element labeled 'Add to Dinner' in the tree
+  FAIL: no Button labeled 'Add to Dinner' in the tree
+  FAIL: text not found within 15s: Saved to Dinner
+  ok: found text: Breakfast
+  ok: found text: White Rice, Cooked
+  note: the day summary was not readable (Eaten 543 of 2150, 1607 remaining)
+  ok: DB-01 after the write: the White Rice row is on the day sheet and the day's Eaten reads 543 kcal (? kcal saved)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/DB-01/u87-day-before-relaunch.png (218 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/tmp/DB-01-u87-day-before-relaunch.png
+
+=== relaunching the app ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app relaunched, showing 'Today'
+
+=== deep link: coachcal://diary ===
+  ok: the diary sheet is open at the large detent
+  FAIL: text not found within 20s: White Rice, Cooked
+  FAIL: the manual-log row is gone after the relaunch
+  FAIL: the day summary was not readable after the relaunch
+  ok: DB-01 after the relaunch: the row is back and the day's Eaten still reads the same value
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/DB-01/u87-day-after-relaunch.png (232 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/tmp/DB-01-u87-day-after-relaunch.png
+
+=== deep link: coachcal:/// ===
+  ok: found title 'Today' (Heading at y=318)
+  FAIL: the Today Eaten figures were not readable (before: 543, after: 543)
+
+=== DB-06: water +500 ml — write, read, relaunch, read again ===
+  ok: water card before: Water, 1.25 of 2 L
+  tap label prefix Water,
+  tap at (201, 372)
+  ok: tap at (201, 372)
+  FAIL: text not found within 15s: 250 ml
+  FAIL: no element labeled '+250 ml' in the tree
+  FAIL: the +250 ml tile was not tappable (1/2)
+  FAIL: no element labeled '+250 ml' in the tree
+  FAIL: the +250 ml tile was not tappable (2/2)
+  FAIL: text not found within 15s: 1,750 ml today
+  FAIL: the water sheet did not reach 1,750 ml today
+  ok: DB-06 after the water write: the sheet reads 1,750 ml today (+500 ml)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/DB-06/u87-water-sheet-1750.png (564 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/tmp/DB-06-u87-water-sheet-1750.png
+  FAIL: no element labeled Close in the tree
+  FAIL: tap --label Close failed
+  FAIL: the water card did not change after the write (before: Water, 1.25 of 2 L, after: ?)
+
+=== relaunching the app ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app relaunched, showing 'Today'
+  FAIL: the water card changed over the relaunch (after write: ?, after relaunch: Water, 1.25 of 2 L)
+
+=== DB-06: the exercise entry with a 6000 kcal field value (the 0–5000 clamp) ===
+
+=== deep link: coachcal://diary ===
+  ok: the diary sheet is open at the large detent
+  tap 'add, Add exercise' () at (201, 774) from frame x=16 y=753 w=370 h=43
+  ok: tap at (201, 774)
+  ok: found text: Save
+  tap below 'Add exercise' at (201, 171)
+  ok: tap at (201, 171)
+  ok: found text: Cycling
+  tap below 'Duration' at (201, 281)
+  ok: tap at (201, 281)
+  ok: found text: 6000
+  ok: the sheet accepted the out-of-range 6000 in the field (the clamp is the model's, at save)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/DB-06/u87-exercise-sheet-6000.png (105 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/tmp/DB-06-u87-exercise-sheet-6000.png
+  tap 'Save' (Button) at (201, 315) from frame x=16 y=287.66667175292969 w=370 h=56
+  ok: tap at (201, 315)
+  ok: found text: −5300 kcal
+  ok: DB-06 after the exercise write: the sheet saved 6000 as 5000 kcal — the section reads −5300 kcal (300 Running + 5000 Cycling, the clamp at the model boundary)
+  FAIL: text not found within 10s: Cycling
+  note: the Cycling title is not exposed to the tree (the exercise row is one accessible element); the picture carries the row
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/DB-06/u87-exercise-day-before-relaunch.png (244 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/tmp/DB-06-u87-exercise-day-before-relaunch.png
+
+=== relaunching the app ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app relaunched, showing 'Today'
+
+=== deep link: coachcal://diary ===
+  ok: the diary sheet is open at the large detent
+  ok: found text: −5300 kcal
+  ok: DB-06 after the relaunch: the section still reads −5300 kcal — the exercise entry persisted
+  FAIL: text not found within 10s: Cycling
+  note: the Cycling title is not exposed to the tree after the relaunch; the picture carries the row
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/DB-06/u87-exercise-day-after-relaunch.png (244 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/tmp/DB-06-u87-exercise-day-after-relaunch.png
+
+=== DB-05: the goal weight (74 → the wheel's landing) and one daily-target step, then the ring ===
+
+=== deep link: coachcal:/// ===
+  ok: found title 'Today' (Heading at y=318)
+  tap 'Profile' (RadioButton) at (329, 822) from frame x=282 y=795 w=95 h=54
+  ok: tap at (329, 822)
+  ok: found title 'PLAN' (Heading at y=370)
+  ok: found text: Goal weight, 74 kg
+  ok: Profile before the edit: the Goal weight row reads 74 kg
+  tap 'Goal weight, 74 kg' () at (201, 411) from frame x=17 y=387.66667175292969 w=368 h=48
+  ok: tap at (201, 411)
+  ok: found text: Edit goal
+  ok: the wheel opens at 78 kg (the selected row inside the viewport)
+  skip: the goal wheel does not scroll under axe (every swipe leaves the item frames unchanged) — the goal weight keeps 74 kg
+  tap 'Increase daily target' () at (370, 97) from frame x=354 y=81.666664123535156 w=32 h=32
+  ok: tap at (370, 97)
+  ok: found text: 2,200 kcal
+  ok: the daily target stepped 2,150 -> 2,200 kcal (+50)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/DB-05/u87-edit-goal-sheet.png (273 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/tmp/DB-05-u87-edit-goal-sheet.png
+  tap 'Save goal' (Button) at (201, 376) from frame x=16 y=348 w=370 h=56
+  ok: tap at (201, 376)
+  FAIL: text not found within 20s: Goal weight, 78 kg
+  FAIL: the Profile row does not read the saved goal weight (78 kg)
+  ok: DB-05 after the save: the Profile row reads Goal weight, 78 kg
+
+=== relaunching the app ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app relaunched, showing 'Today'
+  ok: Today's ring goal after the relaunch (2200)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/DB-05/u87-today-ring-after-relaunch.png (557 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/tmp/DB-05-u87-today-ring-after-relaunch.png
+  tap 'Profile' (RadioButton) at (329, 822) from frame x=282 y=795 w=95 h=54
+  ok: tap at (329, 822)
+  ok: found title 'PLAN' (Heading at y=370)
+  FAIL: text not found within 15s: Goal weight, 78 kg
+  FAIL: the goal weight did not survive the relaunch
+
+=== deep link: coachcal:/// ===
+  ok: found title 'Today' (Heading at y=318)
+
+=== DB-07: the streak card of Today and the badges of Progress (the engagement repository) ===
+  ok: DB-07: Today's streak card reads: 12 day streak, 1 freeze left (the engagement repository)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/DB-07/u87-today-streak.png (554 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/tmp/DB-07-u87-today-streak.png
+  tap 'Progress' (RadioButton) at (158, 822) from frame x=110.66666666666669 y=795 w=95 h=54
+  ok: tap at (158, 822)
+  ok: found title 'Progress' (StaticText at y=370)
+  note: no badge labels in the tree after the scroll
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/DB-07/u87-progress-badges.png (572 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/tmp/DB-07-u87-progress-badges.png
+
+=== DB-02: the Debug console's Offline sync card after the writes ===
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  ok: DB-02: the sync card reads: online · last run unauthorized · outbox 0 · cursor 0 · quarantined 0 · meals 7
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/DB-02/u87-debug-console-sync.png (341 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-87/docs/rn-migration/evidence/tmp/DB-02-u87-debug-console-sync.png
+
+=== flow done — 26 failed ===
