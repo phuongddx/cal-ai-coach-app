@@ -488,14 +488,15 @@ export function createScanModel(options: ScanModelOptions) {
 
   // MARK: - Live Activity (U-78)
 
-  /** What the activity shows right now. The ED-safe flag is read per call; in ED-safe mode no figure goes out. */
+  /** What the activity shows right now. The ED-safe flag is read per call; in ED-safe mode no figure goes out: `kcal` is null and
+   * `caloriesRemaining` is 0 (the field keeps its name, the contract of the App Group payload). */
   function activityContent(stage: ScanActivityContent['stage']): ScanActivityContent {
     const isEdSafe = options.readIsEdSafe?.() ?? false;
     const remaining = state.todayKcal === null ? 0 : (state.goalKcal ?? 0) - state.todayKcal;
     const ready = stage === 'ready' && state.result !== null;
     const failure = state.phase.kind === 'failed' ? state.phase.failure : 'analysisFailure';
     return {
-      caloriesRemaining: remaining,
+      caloriesRemaining: isEdSafe ? 0 : remaining,
       isEdSafe,
       stage,
       thumb: state.captureThumb,

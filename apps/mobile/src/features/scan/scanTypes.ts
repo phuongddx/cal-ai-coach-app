@@ -153,7 +153,8 @@ export type ScanActivityConfidence = 'high' | 'medium' | 'low';
 
 /**
  * `CoachCalLiveActivityAttributes` content. `caloriesRemaining` and `isEdSafe` are the old contract and keep
- * their names; the rest is new. In ED-safe mode `kcal` is null: no kilocalorie figure leaves the app (the confidence tier does).
+ * their names; the rest is new. In ED-safe mode `kcal` is null and `caloriesRemaining` is 0 (the field stays, its value is
+ * not the day's remaining kilocalories): no kilocalorie figure goes into the content state (the confidence tier does).
  */
 export type ScanActivityContent = {
   caloriesRemaining: number;

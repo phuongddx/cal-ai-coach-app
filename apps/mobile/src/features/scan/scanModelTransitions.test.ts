@@ -406,6 +406,21 @@ describe('ScanModel transitions', () => {
     expect(model.isSaveEnabled()).toBe(true);
   });
 
+  it('undo touches no activity: the save already ended it', async () => {
+    const activity = activityPort();
+    const api = new GateApi();
+    const model = makeModel({ api, persistence: fakePersistence(), notify: jest.fn(), activity, timing: LONG });
+    model.analyze(photo);
+    await waitUntil(() => activity.start.mock.calls.length === 1);
+    api.resumeAll(twoItemResponse());
+    await waitUntil(() => model.getState().phase.kind === 'review' && !model.getState().isAnalyzing);
+    await model.save();
+    const calls = { start: activity.start.mock.calls.length, update: activity.update.mock.calls.length, end: activity.end.mock.calls.length };
+    await model.undo();
+    expect({ start: activity.start.mock.calls.length, update: activity.update.mock.calls.length, end: activity.end.mock.calls.length }).toEqual(calls);
+    expect(activity.end).toHaveBeenCalledTimes(1);
+  });
+
   it('a second undo while one is running tombstones each entry once', async () => {
     const persistence = fakePersistence();
     const model = makeModel({ persistence, notify: jest.fn() });
@@ -485,6 +500,24 @@ describe('ScanModel transitions', () => {
     api.resumeAll(twoItemResponse());
     await waitUntil(() => activity.update.mock.calls.length === 1);
     expect(activity.update.mock.calls[0][1]).toEqual(expect.objectContaining({ stage: 'ready', isEdSafe: true, kcal: null, confidence: 'high', itemCount: 2 }));
+  });
+
+  it('under ED-safe the content state carries caloriesRemaining 0 and a normal one carries the real figure', async () => {
+    for (const [isEdSafe, expected] of [[true, 0], [false, 1624]] as const) {
+      const activity = activityPort();
+      const api = new GateApi();
+      const model = makeModel({ api, persistence: fakePersistence(), notify: jest.fn(), activity, readIsEdSafe: () => isEdSafe, timing: LONG });
+      model.receive(twoItemResponse());
+      await model.save(); // loads today's 376 of 2000
+      model.startNewScan();
+      model.analyze(photo);
+      await waitUntil(() => activity.start.mock.calls.length === 1);
+      api.resumeAll(twoItemResponse());
+      await waitUntil(() => activity.update.mock.calls.length === 1);
+      for (const content of [activity.start.mock.calls[0][1], activity.update.mock.calls[0][1]]) {
+        expect(content).toEqual(expect.objectContaining({ isEdSafe, caloriesRemaining: expected }));
+      }
+    }
   });
 
   it('a failed analysis updates the activity to failed with the reason', async () => {
