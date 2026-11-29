@@ -107,7 +107,11 @@ jobs:
           started="$(date +%s)"
           # A block scalar keeps the line breaks, so each flag needs a backslash:
           # without them bash runs "xcodebuild" alone and it exits 66 (run 46160363977).
-          xcodebuild \
+          # Two tries: the macro scan of the Expo modules timed out at the end of a 43 minute
+          # build on 2026-11-29 (run 46247692670: "Scanning for @ExpoModule classes didn't
+          # complete"), and the same scan passed on the second try of a build on the machine
+          # (U-78b). A second xcodebuild keeps what the first one compiled.
+          if ! xcodebuild \
             -workspace ios/CoachCal.xcworkspace \
             -scheme CoachCal \
             -configuration Debug \
@@ -115,7 +119,18 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
-            build
+            build; then
+            echo "::warning::the first build failed; a second try (the Expo module scan timed out under load)"
+            xcodebuild \
+              -workspace ios/CoachCal.xcworkspace \
+              -scheme CoachCal \
+              -configuration Debug \
+              -sdk iphonesimulator \
+              -destination 'generic/platform=iOS Simulator' \
+              -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO \
+              build
+          fi
           echo "build duration: $(( $(date +%s) - started ))s"
 
       - name: Save the Simulator build into the cache (a run on main only)
