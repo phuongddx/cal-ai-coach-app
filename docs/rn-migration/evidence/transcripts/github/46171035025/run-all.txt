@@ -1,0 +1,57 @@
+run-all start: 2026-11-28 18:27:29
+worktree: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app
+simulator: 7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA / app: com.nextlabs.coachcal
+
+########## flow 03-today-seeded ##########
+  ok: simulator already booted
+  ok: simulator ready (7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA)
+  ok: appearance light
+
+=== opening the app via the dev client URL ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== seed via the debug deep link ===
+
+=== deep link: coachcal://debug?action=seed ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+
+=== deep link: coachcal:/// ===
+  ok: found title 'Today' (Heading at y=318)
+
+=== the seeded meals must be in the tree ===
+  ok: found text: Chicken rice bowl
+  ok: found text: Overnight oats
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/TD-01/03-today-seeded-light.png (577 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/TD-01-03-today-seeded-light.png
+
+=== seeded Today in dark ===
+  ok: appearance dark
+  ok: found text: Chicken rice bowl
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/TD-01/03-today-seeded-dark.png (572 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/TD-01-03-today-seeded-dark.png
+  ok: appearance light
+
+=== flow done — 0 failed ===
+########## flow 03-today-seeded: 0 failed ##########
+
+########## flow 04-diary-sheet ##########
+  ok: simulator already booted
+  ok: simulator ready (7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA)
+
+=== opening the app via the dev client URL ===
+  app did not show 'Today' — retrying the dev client URL (attempt 1)
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 2)
+
+=== deep link: coachcal://diary ===
+
+=== the diary sheet shows its date title and the meal sections ===
+  ok: the diary sheet is open (date title and Breakfast section)
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/DY-01/04-diary-sheet.png (286 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/DY-01-04-diary-sheet.png
+
+=== flow done — 0 failed ===
+########## flow 04-diary-sheet: 0 failed ##########
+
+run-all done: 0 failed (transcripts: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/transcripts)

@@ -1,0 +1,34 @@
+  ok: simulator already booted
+  ok: simulator ready (7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA)
+  ok: appearance light
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200 ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== open the scan flow (the camera FAB) and shoot the fixture ===
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PL-12/ci-scan-kcal-capture.png (143 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PL-12-ci-scan-kcal-capture.png
+  ok: tap at (201, 808)
+  ok: found text: 464 kcal
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PL-12/ci-scan-kcal-464.png (225 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PL-12-ci-scan-kcal-464.png
+
+=== three taps on the plus: 320 g -> 350 g, 145 kcal/100 g -> 508 ===
+  ok: tap --label Increase grams
+  ok: tap --label Increase grams
+  ok: tap --label Increase grams
+  ok: found text: 508 kcal
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PL-12/ci-scan-kcal-508.png (228 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PL-12-ci-scan-kcal-508.png
+
+=== relaunch plain, so the next flow starts clean ===
+
+=== relaunching the app ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app relaunched, showing 'Today'
+
+=== flow done — 0 failed ===
