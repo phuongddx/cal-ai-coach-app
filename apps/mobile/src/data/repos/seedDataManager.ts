@@ -254,14 +254,16 @@ export function createSeedDataManager(db: SqlDb, deps: SeedDataManagerDeps = {})
           });
         }
 
+        // The demo weigh-ins: the newest on today (the persona's current
+        // weight), the others one to seven weeks before (U-88).
         for (let index = 0; index < 8; index += 1) {
-          const offsetMs = (7 - index) * 7 * DAY_MS;
+          const offsetMs = (index - 7) * 7 * DAY_MS;
           const at = new Date(current.getTime() + offsetMs);
           await tx.insert(weightLogs).values({
             id: newId(),
             userId: user,
             day: dayKey(at),
-            kg: 82.4 - index * 0.35,
+            kg: 82.4 - (7 - index) * 0.35,
             createdAt: toIso(at),
           });
         }

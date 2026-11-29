@@ -1,0 +1,68 @@
+
+=== setup: the workflow's seeded Today, light, contrast off ===
+  ok: simulator already booted
+  ok: simulator ready (7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA)
+  ok: appearance light
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200 ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: found text: Spaghetti Bolognese
+
+=== SC-01/SC-02: the viewfinder on the fixture capture (frame 01) and its four mode chips ===
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  FAIL: mode chip 'Food' is not in the tree
+  FAIL: mode chip 'Barcode' is not in the tree
+  FAIL: mode chip 'Label' is not in the tree
+  FAIL: mode chip 'Describe' is not in the tree
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/SC-01/u72e-viewfinder.png (143 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/SC-01-u72e-viewfinder.png
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/SC-02/u72e-viewfinder-describe-chip.png (143 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/SC-02-u72e-viewfinder-describe-chip.png
+
+=== SC-03: the analyzing phase — shot right after the shutter (frame 02) ===
+  ok: tap --label Take photo
+  ok: the fixture answered before a waiting phase rendered (derived row)
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/SC-03/u72e-analyzing.png (224 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/SC-03-u72e-analyzing.png
+  ok: found text: 464 kcal
+
+=== SC-04: the review in light (frame 03) ===
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/SC-04/u72e-review-light.png (224 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/SC-04-u72e-review-light.png
+
+=== SC-06: the kcal rule — three plus taps: 320 g -> 350 g, 145 kcal/100 g -> 508 ===
+  ok: tap --label Increase grams
+  ok: tap --label Increase grams
+  ok: tap --label Increase grams
+  ok: found text: 508 kcal
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/SC-06/u72e-kcal-508.png (227 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/SC-06-u72e-kcal-508.png
+
+=== SC-06: back to 320 g so the saved frame reads the fixture's numbers ===
+  ok: tap --label Decrease grams
+  ok: tap --label Decrease grams
+  ok: tap --label Decrease grams
+  ok: found text: 464 kcal
+
+=== SC-06: Report a problem over the expanded item, and its saved state (frames 75, 77) ===
+  tap 'Report a problem' () at (85, 489) from frame x=33 y=467.33332824707031 w=105 h=44
+  ok: tap at (85, 489)
+  ok: found text: Save report
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/SC-06/u72e-report-sheet.png (246 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/SC-06-u72e-report-sheet.png
+  tap 'Save report' () at (201, 826) from frame x=16 y=798.00001525878906 w=370 h=56
+  ok: tap at (201, 826)
+  ok: found text: Report saved on this device
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/SC-06/u72e-report-saved.png (211 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/SC-06-u72e-report-saved.png
+  tap 'Close' () at (364, 26) from frame x=342 y=4 w=44 h=44
+  ok: tap at (364, 26)
+
+=== SC-07: save — the saved screen with Undo (frame 06) ===
+  tap 'Save to Lunch' () at (201, 830) from frame x=16 y=802.00002288818359 w=370 h=56
+  ok: tap at (201, 830)
+  FAIL: text not found within 15s: Saved to
+  FATAL: the app never showed 'Saved to' — cannot continue
