@@ -4,44 +4,36 @@ A turn that a worker result started cannot address that worker without the rewor
 thread. A turn opens at most five new threads: a further unit of the same worker goes into a
 thread that is already open, with its thread id, or waits for the next turn.
 
-## State on 2026-11-29 at 05:00
+## State on 2026-11-29 at 10:15
 
-`main` is `f6269c5`. Landed since 00:40: PR 81 (the warm-up URL of the runner), PR 82 (the kcal of a
-picked per-serving food), PR 62 (the evidence of the diary). Parity after PR 84: 30 done, 56 partial, 2 todo
-(PL-09, CL-01), 1 n/a. THE GITHUB RUNNER IS PROVEN: the cold run 46171035025 on main is green (64 minutes
-cold; a warm run is about 25 minutes, the seed step the long part).
+`main` is `3d2d964`. Since 05:00: PR 84 (the diary rows done, rule 3, the harness flakes) merged at 08:20 and
+PR 58 (the pull-request CI on the evidence harness, Maestro out) merged at 09:49, both by the owner session of the
+thread "@Zed · work"; this thread took the owner loop back at 10:00. Parity: 30 done, 56 partial, 2 todo (PL-09,
+CL-01), 1 n/a. The GitHub runner is proven (cold green in 64 minutes; a warm run measured 51 and 56 minutes: the
+build cache did not shorten the build until PR 86).
 
 | Unit | Worker (thread) | State | Next |
 |---|---|---|---|
-| PR 84 (owner: the diary rows done, rule 3, the harness flakes) | owner | head `57346f5`, checks running | merge on the checks |
-| PR 83 (U-78 stage A) | Worker-S2 (142bdd73) | head `99b14ed`, RN CI green; the independent review runs | merge; then stage B (a build of the development client with the widget families, then the captures: 85 to 87 and 104 by the harness; 88, 90, 106, 89, 91, 105, 107 need a hand), then U-24 |
-| PR 58 (the pull-request CI on the harness) | Worker-G1 (73e61e95) | fifth correction (receipt 5f1d0c62): Maestro out, a `pull_request` trigger on `rn-evidence.yml`, the flow `ci-scan-kcal.sh` | a green `pull_request` run on PR 58, a read of its artifact, merge |
-| The proof runs of U-82b | Worker-G1 (8234494d) | 46171035025 green; 46192941118 (main: 02, 05, 06) and 46192944224 (rn/u-74e-diary-evidence: 05) dispatched at 04:42 | the docs pull request `rn/u-82b-proof` |
-| U-86 (the fire events, with the notes of PR 82) | Worker-S1 (b70ecf19) | running (receipt 0b0131ad) in `rn-u-86` | review, merge; then U-73e on GitHub |
-| U-73e (onboarding evidence) | Worker-S1 after U-86 | on the GitHub runner (briefs/evidence-github.md) | the line with a worktree |
-| U-74g (the diary sheets at the height of their frames) | Worker-G2 (25a070c4) | running (receipt 990c629e) with the Simulator | review, the owner opens the pictures, merge; then U-77e on GitHub |
+| PR 86 (owner: the runner caches the prebuild output) | owner | head `21c23c8`; its pull_request run is the first cold run of the new entry | merge on the checks; dispatch a cold run on `main`; then a warm run; write the measurement into U-82b |
+| PR 85 (U-86) | Worker-S1 | head `d480275`, RN CI green; the independent review runs | merge; then U-73e on GitHub (a worktree from main) |
+| PR 83 (U-78 stage A) | Worker-S2 (4acddbeb) | correction running (receipt f7075a37) after a review FAIL by the letter (reviews/U-78-PR-83.md) | a review of the delta, merge; then stage B (a build of the development client with the widget families, 15 to 20 minutes, then the captures: 88, 90, 106, 89, 91, 105, 107 and the first addition of the widgets by hand) and U-24 |
+| U-74g (the diary sheets at the height of their frames) | Worker-G2 (266c7f13) | resumed at 10:05 (receipt a2585c6c): three local commits, the full run died with its shell | the owner opens the pictures, merges; then U-77e on GitHub |
+| U-82b proof record | Worker-G1 (1079bd42) | running (receipt f0c83e9d): docs PR `rn/u-82b-proof` | merge; then U-75e on GitHub |
+| U-73e (onboarding) | Worker-S1 after PR 85 | on the GitHub runner (briefs/evidence-common.md, evidence-github.md, the rows of evidence-rows.md) | the line with a worktree |
+| U-75e (progress and coach) | Worker-G1 after the record | on the GitHub runner | the line |
 | U-77e (profile, settings, billing) | Worker-G2 after U-74g | on the GitHub runner | the line |
-| U-75e (progress and coach) | Worker-G1 after PR 58 and the proof | on the GitHub runner | the line |
-| U-72e (scan evidence) | the first free worker | on the GitHub runner; PR 75 is merged | the line |
-| U-24 | Worker-S2 after U-78 stage B | brief in three parts (`briefs/U-24.md`), after U-78 stage A merges (binding.ts) | a worktree, the line |
-| U-80 stage B (the icon on a home screen) | nobody | needs a build and the Simulator; U-78 stage B builds the same development client | after U-78 stage B |
+| U-72e (scan) | the first free worker | on the GitHub runner | the line |
+| U-24 | Worker-S2 after U-78 stage B | brief in three parts | a worktree, the line |
+| U-80 stage B | nobody | needs a build and the Simulator: with U-78 stage B | - |
 | PR 61 (U-70) | Worker-S1 | `a1c9c25`; merges LAST | the last merge of main and the lines for the workflows right before the tag |
 
 ## For the next owner pull request
 
-- Rule 10 of `standing-orders.md`: when PR 58 merges, the verdict of a pull request that changes the app
-  adds the `pull_request` run of `RN Evidence`.
-- Parity rows after U-78 stage A merges: PL-11 and PL-12 partial with the notes of the stage.
-- SC-04 and DY-03: the picker of the scan review has no frame; to be seen in U-72e.
-
-## For the next owner pull request
-
-- Rule 3 of `standing-orders.md`: a merge commit keeps the subject git gives it (the review of PR 78, note 5).
-- The parity rows DY-01 to DY-08 `done` after PR 62, with the deviations that stay (the sheets are bottom cards where the
-  frames are full-height screens; the food-search and Add food headers sit in the status-bar row; row titles truncate to
-  one line; the grab handle overlaps the "Goal" label; the toast covers the sheet's top in the ED-Safe frames; the app
-  reads no contrast setting beyond the tokens; a restored row shows "Edited").
-- SC-04 and DY-03 after PR 75 and PR 62 (the picker has no frame: its look is an assumption, to be seen in U-72e).
+- Rule 10 of `standing-orders.md`: the verdict of a pull request that changes the app adds the pull_request run of
+  `RN Evidence` (PR 58 is on main).
+- Parity rows after U-78 stage A merges: PL-11 and PL-12 partial with the notes of the stage; after PR 85: QA-01.
+- The brief of an evidence unit on GitHub (`briefs/evidence-github.md`) must say: a detached run dies with its
+  shell call on the machine of Phương; a dispatch uses the workflow of the dispatched ref (merge main first).
 
 ## For the final report (added at 22:30)
 

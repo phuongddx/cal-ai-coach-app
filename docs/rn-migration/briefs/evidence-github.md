@@ -84,3 +84,12 @@ the transcript of your flow in the artifact (`flow done — 0 failed`).
 Three hours from the first dispatch. On expiry: commit what the last green run captured, write
 the rows that are missing with their reason, push, open or update the pull request, report
 partial.
+
+## Two facts of the runner and of the machine (learned on 2026-11-29)
+
+- A dispatch uses the workflow file of the dispatched ref. Merge `origin/main` into your branch before the first
+  dispatch: a branch that forked before a fix of the workflow fails the way the old workflow did (the warm-up of
+  `rn/u-74e-diary-evidence` answered 404 in run 46192944224).
+- Nothing of this unit runs on the machine of Phương; if you ever start a long command there, a job detached from
+  its shell call dies with the call: use `nohup … > log 2>&1 &` and read the log, or the foreground with a long
+  timeout.
