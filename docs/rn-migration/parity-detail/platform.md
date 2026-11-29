@@ -62,3 +62,5 @@ Stage A is JavaScript only; nothing has been seen on a device. Details and per-f
 **Was open for stage B (a unit with a native slot):** rebuild the dev client with the new families; see each frame on a
 device and compare with 85-91 and 104-107; the thumb copy into the App Group; the `ProgressView` with no value; the
 Dynamic Island. The failure reasons of frame 107 need U-72's error-code mapping.
+
+**Stage B fix (U-80b, 2026-11-29, iOS 26.4 Simulator):** the filled centre of the ring in dark and tinted came from `Assets/ring.svg` being a stroke-only arc: the solid fill of the dark and tinted appearances covered the inside of the arc. The ring is now a filled outline of the same shape (4.5 of 1,048,576 pixels differ from the stroke at 1024); `icon.json` is unchanged. On a build of the worktree the three icons are open rings in light (frame 92), dark (frame 93) and tinted (frame 95): `evidence/PL-17/u78b-92-icon-light.png`, `u78b-93-icon-dark.png`, `u78b-95-icon-tinted.png`, rows in `evidence/ember/U-80.md`. Still not done: the back-deployed renditions on iOS 18 and the Icon Composer comparison by a person.
