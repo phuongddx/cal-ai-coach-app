@@ -193,27 +193,57 @@ tap_paste_callout() {
   sleep 1.5
 }
 
+# Two "Close" buttons are in the tree while the report sheet is open: the review header's X
+# (under the modal, y ~ 26) and the sheet's own X (y ~ 400+). The first match is the one under the
+# modal and does nothing — run of 2026-11-29 17:1x: that first tap left the sheet open and the
+# next "Save to" tap landed on the sheet's "Back to review". Tap the lowest "Close".
+tap_sheet_close() {
+  ui_dump >/dev/null || return 1
+  local c
+  c="$(ui_labels | awk -F'\t' '$1 == "Close" && $4 > best { best = $4; x = $3 + $5 / 2; y = $4 + $6 / 2; found = 1 } END { if (!found) exit 1; printf "%d %d", x, y }')" || { bad "no Close button in the tree"; return 1; }
+  echo "  tap the sheet's Close at (${c% *}, ${c#* })"
+  tap_xy "${c% *}" "${c#* }"
+}
+
+# The center of the describe field: the TextArea of the sheet (its AXLabel is the placeholder
+# sentence twice, so an exact label match never hits).
+describe_field_xy() {
+  ui_dump >/dev/null || return 1
+  ui_labels | awk -F'\t' '$2 == "TextArea" { printf "%d %d", $3 + $5 / 2, $4 + $6 / 2; found = 1; exit } END { if (!found) exit 1 }'
+}
+
+# The software keyboard is in the tree at y < the screen height when it shows (a hardware
+# keyboard parks it below the screen, y >= 874): the "Q" key is the proof.
+keyboard_shows() {
+  ui_dump >/dev/null || return 1
+  ui_labels | awk -F'\t' '$1 == "Q" && $2 == "Button" && $4 < 874 { found = 1 } END { exit !found }'
+}
+
 # Paste the describe text into the sheet's field; the character counter
 # ("<n>/500") is the proof the paste landed (the field's label is its
 # placeholder constant, so the value never shows in AXLabel).
 paste_describe() {
   printf '%s' "$DESCRIBE_TEXT" | axe clipboard copy --stdin --udid "$UDID" || { bad "clipboard copy failed"; return 1; }
-  tap_label_xy "$DESCRIBE_FIELD_LABEL" || { bad "the describe field did not tap"; return 1; }
+  local c
+  c="$(describe_field_xy)" || { bad "the describe field (TextArea) is not in the tree"; return 1; }
+  axe tap -x "${c% *}" -y "${c#* }" --udid "$UDID" >/dev/null 2>&1 || { bad "the describe field did not tap"; return 1; }
   sleep 1.5
+  if keyboard_shows; then ok "the software keyboard shows (the Q key is on screen)"; else bad "the software keyboard is not on screen (hardware keyboard connected?)"; fi
   tap_paste_callout || {
-    echo "  note: no Paste callout yet — tapping the field again (long press)"
-    ui_dump >/dev/null || true
-    local c
-    c="$(ui_labels | awk -F'\t' -v l="$DESCRIBE_FIELD_LABEL" '$1 == l { printf "%d %d", $3 + $5 / 2, $4 + $6 / 2; found = 1; exit } END { if (!found) exit 1 }')" && \
-      axe tap -x "${c% *}" -y "${c#* }" --hold 1 --udid "$UDID" >/dev/null 2>&1 || true
+    echo "  note: no Paste callout yet — tapping the field again"
+    c="$(describe_field_xy)" && axe tap -x "${c% *}" -y "${c#* }" --udid "$UDID" >/dev/null 2>&1 || true
     sleep 1.5
     tap_paste_callout || { bad "the Paste callout did not appear over the describe field"; return 1; }
   }
   local count="$(( ${#DESCRIBE_TEXT} ))/500"
-  sleep 1
-  if ui_dump >/dev/null && grep -qF -- "$count" "$DUMP_FILE"; then
-    ok "the describe field holds the pasted text (counter $count)"
+  # The pasted text lands a moment after the callout tap (run of 2026-11-29: the picture
+  # showed 49/500 while a dump taken one second after the tap still read 0/500): poll.
+  if peek_text "$count" 6 || peek_text "Grilled salmon" 4; then
+    ok "the describe field holds the pasted text (counter $count or the text in the tree)"
   else
+    echo "  dump labels around the field (the picture is the judge of the paste):"
+    ui_labels | cut -f1 | grep -E "/500|Grilled|What did" | sed 's/^/    label: /'
+    jq -r '.. | objects | select(.type == "TextArea") | "    TextArea AXValue: \(.AXValue // "-")"' "$DUMP_FILE" 2>/dev/null | head -3
     bad "the describe counter does not read $count — the paste did not land"
     return 1
   fi
@@ -282,27 +312,33 @@ tap_label_xy "Save report" || bad "Save report did not tap"
 require_text "Report saved on this device" 15
 sleep 1
 shot_u72e SC-06 u72e-report-saved
-tap_label_xy "Close" || tap_label "Close" || bad "the report sheet did not close"
-sleep 2.5
+tap_sheet_close || bad "the report sheet did not close"
+# Settle: wait until the sheet's saved text is gone from the tree, then one more second; ONE tap
+# on the save; wait up to 60 s for "Saved to".
+settle_deadline=$((SECONDS + 20))
+while (( SECONDS < settle_deadline )); do
+  ui_dump >/dev/null && ! grep -qF "Report saved on this device" "$DUMP_FILE" && break
+  sleep 1
+done
+sleep 1
 
 step "SC-07: save — the saved screen with Undo (frame 06)"
-tap_save || { sleep 2; tap_save || bad "the save button did not tap"; }
-if ! wait_for_text "Saved to" 20; then
-  echo "  note: 'Saved to' not on screen — tapping save once more and waiting 25 s"
-  tap_save || true
-  wait_for_text "Saved to" 25 || true
-fi
-if ui_dump >/dev/null && grep -qF "Saved to" "$DUMP_FILE"; then
+tap_save || bad "the save button did not tap"
+if wait_for_text "Saved to" 60; then
   sleep 1
   shot_u72e SC-07 u72e-saved
 else
-  # No blind fatal: the dump and the picture say what the app showed instead, so the
-  # row carries the reason (run 46223236762 died blind at exactly this step).
-  bad "the saved screen never appeared after the save tap"
+  # A single tap after the settle did not save: a difference of the app, not of the flow. The
+  # dump and the picture say what the screen showed; one diagnostic second tap tells whether the
+  # button was only disabled for a moment (it never turns this FAIL into a pass).
+  bad "the saved screen never appeared after ONE save tap (settled sheet)"
   ui_dump >/dev/null || true
   echo "  on screen when the save did not advance:"
-  ui_labels | cut -f1 | head -15 | sed 's/^/    label: /'
+  ui_labels | cut -f1 | head -25 | sed 's/^/    label: /'
   shot_u72e SC-07 u72e-save-stuck
+  echo "  diagnostic second tap (not a pass):"
+  tap_save || true
+  if wait_for_text "Saved to" 25; then sleep 1; shot_u72e SC-07 u72e-saved; fi
 fi
 
 # ---- Phase B: dark, the unresolved item — the review that needs work -----------------------
@@ -325,7 +361,7 @@ tap_label_xy "Report a problem" || bad "Report a problem did not tap (unresolved
 require_text "Save report" 15
 sleep 1
 shot_u72e SC-06 u72e-report-sheet-dark
-tap_label_xy "Close" || tap_label "Close" || true
+tap_sheet_close || true
 sleep 1.5
 
 # ---- Phase C: ED-Safe — the review with the kcal framing hidden ----------------------------

@@ -6,9 +6,11 @@ Jest files are in `apps/mobile/src/features/scan/`: `scanKcalParity.test.ts`, `s
 `scanModelTransitions.test.ts` (46 cases), `scanScreens.test.tsx` (35), `scanCapture.test.ts` (9).
 U-72 restyled every screen on Ember (frames in `docs/design/ember/frames`, Describe and Report frames from Designer round 3); see `findings/U-72.md`.
 
-**Simulator evidence: not captured.** The machine has no iOS Simulator runtime and no devices
-(`xcrun simctl list runtimes` and `list devices` print empty headers; `xcrun simctl runtime list`: 0 disk images).
-Every "screenshot" cell below is therefore `not captured`; the proof is the Jest case. See `findings/U-30.md`.
+**Simulator evidence: captured in U-72e (the machine, iPhone 17 Pro, iOS 26.4, `--ccFixtureCapture`).** The 14 pictures are listed in
+the section "U-72e Simulator evidence" at the end of this file, next to their Ember frames in
+`docs/rn-migration/evidence/ember/U-72e.md`; differences are in `findings/U-72e.md`. The "screenshot not captured" cells below
+date from U-30 and U-72 (no Simulator runtime then); the section at the end replaces them, and the Jest cases stay the proof of the
+behaviour. See `findings/U-30.md`.
 
 ## SC-01 State machine (ScanModel.swift, ScanFlowView.swift)
 
@@ -146,3 +148,20 @@ Unchanged: `scan.fixIssue.<id>`, `scan.correction.sheet`, `scan.correction.close
 `scan.correction.save`, `scan.correction.kind.<kind>`, `scan.grams.<id>` (now the collapsed pill),
 `scan.itemKcal.<id>`, `scan.analyzing`, `scan.cancel`, `scan.describeTitle`, `scan.describeField`,
 `scan.describeSubmit`, `scan.quota*`.
+
+## U-72e Simulator evidence (unit U-72m, 2026-11-29)
+
+Flow `scripts/rn/evidence/flows/ember-u-72e.sh` on the machine, transcript `docs/rn-migration/evidence/transcripts/ember-u-72e.txt` (0 failed).
+
+| Row | Screen | Picture under `docs/rn-migration/evidence/` | Frame | State |
+|---|---|---|---|---|
+| SC-01 | capture, review, save end to end; kcal rule 464 to 508 | `SC-06/u72e-kcal-508.png`, `SC-07/u72e-saved.png` | 03, 06 | shot |
+| SC-02 | viewfinder, four mode chips | `SC-01/u72e-viewfinder.png`, `SC-02/u72e-viewfinder-describe-chip.png` | 01 | shot (identical pictures, derived second row) |
+| SC-03 | Analyzing | `SC-03/u72e-analyzing.png` | 02 | derived: the fixture answers before the screen draws; the picture is the review |
+| SC-04 | Review light, dark with a needs-review item, ED-Safe, High Contrast | `SC-04/u72e-review-light.png`, `-dark-unresolved.png`, `-ed-safe.png`, `-high-contrast.png` | 03, 04, 05 | shot (High Contrast derived next to 03) |
+| SC-05 | Describe typing light and dark, estimating | `SC-05/u72e-describe-typing-light.png`, `-typing-dark.png`, `-estimating.png` | 72, 73, 74 | typing shot with the software keyboard; estimating derived (the review of the text scan) |
+| SC-06 | Report a problem light and dark, confirmation, kcal proof | `SC-06/u72e-report-sheet.png`, `-report-sheet-dark.png`, `-report-saved.png`, `-kcal-508.png` | 75, 76, 77 | shot |
+| SC-07 | Saved with Undo | `SC-07/u72e-saved.png` | 06 | shot |
+
+Open differences of the app (file and line): the Review header has no top inset (`ReviewSheetView.tsx` lines 70-82; route `fullScreenModal`,
+`apps/mobile/src/app/_layout.tsx` line 71); the rest are listed in `findings/U-72e.md`.
