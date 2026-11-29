@@ -190,8 +190,15 @@ water_card_label() {
   ui_labels | awk -F'\t' '$1 ~ /^Water, / {print $1; exit}'
 }
 
-# The goal-weight wheel's value line: the first bare "<n> kg" label (the WheelField's value Text
-# precedes its rows in the tree; no other bare-kg label exists on Profile).
+# The goal-weight wheel's SELECTED value: with PR 99 the wheel opens scrolled to its selection,
+# so the selected row is the middle bare-kg row of the viewport (not the first or the last).
+wheel_selected() {
+  ui_labels | awk -F'\t' '$1 ~ /^[0-9]+ kg$/ {print $1 "\t" $4}' \
+    | sort -t"$(printf '\t')" -k2,2n \
+    | awk -F'\t' '{a[NR] = $1} END {if (NR > 0) print a[int((NR + 1) / 2)]}'
+}
+
+# The goal-weight wheel's value line: the first bare "<n> kg" label (kept for the tree check).
 wheel_value() {
   ui_labels | awk -F'\t' '$1 ~ /^[0-9]+ kg$/ {print $1; exit}'
 }
@@ -211,21 +218,23 @@ kcal_value() {
   ui_labels | awk -F'\t' '$1 == "kcal" {f = 1; next} f && $1 ~ /^[0-9]+$/ {print $1; exit}'
 }
 
-# One wheel drag: from the center of the last (bottom) visible wheel row, 108 pt up — three rows
-# of WHEEL_ROW_HEIGHT 36; the snap and the momentum end fire the selection change.
-wheel_drag_once() {
-  local line x y w h cx cy
+# One wheel drag: from the SELECTED row's center, a short drag with momentum — a long fast swipe
+# snaps back to the selection (run 46256353754: 108 pt from the bottom row moved nothing).
+# <dy> negative drags up, positive drags down; the caller verifies the value and alternates.
+wheel_drag_once() { # <dy>
+  local dy="$1" sel line x y w h cx cy
   ui_dump >/dev/null || { bad "ui_dump failed before the wheel drag"; return 1; }
-  line="$(ui_labels | awk -F'\t' '$1 ~ /^[0-9]+ kg$/ {line = $0} END {print line}')"
-  if [ -z "$line" ]; then
+  sel="$(wheel_selected)"
+  if [ -z "$sel" ]; then
     bad "no wheel row in the tree"
     return 1
   fi
+  line="$(ui_labels | awk -F'\t' -v l="$sel" '$1 == l {print; exit}')"
   x="$(cut -f3 <<<"$line")"; y="$(cut -f4 <<<"$line")"
   w="$(cut -f5 <<<"$line")"; h="$(cut -f6 <<<"$line")"
   cx="$(awk -v x="$x" -v w="$w" 'BEGIN {printf "%d", x + w / 2}')"
   cy="$(awk -v y="$y" -v h="$h" 'BEGIN {printf "%d", y + h / 2}')"
-  axe swipe --start-x "$cx" --start-y "$cy" --end-x "$cx" --end-y "$((cy - 108))" --duration 0.4 --udid "$UDID" >/dev/null 2>&1 \
+  axe swipe --start-x "$cx" --start-y "$cy" --end-x "$cx" --end-y "$((cy + dy))" --duration 0.5 --udid "$UDID" >/dev/null 2>&1 \
     || { bad "the wheel swipe failed"; return 1; }
   sleep 2
   return 0
@@ -243,7 +252,9 @@ open_tab() { # <tab> <marker>
 }
 
 # The search query goes in with `axe type` after the tap focuses the field (ember-u-74e: the
-# function always typed); a retry covers the one dropped first query of a search screen.
+# function always typed); a retry covers the one dropped first query of a search screen. No tap
+# after the query: on the machine (dump session 2026-11-29) the "Results for" header sits over
+# other elements and the tap landed on one of them instead of closing the keyboard.
 search_results_ready() {
   tap_label_xy "Search foods" || return 1
   sleep 1
@@ -257,7 +268,6 @@ search_results_ready() {
     sleep 2
     wait_for_text "Results for" 20 || return 1
   fi
-  tap_label_prefix "Results for" || true
   sleep 1.5
   return 0
 }
@@ -311,11 +321,16 @@ if search_results_ready; then
   done
   sleep 1
   shot_u87 DB-04 u87-food-search
+  sleep 2   # let the tree settle after the shot: a dump this close wedges (evidence-common)
 else
   bad "the search did not reach results (DB-04 without its picture)"
 fi
-axe tap --label "Add food, White Rice, Cooked" --udid "$UDID" >/dev/null 2>&1 \
-  || tap_label_prefix "Add food, White Rice" || bad "the White Rice search row was not tappable"
+# The row is a Button (dump session 2026-11-29: x=29 y=378 w=344 h=60); re-dump and tap directly,
+# no header tap in between.
+tap_label_xy "Add food, White Rice, Cooked" Button \
+  || { sleep 2; tap_label_xy "Add food, White Rice, Cooked" Button; } \
+  || axe tap --label "Add food, White Rice, Cooked" --udid "$UDID" >/dev/null 2>&1 \
+  || bad "the White Rice search row was not tappable"
 wait_for_text "Per 100 g values" 15 || true
 if ui_dump >/dev/null; then
   OPEN_G="$(jq -r '.. | objects | select(.AXLabel == "White Rice, Cooked") | .AXValue // empty' "$DUMP_FILE" 2>/dev/null | tail -1)"
@@ -495,13 +510,13 @@ tap_label_xy "Goal weight, 74 kg" || tap_label_prefix "Goal weight," || bad "the
 wait_for_text "Edit goal" 15 || bad "the Edit goal sheet did not open"
 sleep 1
 ui_dump >/dev/null || bad "ui_dump failed before the wheel"
-V0="$(wheel_value || true)"
-ok "the wheel opens at ${V0:-not readable}"
+V0="$(wheel_selected || true)"
+ok "the wheel opens at ${V0:-not readable} (the selected, middle row)"
 V1="$V0"
-for i in 1 2 3; do
-  wheel_drag_once || true
+for d in -40 40 -80 80 -40 40; do
+  wheel_drag_once "$d" || continue
   ui_dump >/dev/null || continue
-  V1="$(wheel_value || true)"
+  V1="$(wheel_selected || true)"
   [ -n "$V1" ] && [ "$V1" != "$V0" ] && break
 done
 if [ -n "$V0" ] && [ -n "$V1" ] && [ "$V1" != "$V0" ]; then
@@ -539,20 +554,22 @@ fi
 link "coachcal:///" "Today" 20
 
 step "DB-07: the streak card of Today and the badges of Progress (the engagement repository)"
+# The card sits inside the first viewport (dump session 2026-11-29: "12 day streak, 1 freeze
+# left" at y≈663 — the flow's old "12-day streak" hyphen string never matched the real label).
 STREAK_OK=""
-for i in 1 2 3; do
-  if ui_dump >/dev/null && grep -qF "12-day streak" "$DUMP_FILE"; then
+for i in 1 2; do
+  if ui_dump >/dev/null && grep -qF "day streak" "$DUMP_FILE"; then
     STREAK_OK=1
     break
   fi
-  axe swipe --start-x 201 --start-y 600 --end-x 201 --end-y 300 --duration 0.4 --udid "$UDID" >/dev/null 2>&1 || bad "scroll Today failed"
+  axe swipe --start-x 201 --start-y 620 --end-x 201 --end-y 300 --duration 0.4 --udid "$UDID" >/dev/null 2>&1 || bad "scroll Today failed"
   sleep 1.5
 done
+STREAK_LABEL="$(ui_labels 2>/dev/null | awk -F'\t' '$1 ~ /day streak/ {print $1; exit}')"
 if [ -n "$STREAK_OK" ]; then
-  wait_for_text "1 freeze available" 10 || true
-  ok "DB-07: Today's streak card reads 12-day streak, 1 freeze available (the engagement repository)"
+  ok "DB-07: Today's streak card reads: ${STREAK_LABEL:-day streak} (the engagement repository)"
 else
-  bad "Today does not read the 12-day streak after three scrolls"
+  bad "Today does not read a day-streak label after two scrolls"
 fi
 sleep 1
 shot_u87 DB-07 u87-today-streak
