@@ -57,9 +57,26 @@ restore. Do not commit the transcripts of other flows.
 The build is cached under a key that hashes `package-lock.json`, `apps/mobile/package.json`,
 `apps/mobile/app.config.ts`, `apps/mobile/modules/**`, `apps/mobile/plugins/**`,
 `apps/mobile/assets/**` and `apps/mobile/src/widgets/**`. Your unit changes none of them: a run
-stays warm. A run is cold (fifty minutes: the build takes about 29 minutes) only after `main`
-changed one of those files and no run on `main` has rebuilt since: tell the owner, who dispatches
-one run on `main`.
+stays warm. A run is cold (about 65 minutes; the build took 29 to 34 minutes in every run of
+2026-11-29) only after `main` changed one of those files and no run on `main` has rebuilt since:
+tell the owner, who dispatches one run on `main`.
+
+Only a run on `main` saves the entry (PR 91). The entry is 3 598 MB and a repository keeps 10 GB
+of caches, so two entries fit: on 2026-11-29 the cold runs of main, PR 89, PR 90 and U-72e each
+saved the same key from their own ref between 06:56 and 08:03 UTC, GitHub evicted the oldest, the
+entry of `main` was gone after seventeen minutes, and no run of the day was warm. A dispatch on
+your branch restores the entry of `main`. Before you dispatch, read once whether it exists:
+
+```sh
+gh api "repos/phuongddx/cal-ai-coach-app/actions/caches" --jq '.actions_caches[] | "\(.ref) \(.key[0:44])"'
+```
+
+A line `refs/heads/main rn-evidence-build-v2-…` means your run is warm; quote in your report the
+lines `Cache hit for: rn-evidence-build-v2-…` (the restore step), `cache hit (exact key): true`
+and `build duration: Ns` (the build step). Without the entry your dispatch is cold and still
+correct, only slower. A branch that changed a hashed file is cold on every dispatch (its key
+differs from the entry of `main`) and saves nothing: such a branch is merged first, then the owner
+dispatches once on `main`.
 
 The runner has three cores: Metro's first bundle takes minutes. The workflow asks for it before
 the first launch; inside your flow, wait for what the screen shows (a text, an identifier), never
