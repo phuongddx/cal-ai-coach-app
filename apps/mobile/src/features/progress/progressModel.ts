@@ -59,7 +59,7 @@ export function weightPointsOf(
     return all;
   }
   const windowStart = dayString(addDays(todayDate, -(RANGE_WINDOW_DAYS[range] - 1)));
-  return all.filter((point) => point.label >= windowStart);
+  return all.filter((point) => point.label >= windowStart && point.label <= today);
 }
 
 export type ProgressModel = {
