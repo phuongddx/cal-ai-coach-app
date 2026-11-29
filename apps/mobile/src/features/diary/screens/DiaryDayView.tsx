@@ -338,17 +338,24 @@ export function DiaryDayView({ model, deps, onCapture }: DiaryDayViewProps) {
       <Modal
         visible={addFoodSlot !== null}
         animationType="slide"
+        transparent
         onRequestClose={() => setAddFoodSlot(null)}
       >
-        {addFoodSlot !== null && (
-          <AddFoodSheetRoute
-            mealSlot={addFoodSlot}
-            deps={deps}
-            onSaved={onManualSaved}
-            onDismiss={() => setAddFoodSlot(null)}
-            onCapture={onCapture}
-          />
-        )}
+        {/* The edit sheet's presentation: a transparent Modal over a
+            flex-end backdrop, so the large-detent Sheet gets the same top
+            gap the edit sheet's capture shows (the U-74g finding: the
+            non-transparent presentation drew the sheet edge-to-edge). */}
+        <View style={[styles.sheetBackdrop, { backgroundColor: colors.background }]}>
+          {addFoodSlot !== null && (
+            <AddFoodSheetRoute
+              mealSlot={addFoodSlot}
+              deps={deps}
+              onSaved={onManualSaved}
+              onDismiss={() => setAddFoodSlot(null)}
+              onCapture={onCapture}
+            />
+          )}
+        </View>
       </Modal>
     </View>
   );
@@ -478,7 +485,10 @@ function titleCase(value: string): string {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32, gap: 16 },
+  // paddingTop 32 clears the native formSheet's grabber (frame 10 keeps the
+  // date pager and the summary card below it; 8 put the pager under the
+  // grabber and, scrolled, the grabber over the Goal label).
+  content: { paddingHorizontal: 16, paddingTop: 32, paddingBottom: 32, gap: 16 },
   datePager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pagerGlass: {
     width: 44,

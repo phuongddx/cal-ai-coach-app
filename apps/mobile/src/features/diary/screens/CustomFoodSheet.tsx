@@ -78,7 +78,7 @@ export function CustomFoodSheet({
   };
 
   return (
-    <Sheet>
+    <Sheet detent="large" style={{ flex: 1 }}>
       <SheetHeader title="Create custom food" onClose={onDismiss} testID="custom" />
 
       <Field
