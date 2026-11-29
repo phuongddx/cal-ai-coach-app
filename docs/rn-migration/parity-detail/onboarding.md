@@ -146,21 +146,20 @@ the projection disclaimer and the reveal banners.
 4. **Flow handoff**: `OnboardingFlowTests` ends on the MainShell ring
    (`today.ring`); the RN twin ends on the flow's `onFinished` (Today tab
    navigation) because the shell gate is U-51's.
-5. **DOB wheel is not scrolled to the selection** (OB-06): OPEN, found in
-   U-73f from the runner pictures. The step-3 card reads `1995` in its header
-   but the wheel's visible rows are `1926` and `1927` (dump: `1926` at y=580,
-   `1995` header at y=512; same in light and dark). Cause: the design
-   system's `WheelField` computes `index` for the highlight but the
-   `ScrollView` has no initial offset (`apps/mobile/src/design/components/WheelField.tsx`,
-   the `ScrollView` at line 55), so the wheel starts at the first year while
-   the selection is 1995. Outside this unit's writable scope; the owner of
-   the design components fixes it (a `contentOffset` of `index * WHEEL_ROW_HEIGHT`,
-   test first).
-6. **Step-7 settings rows clip** (OB-03): OPEN. The value texts of the three
-   settings rows ("Sync steps, workouts, and weight automatically") are
-   wider than the screen and are cut at the right edge in the light, dark and
-   ED-Safe pictures. A design-component row owns this layout; not fixable
-   inside the feature.
+5. **DOB wheel is not scrolled to the selection** (OB-06): RESOLVED in U-73g.
+   Found in U-73f from the runner pictures (header `1995`, visible rows `1926`
+   and `1927`, dump `1926` at y=580). PR 99 (`d63625b`) made `WheelField`
+   scroll to its selection; the capture of U-73g on the machine reads `1995` at
+   y=580 with `1994` and `1996` around it, in light and dark.
+6. **Step-7 settings rows clip** (OB-03): OPEN, cause named in U-73g. The value
+   texts of the three settings rows ("Sync steps, workouts, and weight
+   automatically") are cut at the right edge in the light, dark and ED-Safe
+   pictures. The design component `SettingsRow`
+   (`apps/mobile/src/design/components/SettingsRow.tsx`) owns it: its `value`
+   `Text` (`styles.value`, lines 76-78) has no `flexShrink` and no
+   `numberOfLines`, in a single row with a `flexGrow` label. Not fixable inside
+   `features/onboarding` (the call site `PrivacyHealthScreen.tsx:57-63` only
+   passes strings).
 
 ## Evidence on the GitHub runner (U-73e, fixed in U-73f)
 
@@ -174,8 +173,8 @@ page `docs/rn-migration/evidence/ember/U-73e.md`; findings
 | OB-02 | `OB-02-step1-light.png`, `-dark.png`, `-high-contrast.png` | the welcome in light, dark and High Contrast |
 | OB-03 | `OB-03-step7-light.png`, `-dark.png`, `-ed-safe-on.png` | the switch off (dump value=0) and on (value=1, `--ccEDSafe`); named "ED-Safe mode" in the dump |
 | OB-04 | `OB-04-step2-light.png`, `-dark.png` | the goal picker |
-| OB-05 | `OB-05-step5-light.png`, `-dark.png` | activity cards; diet chips sit behind the CTA in the picture |
-| OB-06 | `OB-06-step3-light.png`, `-dark.png`, `-clamp-250-typed.png`, `-clamp-250-to-220.png`, `-clamp-9-to-120.png` | the clamp on blur: 250 becomes 220, 9 becomes 120 after a real move of focus; gap 5 above |
+| OB-05 | `OB-05-step5-light.png`, `-dark.png`, `OB-05-step5-diet-chips-light.png`, `-dark.png` | activity cards; the diet chips behind the CTA in the first two, shown in the two scrolled pictures (U-73g, machine) |
+| OB-06 | `OB-06-step3-light.png`, `-dark.png`, `-clamp-250-typed.png`, `-clamp-250-to-220.png`, `-clamp-9-to-120.png` | the clamp on blur: 250 becomes 220, 9 becomes 120 after a real move of focus; the wheel opens on 1995 (U-73g, machine) |
 | OB-07 | `OB-07-step4-light.png`, `-dark.png`, `-pace-relaxed.png`, `-pace-faster.png` | the pace readout 0.25 / 0.45 and the safety-floor banner |
 | OB-08 | `OB-08-step8-light.png`, `-dark.png`, `-ed-safe-on.png` | the formula card; the ED-Safe variant holds no `kcal` and shows "Balancing your meals" |
 | OB-09 | `OB-09-step9-light.png`, `-dark.png`, `-ed-safe-on.png` | the reveal; the ED-Safe variant holds no `calories`/`kcal` |
@@ -188,3 +187,10 @@ the top safe-area inset (the caption now sits at y=66 under the clock, it was
 at y=4 over it); three tests now `await render(...)`
 (`GeneratingPlanScreen.test.tsx`, `PlanRevealScreen.test.tsx`,
 `StepScaffold.test.tsx`).
+
+## Evidence on the machine (U-73g)
+
+One capture of `ember-u-73e` on the machine (iPhone 17 Pro, iOS 26.4), `flow done - 0 failed`,
+transcript `docs/rn-migration/evidence/transcripts/ember-u-73e.txt`. It re-took every picture of
+`OB-01/`. OB-05 and OB-06 closed; OB-01 and OB-03 stay partial (U-51 gate not re-read; the
+`SettingsRow` clip; the HealthKit prompt not shown). Findings: `findings/U-73e.md`, section U-73g.

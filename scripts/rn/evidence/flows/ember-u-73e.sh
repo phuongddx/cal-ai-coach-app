@@ -212,6 +212,30 @@ blur_by_moving_focus() {
   sleep 1.5
 }
 
+# scroll_to_diet_chips: the diet chips sit under the pinned "Continue" until the content is scrolled (U-73g, row
+# OB-05: the picture of run 46253806874 showed only the "Diet style (optional)" label). Swipe the content up (the
+# swipe starts above the CTA, so it never lands on it) until the bottom of the "Keto" chip sits above the top of the
+# CTA in a fresh dump; up to 6 swipes. 1 when the chips never cleared the CTA.
+scroll_to_diet_chips() {
+  local i keto cta ky kh cy
+  for i in 1 2 3 4 5 6; do
+    fresh_dump || return 1
+    keto="$(ui_nodes | awk -F'\t' '$2 == "Button" && $1 == "Keto" { print $4 " " $6; exit }')"
+    cta="$(ui_nodes | awk -F'\t' '$2 == "Button" && $1 == "Continue" { print $4; exit }')"
+    if [ -n "$keto" ] && [ -n "$cta" ]; then
+      ky="${keto% *}"; kh="${keto#* }"; cy="$cta"
+      if awk -v b="$((${ky%.*} + ${kh%.*}))" -v c="${cy%.*}" 'BEGIN { exit !(b + 0 <= c + 0) }'; then
+        ok "the diet chips are above the CTA (Keto bottom $((${ky%.*} + ${kh%.*})), CTA top ${cy%.*}) after $((i - 1)) swipe(s)"
+        return 0
+      fi
+    fi
+    axe swipe --start-x 200 --start-y 640 --end-x 200 --end-y 340 --duration 0.4 --udid "$UDID" >/dev/null 2>&1 || bad "swipe $i toward the diet chips failed"
+    sleep 1.5
+  done
+  bad "the diet chips never cleared the CTA after 6 swipes"
+  return 1
+}
+
 # --- one walk ---------------------------------------------------------------------------------------------
 
 # walk <light|dark|edsafe>
@@ -305,6 +329,13 @@ walk() {
   advance "Continue" "Lifestyle"
   log_tree "step 5 ($mode)"
   [ -n "$plain" ] && step_shot 5 "$plain"
+  if [ -n "$plain" ]; then
+    # Row OB-05 (U-73g): scroll until the diet chips are in view, then shoot them.
+    if scroll_to_diet_chips; then
+      log_tree "step 5, scrolled to the diet chips ($mode)"
+      shot_ob "OB-05-step5-diet-chips-$plain"
+    fi
+  fi
 
   step "walk $mode, step 5 to 6"
   advance "Continue" "Your projection"

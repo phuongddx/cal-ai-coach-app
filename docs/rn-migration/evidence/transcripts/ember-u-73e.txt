@@ -1,0 +1,1882 @@
+
+=== setup: the Simulator in light, no High Contrast ===
+  ok: simulator already booted
+  ok: simulator ready (7E987314-1960-4C46-A7DF-867FCB8D1424)
+  ok: appearance light
+
+=== walk light: a wiped store, the first screen ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFreshStart ===
+  ok: launched com.nextlabs.coachcal with: --ccFreshStart
+  ok: found title 'Track calories with a photo' (StaticText at y=370)
+  ok: app is showing 'Track calories with a photo' (attempt 1)
+  ok: found text: Get started
+  tree of step 1 (light):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "High confidence · 624 kcal" x=125 y=282 w=168 h=15 value=
+    [StaticText] "High confidence · 624 kcal" x=125 y=282 w=168 h=15 value=
+    [StaticText] "Track calories with a photo" x=16 y=340 w=370 h=81 value=
+    [StaticText] "Track calories with a photo" x=16 y=340 w=370 h=81 value=
+    [StaticText] "The honest AI calorie coach" x=16 y=425 w=370 h=18 value=
+    [StaticText] "The honest AI calorie coach" x=16 y=425 w=370 h=18 value=
+    [GenericElement] "AI estimates with confidence, See when AI is certain vs. guessing" x=16 y=467 w=370 h=48 value=
+    [GenericElement] "Transparent pricing always, No hidden fees. Cancel anytime." x=16 y=531 w=370 h=48 value=
+    [GenericElement] "ED-safe mode included, Focus on habits, not numbers" x=16 y=595 w=370 h=48 value=
+    [Button] "Get started" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-02-step1-light.png (237 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-02-step1-light.png
+  final size: 237 KB (OB-02-step1-light)
+
+=== High Contrast of step 1 (the Simulator's increase_contrast setting, next to frame 20) ===
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-02-step1-high-contrast.png (231 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-02-step1-high-contrast.png
+  final size: 231 KB (OB-02-step1-high-contrast)
+
+=== walk light, step 1 to 2 (Get started) ===
+  ok: tap /^Get started$/ at (201, 814)
+  'What's your goal?' did not come — one retap of 'Get started'
+  ok: tap /^Get started$/ at (201, 814)
+  ok: found text: What's your goal?
+  tree of step 2 (light):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 2 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 2 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "What's your goal?" x=16 y=125 w=370 h=40 value=
+    [StaticText] "What's your goal?" x=16 y=125 w=370 h=40 value=
+    [StaticText] "We'll personalize your plan" x=16 y=190 w=370 h=18 value=
+    [StaticText] "We'll personalize your plan" x=16 y=190 w=370 h=18 value=
+    [Button] "Lose weight, Sustainable calorie deficit, selected" x=16 y=232 w=370 h=84 value=
+    [Button] "Maintain weight, Stay at your current weight, not selected" x=16 y=328 w=370 h=82 value=
+    [Button] "Gain weight, Healthy calorie surplus, not selected" x=16 y=422 w=370 h=82 value=
+    [Button] "Build a habit, Just track, no calorie goal, not selected" x=16 y=516 w=370 h=82 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "25 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-04-step2-light.png (202 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-04-step2-light.png
+  final size: 202 KB (OB-04-step2-light)
+
+=== walk light, step 2 to 3 ===
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'About you' is up
+  tree of step 3 (light):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 3 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 3 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "About you" x=16 y=125 w=370 h=40 value=
+    [StaticText] "About you" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Used to calculate your targets" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Used to calculate your targets" x=16 y=190 w=370 h=18 value=
+    [Button] "Female" x=16 y=232 w=83 h=36 value=
+    [Button] "Male" x=107 y=232 w=65 h=36 value=
+    [StaticText] "Height" x=16 y=284 w=370 h=15 value=
+    [StaticText] "Height" x=16 y=284 w=370 h=15 value=
+    [TextField] "Height, cm" x=32 y=320 w=43 h=26 value=165
+    [StaticText] "cm" x=81 y=325 w=21 h=18 value=
+    [StaticText] "cm" x=81 y=325 w=21 h=18 value=
+    [StaticText] "Current weight" x=16 y=378 w=370 h=15 value=
+    [StaticText] "Current weight" x=16 y=378 w=370 h=15 value=
+    [TextField] "Current weight, kg" x=32 y=414 w=30 h=26 value=70
+    [StaticText] "kg" x=68 y=418 w=17 h=18 value=
+    [StaticText] "kg" x=68 y=418 w=17 h=18 value=
+    [StaticText] "Date of birth" x=33 y=488 w=336 h=20 value=
+    [StaticText] "Date of birth" x=33 y=488 w=336 h=20 value=
+    [StaticText] "1995" x=33 y=512 w=336 h=20 value=
+    [StaticText] "1995" x=33 y=512 w=336 h=20 value=
+    [StaticText] "1926" x=181 y=-1903 w=38 h=20 value=
+    [StaticText] "1926" x=181 y=-1903 w=38 h=20 value=
+    [StaticText] "1927" x=182 y=-1867 w=37 h=20 value=
+    [StaticText] "1927" x=182 y=-1867 w=37 h=20 value=
+    [StaticText] "1928" x=181 y=-1831 w=38 h=20 value=
+    [StaticText] "1928" x=181 y=-1831 w=38 h=20 value=
+    [StaticText] "1929" x=181 y=-1795 w=38 h=20 value=
+    [StaticText] "1929" x=181 y=-1795 w=38 h=20 value=
+    [StaticText] "1930" x=181 y=-1759 w=38 h=20 value=
+    [StaticText] "1930" x=181 y=-1759 w=38 h=20 value=
+    [StaticText] "1931" x=183 y=-1723 w=35 h=20 value=
+    [StaticText] "1931" x=183 y=-1723 w=35 h=20 value=
+    [StaticText] "1932" x=182 y=-1687 w=38 h=20 value=
+    [StaticText] "1932" x=182 y=-1687 w=38 h=20 value=
+    [StaticText] "1933" x=181 y=-1651 w=38 h=20 value=
+    [StaticText] "1933" x=181 y=-1651 w=38 h=20 value=
+    [StaticText] "1934" x=181 y=-1615 w=38 h=20 value=
+    [StaticText] "1934" x=181 y=-1615 w=38 h=20 value=
+    [StaticText] "1935" x=181 y=-1579 w=38 h=20 value=
+    [StaticText] "1935" x=181 y=-1579 w=38 h=20 value=
+    [StaticText] "1936" x=181 y=-1543 w=38 h=20 value=
+    [StaticText] "1936" x=181 y=-1543 w=38 h=20 value=
+    [StaticText] "1937" x=182 y=-1507 w=37 h=20 value=
+    [StaticText] "1937" x=182 y=-1507 w=37 h=20 value=
+    [StaticText] "1938" x=181 y=-1471 w=38 h=20 value=
+    [StaticText] "1938" x=181 y=-1471 w=38 h=20 value=
+    [StaticText] "1939" x=181 y=-1435 w=38 h=20 value=
+    [StaticText] "1939" x=181 y=-1435 w=38 h=20 value=
+    [StaticText] "1940" x=181 y=-1399 w=38 h=20 value=
+    [StaticText] "1940" x=181 y=-1399 w=38 h=20 value=
+    [StaticText] "1941" x=183 y=-1363 w=35 h=20 value=
+    [StaticText] "1941" x=183 y=-1363 w=35 h=20 value=
+    [StaticText] "1942" x=181 y=-1327 w=38 h=20 value=
+    [StaticText] "1942" x=181 y=-1327 w=38 h=20 value=
+    [StaticText] "1943" x=181 y=-1291 w=38 h=20 value=
+    [StaticText] "1943" x=181 y=-1291 w=38 h=20 value=
+    [StaticText] "1944" x=181 y=-1255 w=39 h=20 value=
+    [StaticText] "1944" x=181 y=-1255 w=39 h=20 value=
+    [StaticText] "1945" x=181 y=-1219 w=38 h=20 value=
+    [StaticText] "1945" x=181 y=-1219 w=38 h=20 value=
+    [StaticText] "1946" x=181 y=-1183 w=39 h=20 value=
+    [StaticText] "1946" x=181 y=-1183 w=39 h=20 value=
+    [StaticText] "1947" x=182 y=-1147 w=37 h=20 value=
+    [StaticText] "1947" x=182 y=-1147 w=37 h=20 value=
+    [StaticText] "1948" x=181 y=-1111 w=39 h=20 value=
+    [StaticText] "1948" x=181 y=-1111 w=39 h=20 value=
+    [StaticText] "1949" x=181 y=-1075 w=39 h=20 value=
+    [StaticText] "1949" x=181 y=-1075 w=39 h=20 value=
+    [StaticText] "1950" x=181 y=-1039 w=38 h=20 value=
+    [StaticText] "1950" x=181 y=-1039 w=38 h=20 value=
+    [StaticText] "1951" x=183 y=-1003 w=35 h=20 value=
+    [StaticText] "1951" x=183 y=-1003 w=35 h=20 value=
+    [StaticText] "1952" x=182 y=-967 w=38 h=20 value=
+    [StaticText] "1952" x=182 y=-967 w=38 h=20 value=
+    [StaticText] "1953" x=181 y=-931 w=38 h=20 value=
+    [StaticText] "1953" x=181 y=-931 w=38 h=20 value=
+    [StaticText] "1954" x=181 y=-895 w=38 h=20 value=
+    [StaticText] "1954" x=181 y=-895 w=38 h=20 value=
+    [StaticText] "1955" x=181 y=-859 w=38 h=20 value=
+    [StaticText] "1955" x=181 y=-859 w=38 h=20 value=
+    [StaticText] "1956" x=181 y=-823 w=38 h=20 value=
+    [StaticText] "1956" x=181 y=-823 w=38 h=20 value=
+    [StaticText] "1957" x=182 y=-787 w=37 h=20 value=
+    [StaticText] "1957" x=182 y=-787 w=37 h=20 value=
+    [StaticText] "1958" x=181 y=-751 w=38 h=20 value=
+    [StaticText] "1958" x=181 y=-751 w=38 h=20 value=
+    [StaticText] "1959" x=181 y=-715 w=38 h=20 value=
+    [StaticText] "1959" x=181 y=-715 w=38 h=20 value=
+    [StaticText] "1960" x=181 y=-679 w=38 h=20 value=
+    [StaticText] "1960" x=181 y=-679 w=38 h=20 value=
+    [StaticText] "1961" x=183 y=-643 w=36 h=20 value=
+    [StaticText] "1961" x=183 y=-643 w=36 h=20 value=
+    [StaticText] "1962" x=181 y=-607 w=38 h=20 value=
+    [StaticText] "1962" x=181 y=-607 w=38 h=20 value=
+    [StaticText] "1963" x=181 y=-571 w=38 h=20 value=
+    [StaticText] "1963" x=181 y=-571 w=38 h=20 value=
+    [StaticText] "1964" x=181 y=-535 w=39 h=20 value=
+    [StaticText] "1964" x=181 y=-535 w=39 h=20 value=
+    [StaticText] "1965" x=181 y=-499 w=38 h=20 value=
+    [StaticText] "1965" x=181 y=-499 w=38 h=20 value=
+    [StaticText] "1966" x=181 y=-463 w=38 h=20 value=
+    [StaticText] "1966" x=181 y=-463 w=38 h=20 value=
+    [StaticText] "1967" x=182 y=-427 w=37 h=20 value=
+    [StaticText] "1967" x=182 y=-427 w=37 h=20 value=
+    [StaticText] "1968" x=181 y=-391 w=38 h=20 value=
+    [StaticText] "1968" x=181 y=-391 w=38 h=20 value=
+    [StaticText] "1969" x=181 y=-355 w=38 h=20 value=
+    [StaticText] "1969" x=181 y=-355 w=38 h=20 value=
+    [StaticText] "1970" x=182 y=-319 w=37 h=20 value=
+    [StaticText] "1970" x=182 y=-319 w=37 h=20 value=
+    [StaticText] "1971" x=183 y=-283 w=34 h=20 value=
+    [StaticText] "1971" x=183 y=-283 w=34 h=20 value=
+    [StaticText] "1972" x=182 y=-247 w=36 h=20 value=
+    [StaticText] "1972" x=182 y=-247 w=36 h=20 value=
+    [StaticText] "1973" x=182 y=-211 w=37 h=20 value=
+    [StaticText] "1973" x=182 y=-211 w=37 h=20 value=
+    [StaticText] "1974" x=182 y=-175 w=36 h=20 value=
+    [StaticText] "1974" x=182 y=-175 w=36 h=20 value=
+    [StaticText] "1975" x=182 y=-139 w=37 h=20 value=
+    [StaticText] "1975" x=182 y=-139 w=37 h=20 value=
+    [StaticText] "1976" x=182 y=-103 w=37 h=20 value=
+    [StaticText] "1976" x=182 y=-103 w=37 h=20 value=
+    [StaticText] "1977" x=182 y=-67 w=36 h=20 value=
+    [StaticText] "1977" x=182 y=-67 w=36 h=20 value=
+    [StaticText] "1978" x=182 y=-31 w=37 h=20 value=
+    [StaticText] "1978" x=182 y=-31 w=37 h=20 value=
+    [StaticText] "1979" x=182 y=4 w=37 h=20 value=
+    [StaticText] "1979" x=182 y=4 w=37 h=20 value=
+    [StaticText] "1980" x=181 y=40 w=38 h=20 value=
+    [StaticText] "1980" x=181 y=40 w=38 h=20 value=
+    [StaticText] "1981" x=183 y=76 w=36 h=20 value=
+    [StaticText] "1981" x=183 y=76 w=36 h=20 value=
+    [StaticText] "1982" x=181 y=112 w=38 h=20 value=
+    [StaticText] "1982" x=181 y=112 w=38 h=20 value=
+    [StaticText] "1983" x=181 y=148 w=38 h=20 value=
+    [StaticText] "1983" x=181 y=148 w=38 h=20 value=
+    [StaticText] "1984" x=181 y=184 w=39 h=20 value=
+    [StaticText] "1984" x=181 y=184 w=39 h=20 value=
+    [StaticText] "1985" x=181 y=220 w=38 h=20 value=
+    [StaticText] "1985" x=181 y=220 w=38 h=20 value=
+    [StaticText] "1986" x=181 y=256 w=38 h=20 value=
+    [StaticText] "1986" x=181 y=256 w=38 h=20 value=
+    [StaticText] "1987" x=182 y=292 w=37 h=20 value=
+    [StaticText] "1987" x=182 y=292 w=37 h=20 value=
+    [StaticText] "1988" x=181 y=328 w=39 h=20 value=
+    [StaticText] "1988" x=181 y=328 w=39 h=20 value=
+    [StaticText] "1989" x=181 y=364 w=38 h=20 value=
+    [StaticText] "1989" x=181 y=364 w=38 h=20 value=
+    [StaticText] "1990" x=181 y=400 w=38 h=20 value=
+    [StaticText] "1990" x=181 y=400 w=38 h=20 value=
+    [StaticText] "1991" x=183 y=436 w=36 h=20 value=
+    [StaticText] "1991" x=183 y=436 w=36 h=20 value=
+    [StaticText] "1992" x=181 y=472 w=38 h=20 value=
+    [StaticText] "1992" x=181 y=472 w=38 h=20 value=
+    [StaticText] "1993" x=181 y=508 w=38 h=20 value=
+    [StaticText] "1993" x=181 y=508 w=38 h=20 value=
+    [StaticText] "1994" x=181 y=544 w=39 h=20 value=
+    [StaticText] "1994" x=181 y=544 w=39 h=20 value=
+    [StaticText] "1995" x=181 y=580 w=38 h=20 value=
+    [StaticText] "1995" x=181 y=580 w=38 h=20 value=
+    [StaticText] "1996" x=181 y=616 w=38 h=20 value=
+    [StaticText] "1996" x=181 y=616 w=38 h=20 value=
+    [StaticText] "1997" x=182 y=652 w=37 h=20 value=
+    [StaticText] "1997" x=182 y=652 w=37 h=20 value=
+    [StaticText] "1998" x=181 y=688 w=38 h=20 value=
+    [StaticText] "1998" x=181 y=688 w=38 h=20 value=
+    [StaticText] "1999" x=181 y=724 w=38 h=20 value=
+    [StaticText] "1999" x=181 y=724 w=38 h=20 value=
+    [StaticText] "2000" x=180 y=760 w=40 h=20 value=
+    [StaticText] "2000" x=180 y=760 w=40 h=20 value=
+    [StaticText] "2001" x=182 y=796 w=38 h=20 value=
+    [StaticText] "2001" x=182 y=796 w=38 h=20 value=
+    [StaticText] "2002" x=180 y=832 w=40 h=20 value=
+    [StaticText] "2002" x=180 y=832 w=40 h=20 value=
+    [StaticText] "2003" x=180 y=868 w=40 h=20 value=
+    [StaticText] "2003" x=180 y=868 w=40 h=20 value=
+    [StaticText] "2004" x=180 y=904 w=41 h=20 value=
+    [StaticText] "2004" x=180 y=904 w=41 h=20 value=
+    [StaticText] "2005" x=180 y=940 w=40 h=20 value=
+    [StaticText] "2005" x=180 y=940 w=40 h=20 value=
+    [StaticText] "2006" x=180 y=976 w=41 h=20 value=
+    [StaticText] "2006" x=180 y=976 w=41 h=20 value=
+    [StaticText] "2007" x=181 y=1012 w=39 h=20 value=
+    [StaticText] "2007" x=181 y=1012 w=39 h=20 value=
+    [StaticText] "2008" x=180 y=1048 w=41 h=20 value=
+    [StaticText] "2008" x=180 y=1048 w=41 h=20 value=
+    [StaticText] "2009" x=180 y=1084 w=41 h=20 value=
+    [StaticText] "2009" x=180 y=1084 w=41 h=20 value=
+    [StaticText] "2010" x=182 y=1120 w=38 h=20 value=
+    [StaticText] "2010" x=182 y=1120 w=38 h=20 value=
+    [StaticText] "2011" x=183 y=1156 w=35 h=20 value=
+    [StaticText] "2011" x=183 y=1156 w=35 h=20 value=
+    [StaticText] "2012" x=182 y=1192 w=37 h=20 value=
+    [StaticText] "2012" x=182 y=1192 w=37 h=20 value=
+    [StaticText] "2013" x=182 y=1228 w=38 h=20 value=
+    [StaticText] "2013" x=182 y=1228 w=38 h=20 value=
+    [StaticText] "2014" x=181 y=1264 w=38 h=20 value=
+    [StaticText] "2014" x=181 y=1264 w=38 h=20 value=
+    [StaticText] "2015" x=182 y=1300 w=37 h=20 value=
+    [StaticText] "2015" x=182 y=1300 w=37 h=20 value=
+    [StaticText] "2016" x=182 y=1336 w=38 h=20 value=
+    [StaticText] "2016" x=182 y=1336 w=38 h=20 value=
+    [StaticText] "2017" x=182 y=1372 w=37 h=20 value=
+    [StaticText] "2017" x=182 y=1372 w=37 h=20 value=
+    [StaticText] "2018" x=182 y=1408 w=38 h=20 value=
+    [StaticText] "2018" x=182 y=1408 w=38 h=20 value=
+    [StaticText] "2019" x=182 y=1444 w=38 h=20 value=
+    [StaticText] "2019" x=182 y=1444 w=38 h=20 value=
+    [StaticText] "2020" x=180 y=1480 w=40 h=20 value=
+    [StaticText] "2020" x=180 y=1480 w=40 h=20 value=
+    [StaticText] "2021" x=182 y=1516 w=37 h=20 value=
+    [StaticText] "2021" x=182 y=1516 w=37 h=20 value=
+    [StaticText] "2022" x=181 y=1552 w=40 h=20 value=
+    [StaticText] "2022" x=181 y=1552 w=40 h=20 value=
+    [StaticText] "2023" x=180 y=1588 w=40 h=20 value=
+    [StaticText] "2023" x=180 y=1588 w=40 h=20 value=
+    [StaticText] "2024" x=180 y=1624 w=40 h=20 value=
+    [StaticText] "2024" x=180 y=1624 w=40 h=20 value=
+    [StaticText] "2025" x=180 y=1660 w=40 h=20 value=
+    [StaticText] "2025" x=180 y=1660 w=40 h=20 value=
+    [StaticText] "2026" x=180 y=1696 w=40 h=20 value=
+    [StaticText] "2026" x=180 y=1696 w=40 h=20 value=
+    [Slider] "Horizontal scroll bar, 1 page" x=33 y=612 w=336 h=30 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=33 y=612 w=336 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "38 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-06-step3-light.png (156 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-06-step3-light.png
+  final size: 156 KB (OB-06-step3-light)
+
+=== the clamp on blur (proof, row OB-06): 250 becomes 220, 9 becomes 120 ===
+  ok: field /^Height/ holds 250 (HID keys)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-06-step3-clamp-250-typed.png (158 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-06-step3-clamp-250-typed.png
+  final size: 158 KB (OB-06-step3-clamp-250-typed)
+  ok: tap /^Current weight/ at (47, 427)
+  ok: the height field after 250 and a blur (220)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-06-step3-clamp-250-to-220.png (157 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-06-step3-clamp-250-to-220.png
+  final size: 157 KB (OB-06-step3-clamp-250-to-220)
+  ok: field /^Height/ holds 9 (HID keys)
+  ok: tap /^Current weight/ at (47, 427)
+  ok: the height field after 9 and a blur (120)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-06-step3-clamp-9-to-120.png (156 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-06-step3-clamp-9-to-120.png
+  final size: 156 KB (OB-06-step3-clamp-9-to-120)
+  ok: field /^Height/ holds 165 (HID keys)
+  ok: tap /^Current weight/ at (47, 427)
+  ok: the height field put back (165)
+
+=== walk light, step 3 to 4 ===
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Your target' is up
+  tree of step 4 (light):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 4 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 4 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Your target" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Your target" x=16 y=125 w=370 h=40 value=
+    [StaticText] "We recommend gradual, sustainable progress" x=16 y=190 w=370 h=18 value=
+    [StaticText] "We recommend gradual, sustainable progress" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Goal weight" x=16 y=232 w=370 h=20 value=
+    [StaticText] "Goal weight" x=16 y=232 w=370 h=20 value=
+    [GenericElement] "Goal weight 65 kilograms" x=16 y=256 w=370 h=67 value=
+    [StaticText] "Goal weight" x=16 y=347 w=370 h=15 value=
+    [StaticText] "Goal weight" x=16 y=347 w=370 h=15 value=
+    [TextField] "Goal weight, kg" x=32 y=384 w=30 h=26 value=65
+    [StaticText] "kg" x=68 y=388 w=17 h=18 value=
+    [StaticText] "kg" x=68 y=388 w=17 h=18 value=
+    [StaticText] "Weekly pace" x=16 y=449 w=100 h=20 value=
+    [StaticText] "Weekly pace" x=16 y=449 w=100 h=20 value=
+    [StaticText] "0.45 kg/wk" x=297 y=449 w=89 h=20 value=
+    [StaticText] "0.45 kg/wk" x=297 y=449 w=89 h=20 value=
+    [Group] "Pace" x=16 y=477 w=370 h=44 value=
+    [GenericElement] "Relaxed" x=19 y=477 w=120 h=44 value=radio button, unchecked
+    [GenericElement] "Steady" x=141 y=477 w=120 h=44 value=radio button, checked
+    [StaticText] "Steady" x=177 y=491 w=47 h=17 value=
+    [StaticText] "Steady" x=177 y=491 w=47 h=17 value=
+    [GenericElement] "Faster" x=263 y=477 w=120 h=44 value=radio button, unchecked
+    [StaticText] "About 0.45 kg a week. Most people can keep this pace without feeling hungry all the time." x=28 y=541 w=346 h=31 value=
+    [StaticText] "About 0.45 kg a week. Most people can keep this pace without feeling hungry all the time." x=28 y=541 w=346 h=31 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "50 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-07-step4-light.png (199 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-07-step4-light.png
+  final size: 199 KB (OB-07-step4-light)
+
+=== the pace of step 4 (row OB-07): Relaxed and Faster, then Steady again ===
+  ok: tap /^Relaxed/ at (79, 499)
+  tree of step 4, Relaxed:
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 4 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 4 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Your target" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Your target" x=16 y=125 w=370 h=40 value=
+    [StaticText] "We recommend gradual, sustainable progress" x=16 y=190 w=370 h=18 value=
+    [StaticText] "We recommend gradual, sustainable progress" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Goal weight" x=16 y=232 w=370 h=20 value=
+    [StaticText] "Goal weight" x=16 y=232 w=370 h=20 value=
+    [GenericElement] "Goal weight 65 kilograms" x=16 y=256 w=370 h=67 value=
+    [StaticText] "Goal weight" x=16 y=347 w=370 h=15 value=
+    [StaticText] "Goal weight" x=16 y=347 w=370 h=15 value=
+    [TextField] "Goal weight, kg" x=32 y=384 w=30 h=26 value=65
+    [StaticText] "kg" x=68 y=388 w=17 h=18 value=
+    [StaticText] "kg" x=68 y=388 w=17 h=18 value=
+    [StaticText] "Weekly pace" x=16 y=449 w=100 h=20 value=
+    [StaticText] "Weekly pace" x=16 y=449 w=100 h=20 value=
+    [StaticText] "0.25 kg/wk" x=297 y=449 w=89 h=20 value=
+    [StaticText] "0.25 kg/wk" x=297 y=449 w=89 h=20 value=
+    [Group] "Pace" x=16 y=477 w=370 h=44 value=
+    [GenericElement] "Relaxed" x=19 y=477 w=120 h=44 value=radio button, checked
+    [StaticText] "Relaxed" x=52 y=491 w=53 h=17 value=
+    [StaticText] "Relaxed" x=52 y=491 w=53 h=17 value=
+    [GenericElement] "Steady" x=141 y=477 w=120 h=44 value=radio button, unchecked
+    [GenericElement] "Faster" x=263 y=477 w=120 h=44 value=radio button, unchecked
+    [StaticText] "About 0.25 kg a week. Most people can keep this pace without feeling hungry all the time." x=28 y=541 w=346 h=31 value=
+    [StaticText] "About 0.25 kg a week. Most people can keep this pace without feeling hungry all the time." x=28 y=541 w=346 h=31 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "50 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-07-step4-pace-relaxed.png (199 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-07-step4-pace-relaxed.png
+  final size: 199 KB (OB-07-step4-pace-relaxed)
+  ok: tap /^Faster/ at (323, 499)
+  tree of step 4, Faster:
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 4 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 4 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Your target" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Your target" x=16 y=125 w=370 h=40 value=
+    [StaticText] "We recommend gradual, sustainable progress" x=16 y=190 w=370 h=18 value=
+    [StaticText] "We recommend gradual, sustainable progress" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Goal weight" x=16 y=232 w=370 h=20 value=
+    [StaticText] "Goal weight" x=16 y=232 w=370 h=20 value=
+    [GenericElement] "Goal weight 65 kilograms" x=16 y=256 w=370 h=67 value=
+    [StaticText] "Goal weight" x=16 y=347 w=370 h=15 value=
+    [StaticText] "Goal weight" x=16 y=347 w=370 h=15 value=
+    [TextField] "Goal weight, kg" x=32 y=384 w=30 h=26 value=65
+    [StaticText] "kg" x=68 y=388 w=17 h=18 value=
+    [StaticText] "kg" x=68 y=388 w=17 h=18 value=
+    [StaticText] "Weekly pace" x=16 y=449 w=100 h=20 value=
+    [StaticText] "Weekly pace" x=16 y=449 w=100 h=20 value=
+    [StaticText] "0.45 kg/wk" x=297 y=449 w=89 h=20 value=
+    [StaticText] "0.45 kg/wk" x=297 y=449 w=89 h=20 value=
+    [Group] "Pace" x=16 y=477 w=370 h=44 value=
+    [GenericElement] "Relaxed" x=19 y=477 w=120 h=44 value=radio button, unchecked
+    [GenericElement] "Steady" x=141 y=477 w=120 h=44 value=radio button, unchecked
+    [GenericElement] "Faster" x=263 y=477 w=120 h=44 value=radio button, checked
+    [StaticText] "Faster" x=301 y=491 w=42 h=17 value=
+    [StaticText] "Faster" x=301 y=491 w=42 h=17 value=
+    [StaticText] "About 0.45 kg a week. Most people can keep this pace without feeling hungry all the time." x=28 y=541 w=346 h=31 value=
+    [StaticText] "About 0.45 kg a week. Most people can keep this pace without feeling hungry all the time." x=28 y=541 w=346 h=31 value=
+    [Image] "info" x=29 y=613 w=16 h=16 value=
+    [StaticText] "Safety floor: We never recommend below 1,200 kcal/day for women or 1,500 kcal/day for men." x=53 y=606 w=320 h=31 value=
+    [StaticText] "Safety floor: We never recommend below 1,200 kcal/day for women or 1,500 kcal/day for men." x=53 y=606 w=320 h=31 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "50 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-07-step4-pace-faster.png (227 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-07-step4-pace-faster.png
+  final size: 227 KB (OB-07-step4-pace-faster)
+  ok: tap /^Steady/ at (201, 499)
+  pace readout after Steady: 0.45 kg/wk
+  pace readout after Steady: 0.45 kg/wk
+
+=== walk light, step 4 to 5 ===
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Lifestyle' is up
+  tree of step 5 (light):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 5 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 5 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Lifestyle" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Lifestyle" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Fine-tune your calorie target" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Fine-tune your calorie target" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Activity level" x=16 y=232 w=370 h=20 value=
+    [StaticText] "Activity level" x=16 y=232 w=370 h=20 value=
+    [Button] "Sedentary, Mostly sitting, little movement, not selected" x=16 y=268 w=370 h=82 value=
+    [StaticText] "Sedentary" x=93 y=289 w=276 h=20 value=
+    [StaticText] "Sedentary" x=93 y=289 w=276 h=20 value=
+    [StaticText] "Mostly sitting, little movement" x=93 y=312 w=276 h=18 value=
+    [StaticText] "Mostly sitting, little movement" x=93 y=312 w=276 h=18 value=
+    [Button] "Lightly active, Light exercise 1–3 days a week, not selected" x=16 y=362 w=370 h=82 value=
+    [StaticText] "Light exercise 1–3 days a week" x=93 y=406 w=276 h=18 value=
+    [StaticText] "Light exercise 1–3 days a week" x=93 y=406 w=276 h=18 value=
+    [Button] "Moderately active, Exercise 3–5 days a week, selected" x=16 y=456 w=370 h=84 value=
+    [Button] "Very active, Hard exercise 6–7 days a week, not selected" x=16 y=552 w=370 h=82 value=
+    [StaticText] "Hard exercise 6–7 days a week" x=93 y=596 w=276 h=18 value=
+    [StaticText] "Hard exercise 6–7 days a week" x=93 y=596 w=276 h=18 value=
+    [Button] "Athlete, Training most days, high intensity, not selected" x=16 y=646 w=370 h=82 value=
+    [StaticText] "Diet style (optional)" x=16 y=744 w=370 h=20 value=
+    [StaticText] "Diet style (optional)" x=16 y=744 w=370 h=20 value=
+    [Button] "Standard" x=16 y=781 w=97 h=36 value=
+    [Button] "High protein" x=121 y=781 w=116 h=36 value=
+    [Button] "Vegetarian" x=246 y=781 w=105 h=36 value=
+    [Button] "Vegan" x=16 y=825 w=75 h=36 value=
+    [Button] "Keto" x=99 y=825 w=63 h=36 value=
+    [Slider] "Vertical scroll bar, 2 pages" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 2 pages" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "63 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-05-step5-light.png (234 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-05-step5-light.png
+  final size: 234 KB (OB-05-step5-light)
+  ok: the diet chips are above the CTA (Keto bottom 762, CTA top 786) after 1 swipe(s)
+  tree of step 5, scrolled to the diet chips (light):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 5 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 5 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Lifestyle" x=16 y=26 w=370 h=40 value=
+    [StaticText] "Lifestyle" x=16 y=26 w=370 h=40 value=
+    [StaticText] "Fine-tune your calorie target" x=16 y=91 w=370 h=18 value=
+    [StaticText] "Fine-tune your calorie target" x=16 y=91 w=370 h=18 value=
+    [StaticText] "Activity level" x=16 y=133 w=370 h=20 value=
+    [StaticText] "Activity level" x=16 y=133 w=370 h=20 value=
+    [Button] "Sedentary, Mostly sitting, little movement, not selected" x=16 y=169 w=370 h=82 value=
+    [StaticText] "Sedentary" x=93 y=190 w=276 h=20 value=
+    [StaticText] "Sedentary" x=93 y=190 w=276 h=20 value=
+    [StaticText] "Mostly sitting, little movement" x=93 y=213 w=276 h=18 value=
+    [StaticText] "Mostly sitting, little movement" x=93 y=213 w=276 h=18 value=
+    [Button] "Lightly active, Light exercise 1–3 days a week, not selected" x=16 y=263 w=370 h=82 value=
+    [StaticText] "Light exercise 1–3 days a week" x=93 y=307 w=276 h=18 value=
+    [StaticText] "Light exercise 1–3 days a week" x=93 y=307 w=276 h=18 value=
+    [Button] "Moderately active, Exercise 3–5 days a week, selected" x=16 y=357 w=370 h=84 value=
+    [Button] "Very active, Hard exercise 6–7 days a week, not selected" x=16 y=453 w=370 h=82 value=
+    [StaticText] "Hard exercise 6–7 days a week" x=93 y=497 w=276 h=18 value=
+    [StaticText] "Hard exercise 6–7 days a week" x=93 y=497 w=276 h=18 value=
+    [Button] "Athlete, Training most days, high intensity, not selected" x=16 y=547 w=370 h=82 value=
+    [StaticText] "Diet style (optional)" x=16 y=645 w=370 h=20 value=
+    [StaticText] "Diet style (optional)" x=16 y=645 w=370 h=20 value=
+    [Button] "Standard" x=16 y=682 w=97 h=36 value=
+    [Button] "High protein" x=121 y=682 w=116 h=36 value=
+    [Button] "Vegetarian" x=246 y=682 w=105 h=36 value=
+    [Button] "Vegan" x=16 y=726 w=75 h=36 value=
+    [Button] "Keto" x=99 y=726 w=63 h=36 value=
+    [Slider] "Vertical scroll bar, 2 pages" x=369 y=93 w=30 h=684 value=100%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 2 pages" x=369 y=93 w=30 h=684 value=100%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "63 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-05-step5-diet-chips-light.png (251 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-05-step5-diet-chips-light.png
+  final size: 251 KB (OB-05-step5-diet-chips-light)
+
+=== walk light, step 5 to 6 ===
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Your projection' is up
+  tree of step 6 (light):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 6 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 6 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Your projection" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Your projection" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Based on your inputs" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Based on your inputs" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Starting" x=16 y=232 w=46 h=14 value=
+    [StaticText] "Starting" x=16 y=232 w=46 h=14 value=
+    [StaticText] "Goal by Feb 2027" x=284 y=232 w=101 h=14 value=
+    [StaticText] "Goal by Feb 2027" x=284 y=232 w=101 h=14 value=
+    [StaticText] "70 kg" x=16 y=248 w=46 h=20 value=
+    [StaticText] "70 kg" x=16 y=248 w=46 h=20 value=
+    [StaticText] "65 kg" x=340 y=248 w=45 h=20 value=
+    [StaticText] "65 kg" x=340 y=248 w=45 h=20 value=
+    [StaticText] "70" x=345 y=309 w=15 h=14 value=
+    [StaticText] "70" x=345 y=309 w=15 h=14 value=
+    [StaticText] "67.5" x=333 y=384 w=27 h=14 value=
+    [StaticText] "67.5" x=333 y=384 w=27 h=14 value=
+    [StaticText] "65" x=345 y=459 w=15 h=14 value=
+    [StaticText] "65" x=345 y=459 w=15 h=14 value=
+    [StaticText] "Today" x=16 y=514 w=34 h=14 value=
+    [StaticText] "Today" x=16 y=514 w=34 h=14 value=
+    [StaticText] "12 weeks" x=333 y=514 w=53 h=14 value=
+    [StaticText] "12 weeks" x=333 y=514 w=53 h=14 value=
+    [GenericElement] "5 kg to lose" x=16 y=545 w=179 h=78 value=
+    [GenericElement] "12 weeks" x=207 y=545 w=179 h=78 value=
+    [StaticText] "weeks" x=278 y=596 w=36 h=14 value=
+    [StaticText] "weeks" x=278 y=596 w=36 h=14 value=
+    [StaticText] "Individual results vary. The shaded area shows a realistic range. Factors like water reten…" x=29 y=652 w=344 h=46 value=
+    [StaticText] "Individual results vary. The shaded area shows a realistic range. Factors like water reten…" x=29 y=652 w=344 h=46 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "75 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-10-step6-light.png (253 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-10-step6-light.png
+  final size: 253 KB (OB-10-step6-light)
+
+=== walk light, step 6 to 7 ===
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Privacy & Health' is up
+  tree of step 7 (light):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [GenericElement] "Connect Apple Health, Sync steps, workouts, and weight automatically" x=17 y=233 w=368 h=48 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=227 y=248 w=324 h=18 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=227 y=248 w=324 h=18 value=
+    [GenericElement] "Activity calories, Auto-adjust your daily target" x=17 y=281 w=368 h=48 value=
+    [StaticText] "Activity calories" x=65 y=296 w=108 h=18 value=
+    [StaticText] "Activity calories" x=65 y=296 w=108 h=18 value=
+    [StaticText] "Auto-adjust your daily target" x=185 y=296 w=195 h=18 value=
+    [StaticText] "Auto-adjust your daily target" x=185 y=296 w=195 h=18 value=
+    [GenericElement] "Weight sync, Track progress without logging" x=17 y=329 w=368 h=48 value=
+    [StaticText] "ED-Safe mode" x=81 y=391 w=213 h=18 value=
+    [StaticText] "ED-Safe mode" x=81 y=391 w=213 h=18 value=
+    [CheckBox] "ED-Safe mode" x=306 y=391 w=63 h=28 value=0
+    [Image] "hide" x=41 y=415 w=20 h=20 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=411 w=213 h=46 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=411 w=213 h=46 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=489 w=370 h=14 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=489 w=370 h=14 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=524 w=344 h=31 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=524 w=344 h=31 value=
+    [Button] "Connect Apple Health" x=16 y=584 w=370 h=56 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "88 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Skip for now" x=16 y=786 w=370 h=56 value=
+    [StaticText] "Skip for now" x=16 y=803 w=370 h=20 value=
+    [StaticText] "Skip for now" x=16 y=803 w=370 h=20 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-03-step7-light.png (243 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-03-step7-light.png
+  final size: 243 KB (OB-03-step7-light)
+
+=== walk light, step 7 to 8 (Skip for now) ===
+  ok: tap /^Skip for now$/ at (201, 813)
+  'Creating your plan' did not come — one retap of 'Skip for now'
+  ok: tap /^Skip for now$/ at (201, 813)
+  ok: found text: Creating your plan
+  tree of step 8 (light):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 8 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 8 of 9" x=16 y=66 w=370 h=15 value=
+    [GenericElement] "100 percent complete" x=16 y=89 w=370 h=4 value=
+    [GenericElement] "Generating your plan" x=141 y=133 w=120 h=120 value=
+    [Image] "sparkle" x=190 y=182 w=22 h=22 value=
+    [StaticText] "Creating your plan" x=56 y=277 w=289 h=40 value=
+    [StaticText] "Creating your plan" x=56 y=277 w=289 h=40 value=
+    [StaticText] "Personalizing based on your goals" x=56 y=322 w=289 h=18 value=
+    [StaticText] "Personalizing based on your goals" x=56 y=322 w=289 h=18 value=
+    [StaticText] "Resting energy (Mifflin-St Jeor)" x=33 y=381 w=284 h=15 value=
+    [StaticText] "Resting energy (Mifflin-St Jeor)" x=33 y=381 w=284 h=15 value=
+    [StaticText] "1,415" x=329 y=381 w=39 h=15 value=
+    [StaticText] "1,415" x=329 y=381 w=39 h=15 value=
+    [StaticText] "× Moderately active 1.55" x=33 y=408 w=284 h=15 value=
+    [StaticText] "× Moderately active 1.55" x=33 y=408 w=284 h=15 value=
+    [StaticText] "2,193" x=329 y=408 w=39 h=15 value=
+    [StaticText] "2,193" x=329 y=408 w=39 h=15 value=
+    [StaticText] "− Pace 0.45 kg/week" x=33 y=436 w=289 h=15 value=
+    [StaticText] "− Pace 0.45 kg/week" x=33 y=436 w=289 h=15 value=
+    [StaticText] "−500" x=334 y=436 w=34 h=15 value=
+    [StaticText] "−500" x=334 y=436 w=34 h=15 value=
+    [StaticText] "Daily target" x=33 y=476 w=255 h=15 value=
+    [StaticText] "Daily target" x=33 y=476 w=255 h=15 value=
+    [StaticText] "1,693 kcal" x=300 y=476 w=68 h=15 value=
+    [StaticText] "1,693 kcal" x=300 y=476 w=68 h=15 value=
+    [Button] "See your plan" x=16 y=786 w=370 h=56 value=
+    [StaticText] "See your plan" x=16 y=803 w=370 h=20 value=
+    [StaticText] "See your plan" x=16 y=803 w=370 h=20 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-08-step8-light.png (174 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-08-step8-light.png
+  final size: 174 KB (OB-08-step8-light)
+
+=== walk light, step 8 to 9 (See your plan) ===
+  ok: tap /^See your plan$/ at (201, 813)
+  ok: the screen 'Your daily target' is up
+  tree of step 9 (light):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Your daily target" x=16 y=94 w=370 h=40 value=
+    [StaticText] "Your daily target" x=16 y=94 w=370 h=40 value=
+    [GenericElement] "1693 calories per day" x=36 y=178 w=330 h=98 value=
+    [StaticText] "calories per day" x=146 y=259 w=108 h=18 value=
+    [StaticText] "calories per day" x=146 y=259 w=108 h=18 value=
+    [GenericElement] "Protein 127 grams" x=16 y=321 w=115 h=73 value=
+    [StaticText] "127g" x=54 y=340 w=38 h=18 value=
+    [StaticText] "127g" x=54 y=340 w=38 h=18 value=
+    [GenericElement] "Carbs 169 grams" x=143 y=321 w=115 h=73 value=
+    [StaticText] "169g" x=182 y=340 w=38 h=18 value=
+    [StaticText] "169g" x=182 y=340 w=38 h=18 value=
+    [GenericElement] "Fat 56 grams" x=270 y=321 w=115 h=73 value=
+    [StaticText] "56g" x=314 y=340 w=28 h=18 value=
+    [StaticText] "56g" x=314 y=340 w=28 h=18 value=
+    [StaticText] "Weekly range" x=33 y=435 w=336 h=20 value=
+    [StaticText] "Weekly range" x=33 y=435 w=336 h=20 value=
+    [StaticText] "11,601 – 12,101 calories" x=33 y=459 w=336 h=18 value=
+    [StaticText] "11,601 – 12,101 calories" x=33 y=459 w=336 h=18 value=
+    [StaticText] "Some days higher, some lower — that's normal" x=33 y=481 w=336 h=15 value=
+    [StaticText] "Some days higher, some lower — that's normal" x=33 y=481 w=336 h=15 value=
+    [Button] "Not right? Adjust targets" x=16 y=538 w=370 h=56 value=
+    [StaticText] "Not right? Adjust targets" x=83 y=556 w=235 h=20 value=
+    [StaticText] "Not right? Adjust targets" x=83 y=556 w=235 h=20 value=
+    [StaticText] "Not medical advice. Consult a healthcare provider before starting any diet." x=16 y=618 w=370 h=31 value=
+    [StaticText] "Not medical advice. Consult a healthcare provider before starting any diet." x=16 y=618 w=370 h=31 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=62 w=30 h=716 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=745 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=62 w=30 h=716 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=745 w=402 h=30 value=0%
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+    [StaticText] "Continue" x=16 y=803 w=370 h=20 value=
+    [StaticText] "Continue" x=16 y=803 w=370 h=20 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-09-step9-light.png (355 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-09-step9-light.png
+  final size: 355 KB (OB-09-step9-light)
+
+=== walk 2 is dark: appearance dark before the walk (the store is wiped again by the walk) ===
+  ok: appearance dark
+
+=== walk dark: a wiped store, the first screen ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFreshStart ===
+  ok: launched com.nextlabs.coachcal with: --ccFreshStart
+  ok: found title 'Track calories with a photo' (StaticText at y=370)
+  ok: app is showing 'Track calories with a photo' (attempt 1)
+  ok: found text: Get started
+  tree of step 1 (dark):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "High confidence · 624 kcal" x=125 y=282 w=168 h=15 value=
+    [StaticText] "High confidence · 624 kcal" x=125 y=282 w=168 h=15 value=
+    [StaticText] "Track calories with a photo" x=16 y=340 w=370 h=81 value=
+    [StaticText] "Track calories with a photo" x=16 y=340 w=370 h=81 value=
+    [StaticText] "The honest AI calorie coach" x=16 y=425 w=370 h=18 value=
+    [StaticText] "The honest AI calorie coach" x=16 y=425 w=370 h=18 value=
+    [GenericElement] "AI estimates with confidence, See when AI is certain vs. guessing" x=16 y=467 w=370 h=48 value=
+    [GenericElement] "Transparent pricing always, No hidden fees. Cancel anytime." x=16 y=531 w=370 h=48 value=
+    [GenericElement] "ED-safe mode included, Focus on habits, not numbers" x=16 y=595 w=370 h=48 value=
+    [Button] "Get started" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-02-step1-dark.png (238 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-02-step1-dark.png
+  final size: 238 KB (OB-02-step1-dark)
+
+=== walk dark, step 1 to 2 (Get started) ===
+  ok: tap /^Get started$/ at (201, 814)
+  ok: the screen 'What's your goal?' is up
+  tree of step 2 (dark):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 2 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 2 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "What's your goal?" x=16 y=125 w=370 h=40 value=
+    [StaticText] "What's your goal?" x=16 y=125 w=370 h=40 value=
+    [StaticText] "We'll personalize your plan" x=16 y=190 w=370 h=18 value=
+    [StaticText] "We'll personalize your plan" x=16 y=190 w=370 h=18 value=
+    [Button] "Lose weight, Sustainable calorie deficit, selected" x=16 y=232 w=370 h=84 value=
+    [Button] "Maintain weight, Stay at your current weight, not selected" x=16 y=328 w=370 h=82 value=
+    [Button] "Gain weight, Healthy calorie surplus, not selected" x=16 y=422 w=370 h=82 value=
+    [Button] "Build a habit, Just track, no calorie goal, not selected" x=16 y=516 w=370 h=82 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "25 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-04-step2-dark.png (203 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-04-step2-dark.png
+  final size: 203 KB (OB-04-step2-dark)
+
+=== walk dark, step 2 to 3 ===
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'About you' is up
+  tree of step 3 (dark):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 3 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 3 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "About you" x=16 y=125 w=370 h=40 value=
+    [StaticText] "About you" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Used to calculate your targets" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Used to calculate your targets" x=16 y=190 w=370 h=18 value=
+    [Button] "Female" x=16 y=232 w=83 h=36 value=
+    [Button] "Male" x=107 y=232 w=65 h=36 value=
+    [StaticText] "Height" x=16 y=284 w=370 h=15 value=
+    [StaticText] "Height" x=16 y=284 w=370 h=15 value=
+    [TextField] "Height, cm" x=32 y=320 w=43 h=26 value=165
+    [StaticText] "cm" x=81 y=325 w=21 h=18 value=
+    [StaticText] "cm" x=81 y=325 w=21 h=18 value=
+    [StaticText] "Current weight" x=16 y=378 w=370 h=15 value=
+    [StaticText] "Current weight" x=16 y=378 w=370 h=15 value=
+    [TextField] "Current weight, kg" x=32 y=414 w=30 h=26 value=70
+    [StaticText] "kg" x=68 y=418 w=17 h=18 value=
+    [StaticText] "kg" x=68 y=418 w=17 h=18 value=
+    [StaticText] "Date of birth" x=33 y=488 w=336 h=20 value=
+    [StaticText] "Date of birth" x=33 y=488 w=336 h=20 value=
+    [StaticText] "1995" x=33 y=512 w=336 h=20 value=
+    [StaticText] "1995" x=33 y=512 w=336 h=20 value=
+    [StaticText] "1926" x=181 y=-1903 w=38 h=20 value=
+    [StaticText] "1926" x=181 y=-1903 w=38 h=20 value=
+    [StaticText] "1927" x=182 y=-1867 w=37 h=20 value=
+    [StaticText] "1927" x=182 y=-1867 w=37 h=20 value=
+    [StaticText] "1928" x=181 y=-1831 w=38 h=20 value=
+    [StaticText] "1928" x=181 y=-1831 w=38 h=20 value=
+    [StaticText] "1929" x=181 y=-1795 w=38 h=20 value=
+    [StaticText] "1929" x=181 y=-1795 w=38 h=20 value=
+    [StaticText] "1930" x=181 y=-1759 w=38 h=20 value=
+    [StaticText] "1930" x=181 y=-1759 w=38 h=20 value=
+    [StaticText] "1931" x=183 y=-1723 w=35 h=20 value=
+    [StaticText] "1931" x=183 y=-1723 w=35 h=20 value=
+    [StaticText] "1932" x=182 y=-1687 w=38 h=20 value=
+    [StaticText] "1932" x=182 y=-1687 w=38 h=20 value=
+    [StaticText] "1933" x=181 y=-1651 w=38 h=20 value=
+    [StaticText] "1933" x=181 y=-1651 w=38 h=20 value=
+    [StaticText] "1934" x=181 y=-1615 w=38 h=20 value=
+    [StaticText] "1934" x=181 y=-1615 w=38 h=20 value=
+    [StaticText] "1935" x=181 y=-1579 w=38 h=20 value=
+    [StaticText] "1935" x=181 y=-1579 w=38 h=20 value=
+    [StaticText] "1936" x=181 y=-1543 w=38 h=20 value=
+    [StaticText] "1936" x=181 y=-1543 w=38 h=20 value=
+    [StaticText] "1937" x=182 y=-1507 w=37 h=20 value=
+    [StaticText] "1937" x=182 y=-1507 w=37 h=20 value=
+    [StaticText] "1938" x=181 y=-1471 w=38 h=20 value=
+    [StaticText] "1938" x=181 y=-1471 w=38 h=20 value=
+    [StaticText] "1939" x=181 y=-1435 w=38 h=20 value=
+    [StaticText] "1939" x=181 y=-1435 w=38 h=20 value=
+    [StaticText] "1940" x=181 y=-1399 w=38 h=20 value=
+    [StaticText] "1940" x=181 y=-1399 w=38 h=20 value=
+    [StaticText] "1941" x=183 y=-1363 w=35 h=20 value=
+    [StaticText] "1941" x=183 y=-1363 w=35 h=20 value=
+    [StaticText] "1942" x=181 y=-1327 w=38 h=20 value=
+    [StaticText] "1942" x=181 y=-1327 w=38 h=20 value=
+    [StaticText] "1943" x=181 y=-1291 w=38 h=20 value=
+    [StaticText] "1943" x=181 y=-1291 w=38 h=20 value=
+    [StaticText] "1944" x=181 y=-1255 w=39 h=20 value=
+    [StaticText] "1944" x=181 y=-1255 w=39 h=20 value=
+    [StaticText] "1945" x=181 y=-1219 w=38 h=20 value=
+    [StaticText] "1945" x=181 y=-1219 w=38 h=20 value=
+    [StaticText] "1946" x=181 y=-1183 w=39 h=20 value=
+    [StaticText] "1946" x=181 y=-1183 w=39 h=20 value=
+    [StaticText] "1947" x=182 y=-1147 w=37 h=20 value=
+    [StaticText] "1947" x=182 y=-1147 w=37 h=20 value=
+    [StaticText] "1948" x=181 y=-1111 w=39 h=20 value=
+    [StaticText] "1948" x=181 y=-1111 w=39 h=20 value=
+    [StaticText] "1949" x=181 y=-1075 w=39 h=20 value=
+    [StaticText] "1949" x=181 y=-1075 w=39 h=20 value=
+    [StaticText] "1950" x=181 y=-1039 w=38 h=20 value=
+    [StaticText] "1950" x=181 y=-1039 w=38 h=20 value=
+    [StaticText] "1951" x=183 y=-1003 w=35 h=20 value=
+    [StaticText] "1951" x=183 y=-1003 w=35 h=20 value=
+    [StaticText] "1952" x=182 y=-967 w=38 h=20 value=
+    [StaticText] "1952" x=182 y=-967 w=38 h=20 value=
+    [StaticText] "1953" x=181 y=-931 w=38 h=20 value=
+    [StaticText] "1953" x=181 y=-931 w=38 h=20 value=
+    [StaticText] "1954" x=181 y=-895 w=38 h=20 value=
+    [StaticText] "1954" x=181 y=-895 w=38 h=20 value=
+    [StaticText] "1955" x=181 y=-859 w=38 h=20 value=
+    [StaticText] "1955" x=181 y=-859 w=38 h=20 value=
+    [StaticText] "1956" x=181 y=-823 w=38 h=20 value=
+    [StaticText] "1956" x=181 y=-823 w=38 h=20 value=
+    [StaticText] "1957" x=182 y=-787 w=37 h=20 value=
+    [StaticText] "1957" x=182 y=-787 w=37 h=20 value=
+    [StaticText] "1958" x=181 y=-751 w=38 h=20 value=
+    [StaticText] "1958" x=181 y=-751 w=38 h=20 value=
+    [StaticText] "1959" x=181 y=-715 w=38 h=20 value=
+    [StaticText] "1959" x=181 y=-715 w=38 h=20 value=
+    [StaticText] "1960" x=181 y=-679 w=38 h=20 value=
+    [StaticText] "1960" x=181 y=-679 w=38 h=20 value=
+    [StaticText] "1961" x=183 y=-643 w=36 h=20 value=
+    [StaticText] "1961" x=183 y=-643 w=36 h=20 value=
+    [StaticText] "1962" x=181 y=-607 w=38 h=20 value=
+    [StaticText] "1962" x=181 y=-607 w=38 h=20 value=
+    [StaticText] "1963" x=181 y=-571 w=38 h=20 value=
+    [StaticText] "1963" x=181 y=-571 w=38 h=20 value=
+    [StaticText] "1964" x=181 y=-535 w=39 h=20 value=
+    [StaticText] "1964" x=181 y=-535 w=39 h=20 value=
+    [StaticText] "1965" x=181 y=-499 w=38 h=20 value=
+    [StaticText] "1965" x=181 y=-499 w=38 h=20 value=
+    [StaticText] "1966" x=181 y=-463 w=38 h=20 value=
+    [StaticText] "1966" x=181 y=-463 w=38 h=20 value=
+    [StaticText] "1967" x=182 y=-427 w=37 h=20 value=
+    [StaticText] "1967" x=182 y=-427 w=37 h=20 value=
+    [StaticText] "1968" x=181 y=-391 w=38 h=20 value=
+    [StaticText] "1968" x=181 y=-391 w=38 h=20 value=
+    [StaticText] "1969" x=181 y=-355 w=38 h=20 value=
+    [StaticText] "1969" x=181 y=-355 w=38 h=20 value=
+    [StaticText] "1970" x=182 y=-319 w=37 h=20 value=
+    [StaticText] "1970" x=182 y=-319 w=37 h=20 value=
+    [StaticText] "1971" x=183 y=-283 w=34 h=20 value=
+    [StaticText] "1971" x=183 y=-283 w=34 h=20 value=
+    [StaticText] "1972" x=182 y=-247 w=36 h=20 value=
+    [StaticText] "1972" x=182 y=-247 w=36 h=20 value=
+    [StaticText] "1973" x=182 y=-211 w=37 h=20 value=
+    [StaticText] "1973" x=182 y=-211 w=37 h=20 value=
+    [StaticText] "1974" x=182 y=-175 w=36 h=20 value=
+    [StaticText] "1974" x=182 y=-175 w=36 h=20 value=
+    [StaticText] "1975" x=182 y=-139 w=37 h=20 value=
+    [StaticText] "1975" x=182 y=-139 w=37 h=20 value=
+    [StaticText] "1976" x=182 y=-103 w=37 h=20 value=
+    [StaticText] "1976" x=182 y=-103 w=37 h=20 value=
+    [StaticText] "1977" x=182 y=-67 w=36 h=20 value=
+    [StaticText] "1977" x=182 y=-67 w=36 h=20 value=
+    [StaticText] "1978" x=182 y=-31 w=37 h=20 value=
+    [StaticText] "1978" x=182 y=-31 w=37 h=20 value=
+    [StaticText] "1979" x=182 y=4 w=37 h=20 value=
+    [StaticText] "1979" x=182 y=4 w=37 h=20 value=
+    [StaticText] "1980" x=181 y=40 w=38 h=20 value=
+    [StaticText] "1980" x=181 y=40 w=38 h=20 value=
+    [StaticText] "1981" x=183 y=76 w=36 h=20 value=
+    [StaticText] "1981" x=183 y=76 w=36 h=20 value=
+    [StaticText] "1982" x=181 y=112 w=38 h=20 value=
+    [StaticText] "1982" x=181 y=112 w=38 h=20 value=
+    [StaticText] "1983" x=181 y=148 w=38 h=20 value=
+    [StaticText] "1983" x=181 y=148 w=38 h=20 value=
+    [StaticText] "1984" x=181 y=184 w=39 h=20 value=
+    [StaticText] "1984" x=181 y=184 w=39 h=20 value=
+    [StaticText] "1985" x=181 y=220 w=38 h=20 value=
+    [StaticText] "1985" x=181 y=220 w=38 h=20 value=
+    [StaticText] "1986" x=181 y=256 w=38 h=20 value=
+    [StaticText] "1986" x=181 y=256 w=38 h=20 value=
+    [StaticText] "1987" x=182 y=292 w=37 h=20 value=
+    [StaticText] "1987" x=182 y=292 w=37 h=20 value=
+    [StaticText] "1988" x=181 y=328 w=39 h=20 value=
+    [StaticText] "1988" x=181 y=328 w=39 h=20 value=
+    [StaticText] "1989" x=181 y=364 w=38 h=20 value=
+    [StaticText] "1989" x=181 y=364 w=38 h=20 value=
+    [StaticText] "1990" x=181 y=400 w=38 h=20 value=
+    [StaticText] "1990" x=181 y=400 w=38 h=20 value=
+    [StaticText] "1991" x=183 y=436 w=36 h=20 value=
+    [StaticText] "1991" x=183 y=436 w=36 h=20 value=
+    [StaticText] "1992" x=181 y=472 w=38 h=20 value=
+    [StaticText] "1992" x=181 y=472 w=38 h=20 value=
+    [StaticText] "1993" x=181 y=508 w=38 h=20 value=
+    [StaticText] "1993" x=181 y=508 w=38 h=20 value=
+    [StaticText] "1994" x=181 y=544 w=39 h=20 value=
+    [StaticText] "1994" x=181 y=544 w=39 h=20 value=
+    [StaticText] "1995" x=181 y=580 w=38 h=20 value=
+    [StaticText] "1995" x=181 y=580 w=38 h=20 value=
+    [StaticText] "1996" x=181 y=616 w=38 h=20 value=
+    [StaticText] "1996" x=181 y=616 w=38 h=20 value=
+    [StaticText] "1997" x=182 y=652 w=37 h=20 value=
+    [StaticText] "1997" x=182 y=652 w=37 h=20 value=
+    [StaticText] "1998" x=181 y=688 w=38 h=20 value=
+    [StaticText] "1998" x=181 y=688 w=38 h=20 value=
+    [StaticText] "1999" x=181 y=724 w=38 h=20 value=
+    [StaticText] "1999" x=181 y=724 w=38 h=20 value=
+    [StaticText] "2000" x=180 y=760 w=40 h=20 value=
+    [StaticText] "2000" x=180 y=760 w=40 h=20 value=
+    [StaticText] "2001" x=182 y=796 w=38 h=20 value=
+    [StaticText] "2001" x=182 y=796 w=38 h=20 value=
+    [StaticText] "2002" x=180 y=832 w=40 h=20 value=
+    [StaticText] "2002" x=180 y=832 w=40 h=20 value=
+    [StaticText] "2003" x=180 y=868 w=40 h=20 value=
+    [StaticText] "2003" x=180 y=868 w=40 h=20 value=
+    [StaticText] "2004" x=180 y=904 w=41 h=20 value=
+    [StaticText] "2004" x=180 y=904 w=41 h=20 value=
+    [StaticText] "2005" x=180 y=940 w=40 h=20 value=
+    [StaticText] "2005" x=180 y=940 w=40 h=20 value=
+    [StaticText] "2006" x=180 y=976 w=41 h=20 value=
+    [StaticText] "2006" x=180 y=976 w=41 h=20 value=
+    [StaticText] "2007" x=181 y=1012 w=39 h=20 value=
+    [StaticText] "2007" x=181 y=1012 w=39 h=20 value=
+    [StaticText] "2008" x=180 y=1048 w=41 h=20 value=
+    [StaticText] "2008" x=180 y=1048 w=41 h=20 value=
+    [StaticText] "2009" x=180 y=1084 w=41 h=20 value=
+    [StaticText] "2009" x=180 y=1084 w=41 h=20 value=
+    [StaticText] "2010" x=182 y=1120 w=38 h=20 value=
+    [StaticText] "2010" x=182 y=1120 w=38 h=20 value=
+    [StaticText] "2011" x=183 y=1156 w=35 h=20 value=
+    [StaticText] "2011" x=183 y=1156 w=35 h=20 value=
+    [StaticText] "2012" x=182 y=1192 w=37 h=20 value=
+    [StaticText] "2012" x=182 y=1192 w=37 h=20 value=
+    [StaticText] "2013" x=182 y=1228 w=38 h=20 value=
+    [StaticText] "2013" x=182 y=1228 w=38 h=20 value=
+    [StaticText] "2014" x=181 y=1264 w=38 h=20 value=
+    [StaticText] "2014" x=181 y=1264 w=38 h=20 value=
+    [StaticText] "2015" x=182 y=1300 w=37 h=20 value=
+    [StaticText] "2015" x=182 y=1300 w=37 h=20 value=
+    [StaticText] "2016" x=182 y=1336 w=38 h=20 value=
+    [StaticText] "2016" x=182 y=1336 w=38 h=20 value=
+    [StaticText] "2017" x=182 y=1372 w=37 h=20 value=
+    [StaticText] "2017" x=182 y=1372 w=37 h=20 value=
+    [StaticText] "2018" x=182 y=1408 w=38 h=20 value=
+    [StaticText] "2018" x=182 y=1408 w=38 h=20 value=
+    [StaticText] "2019" x=182 y=1444 w=38 h=20 value=
+    [StaticText] "2019" x=182 y=1444 w=38 h=20 value=
+    [StaticText] "2020" x=180 y=1480 w=40 h=20 value=
+    [StaticText] "2020" x=180 y=1480 w=40 h=20 value=
+    [StaticText] "2021" x=182 y=1516 w=37 h=20 value=
+    [StaticText] "2021" x=182 y=1516 w=37 h=20 value=
+    [StaticText] "2022" x=181 y=1552 w=40 h=20 value=
+    [StaticText] "2022" x=181 y=1552 w=40 h=20 value=
+    [StaticText] "2023" x=180 y=1588 w=40 h=20 value=
+    [StaticText] "2023" x=180 y=1588 w=40 h=20 value=
+    [StaticText] "2024" x=180 y=1624 w=40 h=20 value=
+    [StaticText] "2024" x=180 y=1624 w=40 h=20 value=
+    [StaticText] "2025" x=180 y=1660 w=40 h=20 value=
+    [StaticText] "2025" x=180 y=1660 w=40 h=20 value=
+    [StaticText] "2026" x=180 y=1696 w=40 h=20 value=
+    [StaticText] "2026" x=180 y=1696 w=40 h=20 value=
+    [Slider] "Horizontal scroll bar, 1 page" x=33 y=612 w=336 h=30 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=33 y=612 w=336 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "38 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-06-step3-dark.png (155 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-06-step3-dark.png
+  final size: 155 KB (OB-06-step3-dark)
+
+=== walk dark, step 3 to 4 ===
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Your target' is up
+  tree of step 4 (dark):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 4 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 4 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Your target" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Your target" x=16 y=125 w=370 h=40 value=
+    [StaticText] "We recommend gradual, sustainable progress" x=16 y=190 w=370 h=18 value=
+    [StaticText] "We recommend gradual, sustainable progress" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Goal weight" x=16 y=232 w=370 h=20 value=
+    [StaticText] "Goal weight" x=16 y=232 w=370 h=20 value=
+    [GenericElement] "Goal weight 65 kilograms" x=16 y=256 w=370 h=67 value=
+    [StaticText] "Goal weight" x=16 y=347 w=370 h=15 value=
+    [StaticText] "Goal weight" x=16 y=347 w=370 h=15 value=
+    [TextField] "Goal weight, kg" x=32 y=384 w=30 h=26 value=65
+    [StaticText] "kg" x=68 y=388 w=17 h=18 value=
+    [StaticText] "kg" x=68 y=388 w=17 h=18 value=
+    [StaticText] "Weekly pace" x=16 y=449 w=100 h=20 value=
+    [StaticText] "Weekly pace" x=16 y=449 w=100 h=20 value=
+    [StaticText] "0.45 kg/wk" x=297 y=449 w=89 h=20 value=
+    [StaticText] "0.45 kg/wk" x=297 y=449 w=89 h=20 value=
+    [Group] "Pace" x=16 y=477 w=370 h=44 value=
+    [GenericElement] "Relaxed" x=19 y=477 w=120 h=44 value=radio button, unchecked
+    [GenericElement] "Steady" x=141 y=477 w=120 h=44 value=radio button, checked
+    [StaticText] "Steady" x=177 y=491 w=47 h=17 value=
+    [StaticText] "Steady" x=177 y=491 w=47 h=17 value=
+    [GenericElement] "Faster" x=263 y=477 w=120 h=44 value=radio button, unchecked
+    [StaticText] "About 0.45 kg a week. Most people can keep this pace without feeling hungry all the time." x=28 y=541 w=346 h=31 value=
+    [StaticText] "About 0.45 kg a week. Most people can keep this pace without feeling hungry all the time." x=28 y=541 w=346 h=31 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "50 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-07-step4-dark.png (185 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-07-step4-dark.png
+  final size: 185 KB (OB-07-step4-dark)
+
+=== walk dark, step 4 to 5 ===
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Lifestyle' is up
+  tree of step 5 (dark):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 5 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 5 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Lifestyle" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Lifestyle" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Fine-tune your calorie target" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Fine-tune your calorie target" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Activity level" x=16 y=232 w=370 h=20 value=
+    [StaticText] "Activity level" x=16 y=232 w=370 h=20 value=
+    [Button] "Sedentary, Mostly sitting, little movement, not selected" x=16 y=268 w=370 h=82 value=
+    [StaticText] "Sedentary" x=93 y=289 w=276 h=20 value=
+    [StaticText] "Sedentary" x=93 y=289 w=276 h=20 value=
+    [Button] "Lightly active, Light exercise 1–3 days a week, not selected" x=16 y=362 w=370 h=82 value=
+    [StaticText] "Lightly active" x=93 y=383 w=276 h=20 value=
+    [StaticText] "Lightly active" x=93 y=383 w=276 h=20 value=
+    [Button] "Moderately active, Exercise 3–5 days a week, selected" x=16 y=456 w=370 h=84 value=
+    [Button] "Very active, Hard exercise 6–7 days a week, not selected" x=16 y=552 w=370 h=82 value=
+    [StaticText] "Very active" x=93 y=573 w=276 h=20 value=
+    [StaticText] "Very active" x=93 y=573 w=276 h=20 value=
+    [Button] "Athlete, Training most days, high intensity, not selected" x=16 y=646 w=370 h=82 value=
+    [StaticText] "Diet style (optional)" x=16 y=744 w=370 h=20 value=
+    [StaticText] "Diet style (optional)" x=16 y=744 w=370 h=20 value=
+    [Button] "Standard" x=16 y=781 w=97 h=36 value=
+    [Button] "High protein" x=121 y=781 w=116 h=36 value=
+    [Button] "Vegetarian" x=246 y=781 w=105 h=36 value=
+    [Button] "Vegan" x=16 y=825 w=75 h=36 value=
+    [Button] "Keto" x=99 y=825 w=63 h=36 value=
+    [Slider] "Vertical scroll bar, 2 pages" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 2 pages" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "63 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-05-step5-dark.png (235 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-05-step5-dark.png
+  final size: 235 KB (OB-05-step5-dark)
+  ok: the diet chips are above the CTA (Keto bottom 762, CTA top 786) after 1 swipe(s)
+  tree of step 5, scrolled to the diet chips (dark):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 5 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 5 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Lifestyle" x=16 y=26 w=370 h=40 value=
+    [StaticText] "Lifestyle" x=16 y=26 w=370 h=40 value=
+    [StaticText] "Fine-tune your calorie target" x=16 y=91 w=370 h=18 value=
+    [StaticText] "Fine-tune your calorie target" x=16 y=91 w=370 h=18 value=
+    [StaticText] "Activity level" x=16 y=133 w=370 h=20 value=
+    [StaticText] "Activity level" x=16 y=133 w=370 h=20 value=
+    [Button] "Sedentary, Mostly sitting, little movement, not selected" x=16 y=169 w=370 h=82 value=
+    [StaticText] "Sedentary" x=93 y=190 w=276 h=20 value=
+    [StaticText] "Sedentary" x=93 y=190 w=276 h=20 value=
+    [Button] "Lightly active, Light exercise 1–3 days a week, not selected" x=16 y=263 w=370 h=82 value=
+    [StaticText] "Lightly active" x=93 y=284 w=276 h=20 value=
+    [StaticText] "Lightly active" x=93 y=284 w=276 h=20 value=
+    [Button] "Moderately active, Exercise 3–5 days a week, selected" x=16 y=357 w=370 h=84 value=
+    [Button] "Very active, Hard exercise 6–7 days a week, not selected" x=16 y=453 w=370 h=82 value=
+    [StaticText] "Very active" x=93 y=474 w=276 h=20 value=
+    [StaticText] "Very active" x=93 y=474 w=276 h=20 value=
+    [Button] "Athlete, Training most days, high intensity, not selected" x=16 y=547 w=370 h=82 value=
+    [StaticText] "Diet style (optional)" x=16 y=645 w=370 h=20 value=
+    [StaticText] "Diet style (optional)" x=16 y=645 w=370 h=20 value=
+    [Button] "Standard" x=16 y=682 w=97 h=36 value=
+    [Button] "High protein" x=121 y=682 w=116 h=36 value=
+    [Button] "Vegetarian" x=246 y=682 w=105 h=36 value=
+    [Button] "Vegan" x=16 y=726 w=75 h=36 value=
+    [Button] "Keto" x=99 y=726 w=63 h=36 value=
+    [Slider] "Vertical scroll bar, 2 pages" x=369 y=93 w=30 h=684 value=100%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 2 pages" x=369 y=93 w=30 h=684 value=100%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "63 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-05-step5-diet-chips-dark.png (253 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-05-step5-diet-chips-dark.png
+  final size: 253 KB (OB-05-step5-diet-chips-dark)
+
+=== walk dark, step 5 to 6 ===
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Your projection' is up
+  tree of step 6 (dark):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 6 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 6 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Your projection" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Your projection" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Based on your inputs" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Based on your inputs" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Starting" x=16 y=232 w=46 h=14 value=
+    [StaticText] "Starting" x=16 y=232 w=46 h=14 value=
+    [StaticText] "Goal by Feb 2027" x=284 y=232 w=101 h=14 value=
+    [StaticText] "Goal by Feb 2027" x=284 y=232 w=101 h=14 value=
+    [StaticText] "70 kg" x=16 y=248 w=46 h=20 value=
+    [StaticText] "70 kg" x=16 y=248 w=46 h=20 value=
+    [StaticText] "65 kg" x=340 y=248 w=45 h=20 value=
+    [StaticText] "65 kg" x=340 y=248 w=45 h=20 value=
+    [StaticText] "70" x=345 y=309 w=15 h=14 value=
+    [StaticText] "70" x=345 y=309 w=15 h=14 value=
+    [StaticText] "67.5" x=333 y=384 w=27 h=14 value=
+    [StaticText] "67.5" x=333 y=384 w=27 h=14 value=
+    [StaticText] "65" x=345 y=459 w=15 h=14 value=
+    [StaticText] "65" x=345 y=459 w=15 h=14 value=
+    [StaticText] "Today" x=16 y=514 w=34 h=14 value=
+    [StaticText] "Today" x=16 y=514 w=34 h=14 value=
+    [StaticText] "12 weeks" x=333 y=514 w=53 h=14 value=
+    [StaticText] "12 weeks" x=333 y=514 w=53 h=14 value=
+    [GenericElement] "5 kg to lose" x=16 y=545 w=179 h=78 value=
+    [StaticText] "5" x=96 y=558 w=18 h=33 value=
+    [StaticText] "5" x=96 y=558 w=18 h=33 value=
+    [GenericElement] "12 weeks" x=207 y=545 w=179 h=78 value=
+    [StaticText] "Individual results vary. The shaded area shows a realistic range. Factors like water reten…" x=29 y=652 w=344 h=46 value=
+    [StaticText] "Individual results vary. The shaded area shows a realistic range. Factors like water reten…" x=29 y=652 w=344 h=46 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "75 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-10-step6-dark.png (215 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-10-step6-dark.png
+  final size: 215 KB (OB-10-step6-dark)
+
+=== walk dark, step 6 to 7 ===
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Privacy & Health' is up
+  tree of step 7 (dark):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [GenericElement] "Connect Apple Health, Sync steps, workouts, and weight automatically" x=17 y=233 w=368 h=48 value=
+    [StaticText] "Connect Apple Health" x=65 y=248 w=150 h=18 value=
+    [StaticText] "Connect Apple Health" x=65 y=248 w=150 h=18 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=227 y=248 w=324 h=18 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=227 y=248 w=324 h=18 value=
+    [GenericElement] "Activity calories, Auto-adjust your daily target" x=17 y=281 w=368 h=48 value=
+    [StaticText] "Activity calories" x=65 y=296 w=108 h=18 value=
+    [StaticText] "Activity calories" x=65 y=296 w=108 h=18 value=
+    [GenericElement] "Weight sync, Track progress without logging" x=17 y=329 w=368 h=48 value=
+    [StaticText] "ED-Safe mode" x=81 y=391 w=213 h=18 value=
+    [StaticText] "ED-Safe mode" x=81 y=391 w=213 h=18 value=
+    [CheckBox] "ED-Safe mode" x=306 y=391 w=63 h=28 value=0
+    [Image] "hide" x=41 y=415 w=20 h=20 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=411 w=213 h=46 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=411 w=213 h=46 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=489 w=370 h=14 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=489 w=370 h=14 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=524 w=344 h=31 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=524 w=344 h=31 value=
+    [Button] "Connect Apple Health" x=16 y=584 w=370 h=56 value=
+    [StaticText] "Connect Apple Health" x=94 y=602 w=214 h=20 value=
+    [StaticText] "Connect Apple Health" x=94 y=602 w=214 h=20 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "88 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Skip for now" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-03-step7-dark.png (244 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-03-step7-dark.png
+  final size: 244 KB (OB-03-step7-dark)
+
+=== walk dark, step 7 to 8 (Skip for now) ===
+  ok: tap /^Skip for now$/ at (201, 814)
+  ok: the screen 'Creating your plan' is up
+  tree of step 8 (dark):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 8 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 8 of 9" x=16 y=66 w=370 h=15 value=
+    [GenericElement] "100 percent complete" x=16 y=89 w=370 h=4 value=
+    [GenericElement] "Generating your plan" x=141 y=133 w=120 h=120 value=
+    [Image] "sparkle" x=190 y=182 w=22 h=22 value=
+    [StaticText] "Creating your plan" x=56 y=277 w=289 h=40 value=
+    [StaticText] "Creating your plan" x=56 y=277 w=289 h=40 value=
+    [StaticText] "Personalizing based on your goals" x=56 y=322 w=289 h=18 value=
+    [StaticText] "Personalizing based on your goals" x=56 y=322 w=289 h=18 value=
+    [StaticText] "Resting energy (Mifflin-St Jeor)" x=33 y=381 w=284 h=15 value=
+    [StaticText] "Resting energy (Mifflin-St Jeor)" x=33 y=381 w=284 h=15 value=
+    [StaticText] "1,415" x=329 y=381 w=39 h=15 value=
+    [StaticText] "1,415" x=329 y=381 w=39 h=15 value=
+    [StaticText] "× Moderately active 1.55" x=33 y=408 w=284 h=15 value=
+    [StaticText] "× Moderately active 1.55" x=33 y=408 w=284 h=15 value=
+    [StaticText] "2,193" x=329 y=408 w=39 h=15 value=
+    [StaticText] "2,193" x=329 y=408 w=39 h=15 value=
+    [StaticText] "− Pace 0.45 kg/week" x=33 y=436 w=289 h=15 value=
+    [StaticText] "− Pace 0.45 kg/week" x=33 y=436 w=289 h=15 value=
+    [StaticText] "−500" x=334 y=436 w=34 h=15 value=
+    [StaticText] "−500" x=334 y=436 w=34 h=15 value=
+    [StaticText] "Daily target" x=33 y=476 w=255 h=15 value=
+    [StaticText] "Daily target" x=33 y=476 w=255 h=15 value=
+    [StaticText] "1,693 kcal" x=300 y=476 w=68 h=15 value=
+    [StaticText] "1,693 kcal" x=300 y=476 w=68 h=15 value=
+    [Button] "See your plan" x=16 y=786 w=370 h=56 value=
+    [StaticText] "See your plan" x=16 y=803 w=370 h=20 value=
+    [StaticText] "See your plan" x=16 y=803 w=370 h=20 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-08-step8-dark.png (174 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-08-step8-dark.png
+  final size: 174 KB (OB-08-step8-dark)
+
+=== walk dark, step 8 to 9 (See your plan) ===
+  ok: tap /^See your plan$/ at (201, 813)
+  ok: the screen 'Your daily target' is up
+  tree of step 9 (dark):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Your daily target" x=16 y=94 w=370 h=40 value=
+    [StaticText] "Your daily target" x=16 y=94 w=370 h=40 value=
+    [GenericElement] "1693 calories per day" x=36 y=178 w=330 h=98 value=
+    [StaticText] "calories per day" x=146 y=259 w=108 h=18 value=
+    [StaticText] "calories per day" x=146 y=259 w=108 h=18 value=
+    [GenericElement] "Protein 127 grams" x=16 y=321 w=115 h=73 value=
+    [StaticText] "127g" x=54 y=340 w=38 h=18 value=
+    [StaticText] "127g" x=54 y=340 w=38 h=18 value=
+    [StaticText] "Protein" x=52 y=380 w=41 h=14 value=
+    [StaticText] "Protein" x=52 y=380 w=41 h=14 value=
+    [GenericElement] "Carbs 169 grams" x=143 y=321 w=115 h=73 value=
+    [StaticText] "169g" x=182 y=340 w=38 h=18 value=
+    [StaticText] "169g" x=182 y=340 w=38 h=18 value=
+    [GenericElement] "Fat 56 grams" x=270 y=321 w=115 h=73 value=
+    [StaticText] "56g" x=314 y=340 w=28 h=18 value=
+    [StaticText] "56g" x=314 y=340 w=28 h=18 value=
+    [StaticText] "Weekly range" x=33 y=435 w=336 h=20 value=
+    [StaticText] "Weekly range" x=33 y=435 w=336 h=20 value=
+    [StaticText] "11,601 – 12,101 calories" x=33 y=459 w=336 h=18 value=
+    [StaticText] "11,601 – 12,101 calories" x=33 y=459 w=336 h=18 value=
+    [StaticText] "Some days higher, some lower — that's normal" x=33 y=481 w=336 h=15 value=
+    [StaticText] "Some days higher, some lower — that's normal" x=33 y=481 w=336 h=15 value=
+    [Button] "Not right? Adjust targets" x=16 y=538 w=370 h=56 value=
+    [StaticText] "Not medical advice. Consult a healthcare provider before starting any diet." x=16 y=618 w=370 h=31 value=
+    [StaticText] "Not medical advice. Consult a healthcare provider before starting any diet." x=16 y=618 w=370 h=31 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=62 w=30 h=716 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=745 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=62 w=30 h=716 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=745 w=402 h=30 value=0%
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-09-step9-dark.png (326 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-09-step9-dark.png
+  final size: 326 KB (OB-09-step9-dark)
+
+=== walk 3 is light, with the ED-Safe toggle of step 7 ===
+  ok: appearance light
+
+=== walk edsafe: a wiped store, the first screen ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFreshStart --ccEDSafe ===
+  ok: launched com.nextlabs.coachcal with: --ccFreshStart --ccEDSafe
+  ok: found title 'Track calories with a photo' (StaticText at y=370)
+  ok: app is showing 'Track calories with a photo' (attempt 1)
+  ok: found text: Get started
+  tree of step 1 (edsafe):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Track calories with a photo" x=16 y=340 w=370 h=81 value=
+    [StaticText] "Track calories with a photo" x=16 y=340 w=370 h=81 value=
+    [StaticText] "The honest AI calorie coach" x=16 y=425 w=370 h=18 value=
+    [StaticText] "The honest AI calorie coach" x=16 y=425 w=370 h=18 value=
+    [GenericElement] "AI estimates with confidence, See when AI is certain vs. guessing" x=16 y=467 w=370 h=48 value=
+    [GenericElement] "Transparent pricing always, No hidden fees. Cancel anytime." x=16 y=531 w=370 h=48 value=
+    [GenericElement] "ED-safe mode included, Focus on habits, not numbers" x=16 y=595 w=370 h=48 value=
+    [Button] "Get started" x=16 y=786 w=370 h=56 value=
+
+=== walk edsafe, step 1 to 2 (Get started) ===
+  ok: tap /^Get started$/ at (201, 814)
+  ok: the screen 'What's your goal?' is up
+  tree of step 2 (edsafe):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 2 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 2 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "What's your goal?" x=16 y=125 w=370 h=40 value=
+    [StaticText] "What's your goal?" x=16 y=125 w=370 h=40 value=
+    [StaticText] "We'll personalize your plan" x=16 y=190 w=370 h=18 value=
+    [StaticText] "We'll personalize your plan" x=16 y=190 w=370 h=18 value=
+    [Button] "Lose weight, Sustainable calorie deficit, selected" x=16 y=232 w=370 h=84 value=
+    [Button] "Maintain weight, Stay at your current weight, not selected" x=16 y=328 w=370 h=82 value=
+    [Button] "Gain weight, Healthy calorie surplus, not selected" x=16 y=422 w=370 h=82 value=
+    [Button] "Build a habit, Just track, no calorie goal, not selected" x=16 y=516 w=370 h=82 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "25 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+
+=== walk edsafe, step 2 to 3 ===
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'About you' is up
+  tree of step 3 (edsafe):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 3 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 3 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "About you" x=16 y=125 w=370 h=40 value=
+    [StaticText] "About you" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Used to calculate your targets" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Used to calculate your targets" x=16 y=190 w=370 h=18 value=
+    [Button] "Female" x=16 y=232 w=83 h=36 value=
+    [Button] "Male" x=107 y=232 w=65 h=36 value=
+    [StaticText] "Height" x=16 y=284 w=370 h=15 value=
+    [StaticText] "Height" x=16 y=284 w=370 h=15 value=
+    [TextField] "Height, cm" x=32 y=320 w=43 h=26 value=165
+    [StaticText] "cm" x=81 y=325 w=21 h=18 value=
+    [StaticText] "cm" x=81 y=325 w=21 h=18 value=
+    [StaticText] "Current weight" x=16 y=378 w=370 h=15 value=
+    [StaticText] "Current weight" x=16 y=378 w=370 h=15 value=
+    [TextField] "Current weight, kg" x=32 y=414 w=30 h=26 value=70
+    [StaticText] "kg" x=68 y=418 w=17 h=18 value=
+    [StaticText] "kg" x=68 y=418 w=17 h=18 value=
+    [StaticText] "Date of birth" x=33 y=488 w=336 h=20 value=
+    [StaticText] "Date of birth" x=33 y=488 w=336 h=20 value=
+    [StaticText] "1995" x=33 y=512 w=336 h=20 value=
+    [StaticText] "1995" x=33 y=512 w=336 h=20 value=
+    [StaticText] "1926" x=181 y=-1903 w=38 h=20 value=
+    [StaticText] "1926" x=181 y=-1903 w=38 h=20 value=
+    [StaticText] "1927" x=182 y=-1867 w=37 h=20 value=
+    [StaticText] "1927" x=182 y=-1867 w=37 h=20 value=
+    [StaticText] "1928" x=181 y=-1831 w=38 h=20 value=
+    [StaticText] "1928" x=181 y=-1831 w=38 h=20 value=
+    [StaticText] "1929" x=181 y=-1795 w=38 h=20 value=
+    [StaticText] "1929" x=181 y=-1795 w=38 h=20 value=
+    [StaticText] "1930" x=181 y=-1759 w=38 h=20 value=
+    [StaticText] "1930" x=181 y=-1759 w=38 h=20 value=
+    [StaticText] "1931" x=183 y=-1723 w=35 h=20 value=
+    [StaticText] "1931" x=183 y=-1723 w=35 h=20 value=
+    [StaticText] "1932" x=182 y=-1687 w=38 h=20 value=
+    [StaticText] "1932" x=182 y=-1687 w=38 h=20 value=
+    [StaticText] "1933" x=181 y=-1651 w=38 h=20 value=
+    [StaticText] "1933" x=181 y=-1651 w=38 h=20 value=
+    [StaticText] "1934" x=181 y=-1615 w=38 h=20 value=
+    [StaticText] "1934" x=181 y=-1615 w=38 h=20 value=
+    [StaticText] "1935" x=181 y=-1579 w=38 h=20 value=
+    [StaticText] "1935" x=181 y=-1579 w=38 h=20 value=
+    [StaticText] "1936" x=181 y=-1543 w=38 h=20 value=
+    [StaticText] "1936" x=181 y=-1543 w=38 h=20 value=
+    [StaticText] "1937" x=182 y=-1507 w=37 h=20 value=
+    [StaticText] "1937" x=182 y=-1507 w=37 h=20 value=
+    [StaticText] "1938" x=181 y=-1471 w=38 h=20 value=
+    [StaticText] "1938" x=181 y=-1471 w=38 h=20 value=
+    [StaticText] "1939" x=181 y=-1435 w=38 h=20 value=
+    [StaticText] "1939" x=181 y=-1435 w=38 h=20 value=
+    [StaticText] "1940" x=181 y=-1399 w=38 h=20 value=
+    [StaticText] "1940" x=181 y=-1399 w=38 h=20 value=
+    [StaticText] "1941" x=183 y=-1363 w=35 h=20 value=
+    [StaticText] "1941" x=183 y=-1363 w=35 h=20 value=
+    [StaticText] "1942" x=181 y=-1327 w=38 h=20 value=
+    [StaticText] "1942" x=181 y=-1327 w=38 h=20 value=
+    [StaticText] "1943" x=181 y=-1291 w=38 h=20 value=
+    [StaticText] "1943" x=181 y=-1291 w=38 h=20 value=
+    [StaticText] "1944" x=181 y=-1255 w=39 h=20 value=
+    [StaticText] "1944" x=181 y=-1255 w=39 h=20 value=
+    [StaticText] "1945" x=181 y=-1219 w=38 h=20 value=
+    [StaticText] "1945" x=181 y=-1219 w=38 h=20 value=
+    [StaticText] "1946" x=181 y=-1183 w=39 h=20 value=
+    [StaticText] "1946" x=181 y=-1183 w=39 h=20 value=
+    [StaticText] "1947" x=182 y=-1147 w=37 h=20 value=
+    [StaticText] "1947" x=182 y=-1147 w=37 h=20 value=
+    [StaticText] "1948" x=181 y=-1111 w=39 h=20 value=
+    [StaticText] "1948" x=181 y=-1111 w=39 h=20 value=
+    [StaticText] "1949" x=181 y=-1075 w=39 h=20 value=
+    [StaticText] "1949" x=181 y=-1075 w=39 h=20 value=
+    [StaticText] "1950" x=181 y=-1039 w=38 h=20 value=
+    [StaticText] "1950" x=181 y=-1039 w=38 h=20 value=
+    [StaticText] "1951" x=183 y=-1003 w=35 h=20 value=
+    [StaticText] "1951" x=183 y=-1003 w=35 h=20 value=
+    [StaticText] "1952" x=182 y=-967 w=38 h=20 value=
+    [StaticText] "1952" x=182 y=-967 w=38 h=20 value=
+    [StaticText] "1953" x=181 y=-931 w=38 h=20 value=
+    [StaticText] "1953" x=181 y=-931 w=38 h=20 value=
+    [StaticText] "1954" x=181 y=-895 w=38 h=20 value=
+    [StaticText] "1954" x=181 y=-895 w=38 h=20 value=
+    [StaticText] "1955" x=181 y=-859 w=38 h=20 value=
+    [StaticText] "1955" x=181 y=-859 w=38 h=20 value=
+    [StaticText] "1956" x=181 y=-823 w=38 h=20 value=
+    [StaticText] "1956" x=181 y=-823 w=38 h=20 value=
+    [StaticText] "1957" x=182 y=-787 w=37 h=20 value=
+    [StaticText] "1957" x=182 y=-787 w=37 h=20 value=
+    [StaticText] "1958" x=181 y=-751 w=38 h=20 value=
+    [StaticText] "1958" x=181 y=-751 w=38 h=20 value=
+    [StaticText] "1959" x=181 y=-715 w=38 h=20 value=
+    [StaticText] "1959" x=181 y=-715 w=38 h=20 value=
+    [StaticText] "1960" x=181 y=-679 w=38 h=20 value=
+    [StaticText] "1960" x=181 y=-679 w=38 h=20 value=
+    [StaticText] "1961" x=183 y=-643 w=36 h=20 value=
+    [StaticText] "1961" x=183 y=-643 w=36 h=20 value=
+    [StaticText] "1962" x=181 y=-607 w=38 h=20 value=
+    [StaticText] "1962" x=181 y=-607 w=38 h=20 value=
+    [StaticText] "1963" x=181 y=-571 w=38 h=20 value=
+    [StaticText] "1963" x=181 y=-571 w=38 h=20 value=
+    [StaticText] "1964" x=181 y=-535 w=39 h=20 value=
+    [StaticText] "1964" x=181 y=-535 w=39 h=20 value=
+    [StaticText] "1965" x=181 y=-499 w=38 h=20 value=
+    [StaticText] "1965" x=181 y=-499 w=38 h=20 value=
+    [StaticText] "1966" x=181 y=-463 w=38 h=20 value=
+    [StaticText] "1966" x=181 y=-463 w=38 h=20 value=
+    [StaticText] "1967" x=182 y=-427 w=37 h=20 value=
+    [StaticText] "1967" x=182 y=-427 w=37 h=20 value=
+    [StaticText] "1968" x=181 y=-391 w=38 h=20 value=
+    [StaticText] "1968" x=181 y=-391 w=38 h=20 value=
+    [StaticText] "1969" x=181 y=-355 w=38 h=20 value=
+    [StaticText] "1969" x=181 y=-355 w=38 h=20 value=
+    [StaticText] "1970" x=182 y=-319 w=37 h=20 value=
+    [StaticText] "1970" x=182 y=-319 w=37 h=20 value=
+    [StaticText] "1971" x=183 y=-283 w=34 h=20 value=
+    [StaticText] "1971" x=183 y=-283 w=34 h=20 value=
+    [StaticText] "1972" x=182 y=-247 w=36 h=20 value=
+    [StaticText] "1972" x=182 y=-247 w=36 h=20 value=
+    [StaticText] "1973" x=182 y=-211 w=37 h=20 value=
+    [StaticText] "1973" x=182 y=-211 w=37 h=20 value=
+    [StaticText] "1974" x=182 y=-175 w=36 h=20 value=
+    [StaticText] "1974" x=182 y=-175 w=36 h=20 value=
+    [StaticText] "1975" x=182 y=-139 w=37 h=20 value=
+    [StaticText] "1975" x=182 y=-139 w=37 h=20 value=
+    [StaticText] "1976" x=182 y=-103 w=37 h=20 value=
+    [StaticText] "1976" x=182 y=-103 w=37 h=20 value=
+    [StaticText] "1977" x=182 y=-67 w=36 h=20 value=
+    [StaticText] "1977" x=182 y=-67 w=36 h=20 value=
+    [StaticText] "1978" x=182 y=-31 w=37 h=20 value=
+    [StaticText] "1978" x=182 y=-31 w=37 h=20 value=
+    [StaticText] "1979" x=182 y=4 w=37 h=20 value=
+    [StaticText] "1979" x=182 y=4 w=37 h=20 value=
+    [StaticText] "1980" x=181 y=40 w=38 h=20 value=
+    [StaticText] "1980" x=181 y=40 w=38 h=20 value=
+    [StaticText] "1981" x=183 y=76 w=36 h=20 value=
+    [StaticText] "1981" x=183 y=76 w=36 h=20 value=
+    [StaticText] "1982" x=181 y=112 w=38 h=20 value=
+    [StaticText] "1982" x=181 y=112 w=38 h=20 value=
+    [StaticText] "1983" x=181 y=148 w=38 h=20 value=
+    [StaticText] "1983" x=181 y=148 w=38 h=20 value=
+    [StaticText] "1984" x=181 y=184 w=39 h=20 value=
+    [StaticText] "1984" x=181 y=184 w=39 h=20 value=
+    [StaticText] "1985" x=181 y=220 w=38 h=20 value=
+    [StaticText] "1985" x=181 y=220 w=38 h=20 value=
+    [StaticText] "1986" x=181 y=256 w=38 h=20 value=
+    [StaticText] "1986" x=181 y=256 w=38 h=20 value=
+    [StaticText] "1987" x=182 y=292 w=37 h=20 value=
+    [StaticText] "1987" x=182 y=292 w=37 h=20 value=
+    [StaticText] "1988" x=181 y=328 w=39 h=20 value=
+    [StaticText] "1988" x=181 y=328 w=39 h=20 value=
+    [StaticText] "1989" x=181 y=364 w=38 h=20 value=
+    [StaticText] "1989" x=181 y=364 w=38 h=20 value=
+    [StaticText] "1990" x=181 y=400 w=38 h=20 value=
+    [StaticText] "1990" x=181 y=400 w=38 h=20 value=
+    [StaticText] "1991" x=183 y=436 w=36 h=20 value=
+    [StaticText] "1991" x=183 y=436 w=36 h=20 value=
+    [StaticText] "1992" x=181 y=472 w=38 h=20 value=
+    [StaticText] "1992" x=181 y=472 w=38 h=20 value=
+    [StaticText] "1993" x=181 y=508 w=38 h=20 value=
+    [StaticText] "1993" x=181 y=508 w=38 h=20 value=
+    [StaticText] "1994" x=181 y=544 w=39 h=20 value=
+    [StaticText] "1994" x=181 y=544 w=39 h=20 value=
+    [StaticText] "1995" x=181 y=580 w=38 h=20 value=
+    [StaticText] "1995" x=181 y=580 w=38 h=20 value=
+    [StaticText] "1996" x=181 y=616 w=38 h=20 value=
+    [StaticText] "1996" x=181 y=616 w=38 h=20 value=
+    [StaticText] "1997" x=182 y=652 w=37 h=20 value=
+    [StaticText] "1997" x=182 y=652 w=37 h=20 value=
+    [StaticText] "1998" x=181 y=688 w=38 h=20 value=
+    [StaticText] "1998" x=181 y=688 w=38 h=20 value=
+    [StaticText] "1999" x=181 y=724 w=38 h=20 value=
+    [StaticText] "1999" x=181 y=724 w=38 h=20 value=
+    [StaticText] "2000" x=180 y=760 w=40 h=20 value=
+    [StaticText] "2000" x=180 y=760 w=40 h=20 value=
+    [StaticText] "2001" x=182 y=796 w=38 h=20 value=
+    [StaticText] "2001" x=182 y=796 w=38 h=20 value=
+    [StaticText] "2002" x=180 y=832 w=40 h=20 value=
+    [StaticText] "2002" x=180 y=832 w=40 h=20 value=
+    [StaticText] "2003" x=180 y=868 w=40 h=20 value=
+    [StaticText] "2003" x=180 y=868 w=40 h=20 value=
+    [StaticText] "2004" x=180 y=904 w=41 h=20 value=
+    [StaticText] "2004" x=180 y=904 w=41 h=20 value=
+    [StaticText] "2005" x=180 y=940 w=40 h=20 value=
+    [StaticText] "2005" x=180 y=940 w=40 h=20 value=
+    [StaticText] "2006" x=180 y=976 w=41 h=20 value=
+    [StaticText] "2006" x=180 y=976 w=41 h=20 value=
+    [StaticText] "2007" x=181 y=1012 w=39 h=20 value=
+    [StaticText] "2007" x=181 y=1012 w=39 h=20 value=
+    [StaticText] "2008" x=180 y=1048 w=41 h=20 value=
+    [StaticText] "2008" x=180 y=1048 w=41 h=20 value=
+    [StaticText] "2009" x=180 y=1084 w=41 h=20 value=
+    [StaticText] "2009" x=180 y=1084 w=41 h=20 value=
+    [StaticText] "2010" x=182 y=1120 w=38 h=20 value=
+    [StaticText] "2010" x=182 y=1120 w=38 h=20 value=
+    [StaticText] "2011" x=183 y=1156 w=35 h=20 value=
+    [StaticText] "2011" x=183 y=1156 w=35 h=20 value=
+    [StaticText] "2012" x=182 y=1192 w=37 h=20 value=
+    [StaticText] "2012" x=182 y=1192 w=37 h=20 value=
+    [StaticText] "2013" x=182 y=1228 w=38 h=20 value=
+    [StaticText] "2013" x=182 y=1228 w=38 h=20 value=
+    [StaticText] "2014" x=181 y=1264 w=38 h=20 value=
+    [StaticText] "2014" x=181 y=1264 w=38 h=20 value=
+    [StaticText] "2015" x=182 y=1300 w=37 h=20 value=
+    [StaticText] "2015" x=182 y=1300 w=37 h=20 value=
+    [StaticText] "2016" x=182 y=1336 w=38 h=20 value=
+    [StaticText] "2016" x=182 y=1336 w=38 h=20 value=
+    [StaticText] "2017" x=182 y=1372 w=37 h=20 value=
+    [StaticText] "2017" x=182 y=1372 w=37 h=20 value=
+    [StaticText] "2018" x=182 y=1408 w=38 h=20 value=
+    [StaticText] "2018" x=182 y=1408 w=38 h=20 value=
+    [StaticText] "2019" x=182 y=1444 w=38 h=20 value=
+    [StaticText] "2019" x=182 y=1444 w=38 h=20 value=
+    [StaticText] "2020" x=180 y=1480 w=40 h=20 value=
+    [StaticText] "2020" x=180 y=1480 w=40 h=20 value=
+    [StaticText] "2021" x=182 y=1516 w=37 h=20 value=
+    [StaticText] "2021" x=182 y=1516 w=37 h=20 value=
+    [StaticText] "2022" x=181 y=1552 w=40 h=20 value=
+    [StaticText] "2022" x=181 y=1552 w=40 h=20 value=
+    [StaticText] "2023" x=180 y=1588 w=40 h=20 value=
+    [StaticText] "2023" x=180 y=1588 w=40 h=20 value=
+    [StaticText] "2024" x=180 y=1624 w=40 h=20 value=
+    [StaticText] "2024" x=180 y=1624 w=40 h=20 value=
+    [StaticText] "2025" x=180 y=1660 w=40 h=20 value=
+    [StaticText] "2025" x=180 y=1660 w=40 h=20 value=
+    [StaticText] "2026" x=180 y=1696 w=40 h=20 value=
+    [StaticText] "2026" x=180 y=1696 w=40 h=20 value=
+    [Slider] "Horizontal scroll bar, 1 page" x=33 y=612 w=336 h=30 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=33 y=612 w=336 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "38 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+
+=== walk edsafe, step 3 to 4 ===
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Your target' is up
+  tree of step 4 (edsafe):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 4 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 4 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Your target" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Your target" x=16 y=125 w=370 h=40 value=
+    [StaticText] "We recommend gradual, sustainable progress" x=16 y=190 w=370 h=18 value=
+    [StaticText] "We recommend gradual, sustainable progress" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Goal weight" x=16 y=232 w=370 h=20 value=
+    [StaticText] "Goal weight" x=16 y=232 w=370 h=20 value=
+    [GenericElement] "Goal weight 65 kilograms" x=16 y=256 w=370 h=67 value=
+    [StaticText] "Goal weight" x=16 y=347 w=370 h=15 value=
+    [StaticText] "Goal weight" x=16 y=347 w=370 h=15 value=
+    [TextField] "Goal weight, kg" x=32 y=384 w=30 h=26 value=65
+    [StaticText] "kg" x=68 y=388 w=17 h=18 value=
+    [StaticText] "kg" x=68 y=388 w=17 h=18 value=
+    [StaticText] "Weekly pace" x=16 y=449 w=100 h=20 value=
+    [StaticText] "Weekly pace" x=16 y=449 w=100 h=20 value=
+    [StaticText] "0.45 kg/wk" x=297 y=449 w=89 h=20 value=
+    [StaticText] "0.45 kg/wk" x=297 y=449 w=89 h=20 value=
+    [Group] "Pace" x=16 y=477 w=370 h=44 value=
+    [GenericElement] "Relaxed" x=19 y=477 w=120 h=44 value=radio button, unchecked
+    [GenericElement] "Steady" x=141 y=477 w=120 h=44 value=radio button, checked
+    [StaticText] "Steady" x=177 y=491 w=47 h=17 value=
+    [StaticText] "Steady" x=177 y=491 w=47 h=17 value=
+    [GenericElement] "Faster" x=263 y=477 w=120 h=44 value=radio button, unchecked
+    [StaticText] "About 0.45 kg a week. Most people can keep this pace without feeling hungry all the time." x=28 y=541 w=346 h=31 value=
+    [StaticText] "About 0.45 kg a week. Most people can keep this pace without feeling hungry all the time." x=28 y=541 w=346 h=31 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "50 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+
+=== walk edsafe, step 4 to 5 ===
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Lifestyle' is up
+  tree of step 5 (edsafe):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 5 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 5 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Lifestyle" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Lifestyle" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Fine-tune your calorie target" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Fine-tune your calorie target" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Activity level" x=16 y=232 w=370 h=20 value=
+    [StaticText] "Activity level" x=16 y=232 w=370 h=20 value=
+    [Button] "Sedentary, Mostly sitting, little movement, not selected" x=16 y=268 w=370 h=82 value=
+    [StaticText] "Sedentary" x=93 y=289 w=276 h=20 value=
+    [StaticText] "Sedentary" x=93 y=289 w=276 h=20 value=
+    [Button] "Lightly active, Light exercise 1–3 days a week, not selected" x=16 y=362 w=370 h=82 value=
+    [StaticText] "Lightly active" x=93 y=383 w=276 h=20 value=
+    [StaticText] "Lightly active" x=93 y=383 w=276 h=20 value=
+    [Button] "Moderately active, Exercise 3–5 days a week, selected" x=16 y=456 w=370 h=84 value=
+    [Button] "Very active, Hard exercise 6–7 days a week, not selected" x=16 y=552 w=370 h=82 value=
+    [StaticText] "Very active" x=93 y=573 w=276 h=20 value=
+    [StaticText] "Very active" x=93 y=573 w=276 h=20 value=
+    [Button] "Athlete, Training most days, high intensity, not selected" x=16 y=646 w=370 h=82 value=
+    [StaticText] "Diet style (optional)" x=16 y=744 w=370 h=20 value=
+    [StaticText] "Diet style (optional)" x=16 y=744 w=370 h=20 value=
+    [Button] "Standard" x=16 y=781 w=97 h=36 value=
+    [Button] "High protein" x=121 y=781 w=116 h=36 value=
+    [Button] "Vegetarian" x=246 y=781 w=105 h=36 value=
+    [Button] "Vegan" x=16 y=825 w=75 h=36 value=
+    [Button] "Keto" x=99 y=825 w=63 h=36 value=
+    [Slider] "Vertical scroll bar, 2 pages" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 2 pages" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "63 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+
+=== walk edsafe, step 5 to 6 ===
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Your projection' is up
+  tree of step 6 (edsafe):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 6 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 6 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Your projection" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Your projection" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Based on your inputs" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Based on your inputs" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Starting" x=16 y=232 w=46 h=14 value=
+    [StaticText] "Starting" x=16 y=232 w=46 h=14 value=
+    [StaticText] "Goal by Feb 2027" x=284 y=232 w=101 h=14 value=
+    [StaticText] "Goal by Feb 2027" x=284 y=232 w=101 h=14 value=
+    [StaticText] "70 kg" x=16 y=248 w=46 h=20 value=
+    [StaticText] "70 kg" x=16 y=248 w=46 h=20 value=
+    [StaticText] "65 kg" x=340 y=248 w=45 h=20 value=
+    [StaticText] "65 kg" x=340 y=248 w=45 h=20 value=
+    [StaticText] "70" x=345 y=309 w=15 h=14 value=
+    [StaticText] "70" x=345 y=309 w=15 h=14 value=
+    [StaticText] "67.5" x=333 y=384 w=27 h=14 value=
+    [StaticText] "67.5" x=333 y=384 w=27 h=14 value=
+    [StaticText] "65" x=345 y=459 w=15 h=14 value=
+    [StaticText] "65" x=345 y=459 w=15 h=14 value=
+    [StaticText] "Today" x=16 y=514 w=34 h=14 value=
+    [StaticText] "Today" x=16 y=514 w=34 h=14 value=
+    [StaticText] "12 weeks" x=333 y=514 w=53 h=14 value=
+    [StaticText] "12 weeks" x=333 y=514 w=53 h=14 value=
+    [GenericElement] "5 kg to lose" x=16 y=545 w=179 h=78 value=
+    [StaticText] "5" x=96 y=558 w=18 h=33 value=
+    [StaticText] "5" x=96 y=558 w=18 h=33 value=
+    [GenericElement] "12 weeks" x=207 y=545 w=179 h=78 value=
+    [StaticText] "Individual results vary. The shaded area shows a realistic range. Factors like water reten…" x=29 y=652 w=344 h=46 value=
+    [StaticText] "Individual results vary. The shaded area shows a realistic range. Factors like water reten…" x=29 y=652 w=344 h=46 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "75 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+
+=== walk edsafe, step 6 to 7 ===
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Privacy & Health' is up
+  tree of step 7 (edsafe):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [GenericElement] "Connect Apple Health, Sync steps, workouts, and weight automatically" x=17 y=233 w=368 h=48 value=
+    [StaticText] "Connect Apple Health" x=65 y=248 w=150 h=18 value=
+    [StaticText] "Connect Apple Health" x=65 y=248 w=150 h=18 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=227 y=248 w=324 h=18 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=227 y=248 w=324 h=18 value=
+    [GenericElement] "Activity calories, Auto-adjust your daily target" x=17 y=281 w=368 h=48 value=
+    [StaticText] "Activity calories" x=65 y=296 w=108 h=18 value=
+    [StaticText] "Activity calories" x=65 y=296 w=108 h=18 value=
+    [GenericElement] "Weight sync, Track progress without logging" x=17 y=329 w=368 h=48 value=
+    [StaticText] "ED-Safe mode" x=81 y=391 w=213 h=18 value=
+    [StaticText] "ED-Safe mode" x=81 y=391 w=213 h=18 value=
+    [CheckBox] "ED-Safe mode" x=306 y=391 w=63 h=28 value=1
+    [Image] "hide" x=41 y=415 w=20 h=20 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=411 w=213 h=46 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=411 w=213 h=46 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=489 w=370 h=14 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=489 w=370 h=14 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=524 w=344 h=31 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=524 w=344 h=31 value=
+    [Button] "Connect Apple Health" x=16 y=584 w=370 h=56 value=
+    [StaticText] "Connect Apple Health" x=94 y=602 w=214 h=20 value=
+    [StaticText] "Connect Apple Health" x=94 y=602 w=214 h=20 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "88 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Skip for now" x=16 y=786 w=370 h=56 value=
+
+=== ED-Safe is on from the launch: step 7 with the toggle on (row: step 7 with the toggle on) ===
+  tree of step 7 with the toggle on:
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [GenericElement] "Connect Apple Health, Sync steps, workouts, and weight automatically" x=17 y=233 w=368 h=48 value=
+    [StaticText] "Connect Apple Health" x=65 y=248 w=150 h=18 value=
+    [StaticText] "Connect Apple Health" x=65 y=248 w=150 h=18 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=227 y=248 w=324 h=18 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=227 y=248 w=324 h=18 value=
+    [GenericElement] "Activity calories, Auto-adjust your daily target" x=17 y=281 w=368 h=48 value=
+    [StaticText] "Activity calories" x=65 y=296 w=108 h=18 value=
+    [StaticText] "Activity calories" x=65 y=296 w=108 h=18 value=
+    [GenericElement] "Weight sync, Track progress without logging" x=17 y=329 w=368 h=48 value=
+    [StaticText] "ED-Safe mode" x=81 y=391 w=213 h=18 value=
+    [StaticText] "ED-Safe mode" x=81 y=391 w=213 h=18 value=
+    [CheckBox] "ED-Safe mode" x=306 y=391 w=63 h=28 value=1
+    [Image] "hide" x=41 y=415 w=20 h=20 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=411 w=213 h=46 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=411 w=213 h=46 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=489 w=370 h=14 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=489 w=370 h=14 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=524 w=344 h=31 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=524 w=344 h=31 value=
+    [Button] "Connect Apple Health" x=16 y=584 w=370 h=56 value=
+    [StaticText] "Connect Apple Health" x=94 y=602 w=214 h=20 value=
+    [StaticText] "Connect Apple Health" x=94 y=602 w=214 h=20 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "88 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Skip for now" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-03-step7-ed-safe-on.png (244 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-03-step7-ed-safe-on.png
+  final size: 244 KB (OB-03-step7-ed-safe-on)
+
+=== walk edsafe, step 7 to 8 (Skip for now) ===
+  ok: tap /^Skip for now$/ at (201, 814)
+  ok: the screen 'Creating your plan' is up
+  tree of step 8 (edsafe):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 8 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 8 of 9" x=16 y=66 w=370 h=15 value=
+    [GenericElement] "100 percent complete" x=16 y=89 w=370 h=4 value=
+    [GenericElement] "Generating your plan" x=141 y=133 w=120 h=120 value=
+    [Image] "sparkle" x=190 y=182 w=22 h=22 value=
+    [StaticText] "Creating your plan" x=56 y=277 w=289 h=40 value=
+    [StaticText] "Creating your plan" x=56 y=277 w=289 h=40 value=
+    [StaticText] "Personalizing based on your goals" x=56 y=322 w=289 h=18 value=
+    [StaticText] "Personalizing based on your goals" x=56 y=322 w=289 h=18 value=
+    [GenericElement] "ED-Safe mode. Balancing your meals" x=16 y=364 w=370 h=67 value=
+    [StaticText] "ED-Safe mode" x=64 y=380 w=306 h=18 value=
+    [StaticText] "ED-Safe mode" x=64 y=380 w=306 h=18 value=
+    [Button] "See your plan" x=16 y=786 w=370 h=56 value=
+  ok: the plan screen hides the calorie numbers (ED-Safe on)
+  ok: found text: Balancing your meals
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-08-step8-ed-safe-on.png (145 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-08-step8-ed-safe-on.png
+  final size: 145 KB (OB-08-step8-ed-safe-on)
+
+=== walk edsafe, step 8 to 9 (See your plan) ===
+  ok: tap /^See your plan$/ at (201, 814)
+  ok: the screen 'Your daily target' is up
+  tree of step 9 (edsafe):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Your daily target" x=16 y=94 w=370 h=40 value=
+    [StaticText] "Your daily target" x=16 y=94 w=370 h=40 value=
+    [GenericElement] "Protein 127 grams" x=16 y=158 w=115 h=73 value=
+    [StaticText] "127g" x=54 y=177 w=38 h=18 value=
+    [StaticText] "127g" x=54 y=177 w=38 h=18 value=
+    [GenericElement] "Carbs 169 grams" x=143 y=158 w=115 h=73 value=
+    [StaticText] "169g" x=182 y=177 w=38 h=18 value=
+    [StaticText] "169g" x=182 y=177 w=38 h=18 value=
+    [GenericElement] "Fat 56 grams" x=270 y=158 w=115 h=73 value=
+    [StaticText] "56g" x=314 y=177 w=28 h=18 value=
+    [StaticText] "56g" x=314 y=177 w=28 h=18 value=
+    [StaticText] "Fat" x=319 y=217 w=18 h=14 value=
+    [StaticText] "Fat" x=319 y=217 w=18 h=14 value=
+    [StaticText] "Weekly range" x=33 y=273 w=336 h=20 value=
+    [StaticText] "Weekly range" x=33 y=273 w=336 h=20 value=
+    [StaticText] "Some days higher, some lower — that's normal" x=33 y=297 w=336 h=15 value=
+    [StaticText] "Some days higher, some lower — that's normal" x=33 y=297 w=336 h=15 value=
+    [Button] "Not right? Adjust targets" x=16 y=354 w=370 h=56 value=
+    [StaticText] "Not right? Adjust targets" x=83 y=371 w=235 h=20 value=
+    [StaticText] "Not right? Adjust targets" x=83 y=371 w=235 h=20 value=
+    [StaticText] "Not medical advice. Consult a healthcare provider before starting any diet." x=16 y=434 w=370 h=31 value=
+    [StaticText] "Not medical advice. Consult a healthcare provider before starting any diet." x=16 y=434 w=370 h=31 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=62 w=30 h=716 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=745 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=62 w=30 h=716 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=745 w=402 h=30 value=0%
+    [Button] "Continue" x=16 y=786 w=370 h=56 value=
+    [StaticText] "Continue" x=16 y=803 w=370 h=20 value=
+    [StaticText] "Continue" x=16 y=803 w=370 h=20 value=
+  ok: the reveal hides the calorie numbers (ED-Safe on)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/OB-01/OB-09-step9-ed-safe-on.png (196 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-73g/docs/rn-migration/evidence/tmp/OB-01-OB-09-step9-ed-safe-on.png
+  final size: 196 KB (OB-09-step9-ed-safe-on)
+
+=== the end of walk 3: Continue leaves onboarding for Today with the persona of the walk ===
+  ok: tap /^Continue$/ at (201, 813)
+  ok: found text: Today
+  ok: the app is past onboarding (Today is on screen)
+  tree of the screen after onboarding:
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [Button] "Select date" x=16 y=70 w=318 h=18 value=
+    [StaticText] "Sunday, 29 Nov" x=16 y=70 w=318 h=18 value=
+    [StaticText] "Sunday, 29 Nov" x=16 y=70 w=318 h=18 value=
+    [Button] "Open diary" x=342 y=77 w=44 h=44 value=
+    [Heading] "Today" x=16 y=88 w=318 h=41 value=
+    [Heading] "Today" x=16 y=88 w=318 h=41 value=
+    [Button] "Monday, November 23" x=16 y=145 w=44 h=56 value=
+    [Button] "Tuesday, November 24" x=70 y=145 w=44 h=56 value=
+    [StaticText] "T" x=88 y=154 w=8 h=14 value=
+    [StaticText] "T" x=88 y=154 w=8 h=14 value=
+    [Button] "Wednesday, November 25" x=124 y=145 w=44 h=56 value=
+    [StaticText] "25" x=135 y=171 w=21 h=20 value=
+    [StaticText] "25" x=135 y=171 w=21 h=20 value=
+    [Button] "Thursday, November 26" x=179 y=145 w=44 h=56 value=
+    [StaticText] "26" x=190 y=171 w=21 h=20 value=
+    [StaticText] "26" x=190 y=171 w=21 h=20 value=
+    [Button] "Friday, November 27" x=233 y=145 w=44 h=56 value=
+    [StaticText] "F" x=251 y=154 w=7 h=14 value=
+    [StaticText] "F" x=251 y=154 w=7 h=14 value=
+    [StaticText] "27" x=244 y=171 w=21 h=20 value=
+    [StaticText] "27" x=244 y=171 w=21 h=20 value=
+    [Button] "Saturday, November 28" x=287 y=145 w=44 h=56 value=
+    [Button] "Sunday, November 29" x=342 y=145 w=44 h=56 value=
+    [Slider] "Vertical scroll bar, 1 page" x=353 y=145 w=30 h=56 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=353 y=145 w=30 h=56 value=0%
+    [GenericElement] "On track" x=36 y=237 w=150 h=150 value=
+    [GenericElement] "Steady meals keep energy even. Dinner is next." x=206 y=279 w=160 h=66 value=
+    [StaticText] "Steady meals keep energy even. Dinner is next." x=206 y=279 w=160 h=66 value=
+    [StaticText] "Steady meals keep energy even. Dinner is next." x=206 y=279 w=160 h=66 value=
+    [GenericElement] "Protein 0 of 127 grams" x=32 y=439 w=160 h=40 value=
+    [GenericElement] "Carbs 0 of 169 grams" x=209 y=439 w=160 h=40 value=
+    [GenericElement] "Fat 0 of 56 grams" x=32 y=496 w=160 h=40 value=
+    [GenericElement] "Fiber 0 of 30 grams" x=209 y=496 w=160 h=40 value=
+    [Button] "Water, 0 of 8 glasses" x=16 y=568 w=370 h=78 value=
+    [GenericElement] "0 day streak, 0 freezes left" x=16 y=662 w=370 h=68 value=
+    [Button] "Diary" x=348 y=747 w=37 h=44 value=
+    [Heading] "MEALS" x=16 y=761 w=44 h=14 value=
+    [Heading] "MEALS" x=16 y=761 w=44 h=14 value=
+    [StaticText] "No meals logged yet" x=28 y=799 w=345 h=50 value=
+    [StaticText] "No meals logged yet" x=28 y=799 w=345 h=50 value=
+    [Slider] "Vertical scroll bar, 2 pages" x=369 y=62 w=30 h=729 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=62 y=758 w=278 h=30 value=0%
+    [Slider] "Vertical scroll bar, 2 pages" x=369 y=62 w=30 h=729 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=62 y=758 w=278 h=30 value=0%
+    [Group] "Tab Bar" x=0 y=791 w=402 h=83 value=
+    [RadioButton] "Today" x=25 y=795 w=95 h=54 value=1
+    [Image] "brightness higher" x=58 y=800 w=29 h=29 value=
+    [RadioButton] "Progress" x=110 y=795 w=95 h=54 value=0
+    [Image] "chart line" x=142 y=802 w=31 h=25 value=
+    [RadioButton] "Coach" x=196 y=795 w=95 h=54 value=0
+    [Image] "sparkle" x=231 y=799 w=26 h=30 value=
+    [RadioButton] "Profile" x=282 y=795 w=95 h=54 value=0
+    [Image] "account" x=316 y=801 w=27 h=27 value=
+    [Button] "Scan food" x=170 y=750 w=62 h=62 value=
+
+=== put the Simulator back: light, High Contrast off ===
+  ok: appearance light
+
+=== flow done — 0 failed ===
