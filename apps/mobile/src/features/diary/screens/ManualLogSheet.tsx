@@ -64,7 +64,7 @@ export function ManualLogSheet({ row, mealSlot, onSave, onDismiss, newId }: Manu
   };
 
   return (
-    <Sheet>
+    <Sheet detent="large" style={{ flex: 1 }}>
       <SheetHeader title={`Log ${row.name}`} onClose={onDismiss} testID="manual" />
       <Text style={[typography.footnote, { color: colors.textSecondary }]}>
         {isPerServing ? 'Per serving values' : 'Per 100 g values'}

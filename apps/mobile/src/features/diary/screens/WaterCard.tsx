@@ -88,7 +88,7 @@ export function WaterLogSheet({ totalMl, glasses, onQuickAdd, onDismiss }: Water
   const { colors, typography } = useTokens();
   const logged = glassesLogged(totalMl);
   return (
-    <Sheet>
+    <Sheet detent="large" style={{ flex: 1 }}>
       <SheetHeader title="Water" onClose={onDismiss} testID="water" />
 
       <View style={styles.summaryRow}>
