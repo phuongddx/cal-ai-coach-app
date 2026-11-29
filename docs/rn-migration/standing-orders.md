@@ -29,7 +29,9 @@ that has to be repeated in briefs belongs here.
    with `gh pr create`; the title is the first commit's subject, the body is your report. Never
    merge, never rebase, never force-push.
 3. If `origin/main` moved, run `git fetch origin && git merge origin/main` and resolve conflicts in
-   files you own. A conflict in a file you do not own: stop and report it.
+   files you own. A conflict in a file you do not own: stop and report it. The merge commit keeps
+   the subject git writes for it; it is the only commit of yours without a Conventional Commits
+   type.
 4. Do not add, remove or upgrade a package, and never edit `package.json` or `package-lock.json`,
    unless your brief names you the dependency writer for that wave or names the fields of one
    package file you may edit. If you need a package, report it.

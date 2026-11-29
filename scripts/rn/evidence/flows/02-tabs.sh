@@ -19,7 +19,15 @@ for entry in "Progress|Progress" "Coach|INSIGHTS" "Profile|PLAN"; do
   step "tab: $tab"
   tap_label_xy "$tab" RadioButton || continue
   sleep 1.5
-  expect_title "$marker" 10
+  # A tap right after a launch can be lost on a loaded machine (the run of 2026-11-29 waited 10 s
+  # for Progress and a second run showed it): one more tap before the failure counts.
+  if _wait_title "$marker" 10; then
+    :
+  else
+    echo "  note: '$marker' not on screen after the first tap — tapping '$tab' again"
+    tap_label_xy "$tab" RadioButton || true
+    expect_title "$marker" 10
+  fi
   shot PL-01 "02-tab-$(tr '[:upper:]' '[:lower:]' <<<"$tab")"
 done
 
