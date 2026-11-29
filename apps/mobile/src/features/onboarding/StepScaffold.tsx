@@ -4,8 +4,9 @@
  * content, pinned bottom CCPrimaryButton (16pt side / 32pt bottom).
  */
 
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { PrimaryButton, ProgressRail, space, typography, useTokens } from '../../design';
 
@@ -36,9 +37,14 @@ export function StepScaffold({
   // The frame's caption over the rail: "Step N of 9" (the rail fills up to the
   // current quiz position, so the same number names the step).
   const stepNumber = Math.round(progress * QUIZ_STEP_COUNT);
+  // The window's top inset from the app root's SafeAreaProvider; tests render
+  // without a provider and read 0, keeping the bare grid value.
+  const insetTop = useContext(SafeAreaInsetsContext)?.top ?? 0;
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <View style={styles.rail}>
+      {/* The caption clears the status bar (run 46220838364: the rail sat at y=4,
+          inside the status bar, over the clock). */}
+      <View testID="onboarding.rail" style={[styles.rail, { paddingTop: insetTop + space.xs }]}>
         <Text style={[styles.stepCaption, { color: colors.text2 }]}>Step {stepNumber} of 9</Text>
         <ProgressRail progress={progress} />
       </View>
@@ -70,7 +76,6 @@ const styles = StyleSheet.create({
   rail: {
     gap: space.sm,
     paddingHorizontal: space.lg,
-    paddingTop: space.xs,
   },
   stepCaption: {
     ...typography.footnote,

@@ -113,6 +113,15 @@ describe('privacy and health screen', () => {
     await waitFor(() => expect(edSafeSwitch.props.value).toBe(true));
   });
 
+  it('the ED-safe switch is named for assistive tech and the harness dump', async () => {
+    const model = makeModel(async () => 'denied');
+    await render(<PrivacyHealthScreen model={model} />);
+
+    // Run 46220838364: the unlabeled switch appeared nowhere in the accessibility
+    // dump, so the evidence flow could only tap the row's right edge blind.
+    expect(screen.getByTestId('onboarding.edSafeToggle').props.accessibilityLabel).toBe('ED-Safe mode');
+  });
+
   it('a failed policy write shows the banner and the switch stays where it was', async () => {
     const writeSetting = jest.fn(async () => {
       throw new Error('disk full');
