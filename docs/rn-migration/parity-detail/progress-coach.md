@@ -101,3 +101,23 @@ Removed: none. Every identifier of U-40 survives with the same string. Placement
 `progress.logWeight`, `progress.saveWeight`, `progress.closeWeightSheet`, `streak-card`,
 `weekly-review-stats` and `weekly-stat:<id>` are unchanged on their DS components or wrapper
 Views.
+
+## U-75e Simulator evidence (2026-11-29)
+
+The rows PG-01 to PG-04 and CH-01 are set from a capture on the iOS 26.4 Simulator
+(`scripts/rn/evidence/flows/ember-u-75e.sh`, transcript
+`docs/rn-migration/evidence/transcripts/ember-u-75e.txt` ends `0 failed`, the U-88 seed with the
+weigh-ins in the past). Rows page: `docs/rn-migration/evidence/ember/U-75e.md` (15 pictures);
+findings: `docs/rn-migration/findings/U-75e.md`.
+
+| Row | Evidence | Open gap |
+|---|---|---|
+| PG-01 | light, scrolled, dark, ED-Safe, ED-Safe scrolled, High Contrast | none in behavior; visual differences in the findings |
+| PG-02 | Week, Month, 3M, Year, weight log sheet | the log wheel shows the domain start (40.0 kg), not the current weight |
+| PG-03 | the card in light and dark; absent in both ED-Safe pictures | none |
+| PG-04 | streak hero, badges, Progress photos row | none |
+| CH-01 | light, dark, ED-Safe, "See the days" open | none |
+
+Behavior the pictures changed: the "seeded series trends up" expectation of PG-02 now reads
+'+1.4 kg in 30 days' in Month and '+2.5 kg' in 3M and Year; Week holds one weigh-in and draws
+'holding steady' with the empty-trend copy (U-88).

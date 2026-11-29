@@ -1,0 +1,140 @@
+run-all start: 2026-11-29 02:29:30
+worktree: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app
+simulator: 7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA / app: com.nextlabs.coachcal
+
+########## flow 01-first-launch ##########
+  ok: simulator already booted
+  ok: simulator ready (7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA)
+  ok: appearance light
+
+=== fresh install of the built dev client ===
+  ok: uninstalled + installed com.nextlabs.coachcal
+  ok: app: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/apps/mobile/build/Build/Products/Debug-iphonesimulator/CoachCal.app
+
+=== part 1: a fresh install shows onboarding ===
+
+=== opening the app via the dev client URL ===
+  app did not show 'Track calories with a photo' — retrying the dev client URL (attempt 1)
+  ok: found title 'Track calories with a photo' (StaticText at y=370)
+  ok: app is showing 'Track calories with a photo' (attempt 2)
+  ok: found text: Get started
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PL-01/fresh-install-after.png (238 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PL-01-fresh-install-after.png
+
+=== part 2: seed the demo persona, then show Today ===
+
+=== opening the app via the dev client URL with launch arguments: --ccSeedNoTargets ===
+  ok: launched com.nextlabs.coachcal with: --ccSeedNoTargets
+  app did not show 'Today' — retrying the dev client URL (attempt 1)
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 2)
+
+=== deep link: coachcal:///?seed=1 ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: found text: Spaghetti Bolognese
+
+=== opening the app via the dev client URL ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PL-01/01-first-launch-light.png (558 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PL-01-01-first-launch-light.png
+
+=== switch to dark ===
+  ok: appearance dark
+  ok: found text: Today
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PL-01/01-first-launch-dark.png (555 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PL-01-01-first-launch-dark.png
+  ok: appearance light
+
+=== flow done — 0 failed ===
+########## flow 01-first-launch: 0 failed ##########
+
+########## flow 03-today-seeded ##########
+  ok: simulator already booted
+  ok: simulator ready (7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA)
+  ok: appearance light
+
+=== opening the app via the dev client URL ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== seed via the debug deep link ===
+
+=== deep link: coachcal://debug?action=seed ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+
+=== deep link: coachcal:/// ===
+  ok: found title 'Today' (Heading at y=318)
+
+=== the seeded meals must be in the tree ===
+  ok: found text: Chicken rice bowl
+  ok: found text: Overnight oats
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/TD-01/03-today-seeded-light.png (562 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/TD-01-03-today-seeded-light.png
+
+=== seeded Today in dark ===
+  ok: appearance dark
+  ok: found text: Chicken rice bowl
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/TD-01/03-today-seeded-dark.png (555 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/TD-01-03-today-seeded-dark.png
+  ok: appearance light
+
+=== flow done — 0 failed ===
+########## flow 03-today-seeded: 0 failed ##########
+
+########## flow 04-diary-sheet ##########
+  ok: simulator already booted
+  ok: simulator ready (7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA)
+
+=== opening the app via the dev client URL ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal://diary ===
+
+=== the diary sheet shows its date title and the meal sections ===
+  ok: the diary sheet is open (date title and Breakfast section)
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/DY-01/04-diary-sheet.png (286 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/DY-01-04-diary-sheet.png
+
+=== flow done — 0 failed ===
+########## flow 04-diary-sheet: 0 failed ##########
+
+########## flow ci-scan-kcal ##########
+  ok: simulator already booted
+  ok: simulator ready (7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA)
+  ok: appearance light
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200 ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== open the scan flow (the camera FAB) and shoot the fixture ===
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PL-12/ci-scan-kcal-capture.png (143 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PL-12-ci-scan-kcal-capture.png
+  ok: tap at (201, 808)
+  ok: found text: 464 kcal
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PL-12/ci-scan-kcal-464.png (225 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PL-12-ci-scan-kcal-464.png
+
+=== three taps on the plus: 320 g -> 350 g, 145 kcal/100 g -> 508 ===
+  ok: tap --label Increase grams
+  ok: tap --label Increase grams
+  ok: tap --label Increase grams
+  ok: found text: 508 kcal
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PL-12/ci-scan-kcal-508.png (228 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PL-12-ci-scan-kcal-508.png
+
+=== relaunch plain, so the next flow starts clean ===
+
+=== relaunching the app ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app relaunched, showing 'Today'
+
+=== flow done — 0 failed ===
+########## flow ci-scan-kcal: 0 failed ##########
+
+run-all done: 0 failed (transcripts: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/transcripts)

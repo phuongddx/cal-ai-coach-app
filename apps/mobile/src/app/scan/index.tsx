@@ -19,10 +19,12 @@ import { createDiaryDetailRepository } from '../../data/repos/diaryDetailReposit
 import { fetchDiaryEntry } from '../../data/repos/diaryEntryRepository';
 import { DEMO_USER_ID } from '../../data/repos/seedDataManager';
 import { notifyLocalMutation } from '../../data/sync/runtime';
+import { newUuid } from '../../data/sync/uuid';
 import { getDebugFlags } from '../../debug/launchArgs';
 import { edSafeMode, useTokens } from '../../design';
+import { FoodSearchView } from '../../features/diary/screens/FoodSearchView';
 import { ScanFlowView } from '../../features/scan/ScanFlowView';
-import { noopScanActivity } from '../../features/scan/scanActivity';
+import { liveScanActivity } from '../../features/scan/scanActivity';
 import { createDeviceCaptureService, createFixtureCaptureService, type ScanCaptureService } from '../../features/scan/scanCapture';
 import { createScanModel, type ScanModel } from '../../features/scan/scanModel';
 import { createScanPersistence } from '../../features/scan/scanPersistence';
@@ -35,7 +37,18 @@ function firstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-type Built = { model: ScanModel; fixtureMode: boolean };
+type DataEnvironment = Awaited<ReturnType<typeof getDataEnvironment>>;
+
+/** What the review's picker (the diary food search) needs besides the model, from the same environment. */
+type PickerDeps = {
+  catalog: DataEnvironment['catalog'];
+  diaryEntries: DataEnvironment['diaryEntries'];
+  diaryDetails: ReturnType<typeof createDiaryDetailRepository>;
+  now: DataEnvironment['now'];
+  ownerId: string;
+};
+
+type Built = { model: ScanModel; fixtureMode: boolean; picker: PickerDeps };
 
 async function buildModel(mealSlot: MealSlot, scenarioParam: string | undefined, forceFixture: boolean): Promise<Built> {
   const env = await getDataEnvironment();
@@ -47,9 +60,10 @@ async function buildModel(mealSlot: MealSlot, scenarioParam: string | undefined,
   const api: CoachCalApi = fixtureMode
     ? new FixtureScanApi(resolveFixtureScenario(scenario === null ? [] : ['--ccScanScenario', scenario]))
     : new LiveScanApi({ auth: store.bearer, baseUrl: resolveBaseUrl() });
+  const diaryDetails = createDiaryDetailRepository(env.db);
   const persistence = createScanPersistence({
     entries: env.diaryEntries,
-    details: createDiaryDetailRepository(env.db),
+    details: diaryDetails,
     catalog: env.catalog,
     targets: env.targets,
     engagement: env.engagement,
@@ -63,10 +77,10 @@ async function buildModel(mealSlot: MealSlot, scenarioParam: string | undefined,
     mealSlot,
     persistence,
     notify: notifyLocalMutation,
-    activity: noopScanActivity,
+    activity: liveScanActivity,
     readIsEdSafe: edSafeMode,
   });
-  return { model, fixtureMode };
+  return { model, fixtureMode, picker: { catalog: env.catalog, diaryEntries: env.diaryEntries, diaryDetails, now: env.now, ownerId } };
 }
 
 export default function ScanRoute() {
@@ -121,6 +135,26 @@ export default function ScanRoute() {
       onClose={close}
       // FoodSearchRoute and AddFoodSheetRoute belong to other units; until they land both escapes close the flow.
       onSearchManually={close}
+      // The ghost row of the review: the diary's food search as a picker. ReviewSheetView calls this closure in its own
+      // render, and the React Compiler memoizes that call on isPickerOpen, model and renderPicker. Every opening flips
+      // isPickerOpen, so the closure runs again and reads the slot as it is then; while the picker is open its modal
+      // covers the dock, so the slot cannot change under it.
+      renderPicker={({ onPick, onDismiss }) => (
+        <FoodSearchView
+          mealSlot={built.model.getState().mealSlot}
+          catalog={built.picker.catalog}
+          userId={built.picker.ownerId}
+          diaryEntries={built.picker.diaryEntries}
+          diaryDetails={built.picker.diaryDetails}
+          notify={notifyLocalMutation}
+          now={built.picker.now}
+          newId={() => newUuid().toLowerCase()}
+          onPickRow={onPick}
+          onDescribe={onDismiss}
+          onSaved={onDismiss}
+          onDismiss={onDismiss}
+        />
+      )}
       onLogManually={close}
       onSeePlans={() => router.push('/plans')}
       onOpenSettings={() => void Linking.openSettings()}

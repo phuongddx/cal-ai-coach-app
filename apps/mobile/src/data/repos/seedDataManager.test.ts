@@ -88,6 +88,27 @@ describe('SeedDataManagerTests twins', () => {
     expect(lockedCount).toBe(2);
   });
 
+  // U-88: the demo persona's weigh-ins lie in the past — the newest on today
+  // at her current weight, the oldest 49 days back, none ahead of today.
+  it('the eight weigh-ins lie on today and the seven weeks before', async () => {
+    const { fixture, manager } = await makeSeeded();
+    await manager.ensureSeeded();
+
+    const logs = await fixture.db.select().from(weightTable);
+    expect(logs).toHaveLength(8);
+
+    const today = dayKey(new Date(FIXED_NOW_MS));
+    const expectedDays = Array.from({ length: 8 }, (_, index) =>
+      dayKey(new Date(FIXED_NOW_MS + (index - 7) * 7 * 86_400_000)),
+    ).sort();
+    expect(logs.map((log) => log.day).sort()).toEqual(expectedDays); // one per week
+    expect(logs.every((log) => log.day <= today)).toBe(true); // none ahead of today
+
+    const newest = logs.find((log) => log.day === today);
+    expect(newest?.kg).toBe(82.4); // the persona's current weight (the target's weightKg)
+    expect(Math.min(...logs.map((log) => log.kg))).toBeCloseTo(79.95, 2); // the oldest, 49 days back
+  });
+
   it('seeded nutrition comes from the core kcal arithmetic', async () => {
     const { fixture, manager } = await makeSeeded();
     await manager.ensureSeeded();

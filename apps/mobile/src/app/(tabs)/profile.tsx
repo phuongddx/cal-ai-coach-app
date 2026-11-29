@@ -5,7 +5,7 @@
  * models' dependencies and hands them over (standing-order rule 19). The
  * route's tests live beside the screens in the feature, never under src/app.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { sql } from 'drizzle-orm';
@@ -88,9 +88,13 @@ export default function ProfileRoute() {
   useEffect(() => {
     void model.refresh();
   }, [model]);
+  // The stats snapshot seam (U-84): subscribe and read the replaced object. A bare `model.stats`
+  // read never re-renders (no subscription) and freezes on EMPTY_STATS under the React Compiler,
+  // which memoizes it on the model (U-77f: every figure an em dash, "Goal weight" disabled).
+  const stats = useSyncExternalStore(model.subscribe, model.getSnapshot);
 
   const [editingTargets, setEditingTargets] = useState(false);
-  const target = model.stats.target;
+  const target = stats.target;
   const editModel = useMemo(
     () =>
       target === null
@@ -109,7 +113,7 @@ export default function ProfileRoute() {
   return (
     <View style={{ flex: 1 }}>
       <ProfileView
-        stats={model.stats}
+        stats={stats}
         // Display-only entitlement state: Phase 3 is Free-only and no RN module
         // keeps a stored entitlement yet (see findings/U-41.md).
         planName="Free"

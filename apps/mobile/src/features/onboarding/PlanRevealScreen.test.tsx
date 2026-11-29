@@ -18,12 +18,17 @@ jest.mock('react/jsx-runtime', () => {
 });
 
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { setEdSafeMode } from '../../design';
+import { setEdSafeMode, space } from '../../design';
 
 import { PlanRevealScreen } from './PlanRevealScreen';
 import { onboardingCopy } from './onboardingCopy';
 import { createOnboardingModel } from './onboardingModel';
+
+const metrics = { frame: { x: 0, y: 0, width: 402, height: 874 }, insets: { top: 59, left: 0, right: 0, bottom: 34 } };
+const inProvider = (ui: ReactElement) => <SafeAreaProvider initialMetrics={metrics}>{ui}</SafeAreaProvider>;
 
 /** The default draft walked to the reveal: lose/female lands 1693 kcal, unfloored. */
 function makeModel(saveTarget: (target: unknown) => Promise<void> = async () => undefined) {
@@ -45,6 +50,14 @@ function makeModel(saveTarget: (target: unknown) => Promise<void> = async () => 
 describe('plan reveal screen', () => {
   beforeEach(() => setEdSafeMode(false));
   afterEach(() => setEdSafeMode(false));
+
+  it('pads the reveal content by the top inset, so the title clears the status bar', async () => {
+    await render(inProvider(<PlanRevealScreen model={makeModel()} onFinished={jest.fn()} />));
+
+    const inner = screen.getByTestId('plan.revealInner');
+    const style = Array.isArray(inner.props.style) ? Object.assign({}, ...inner.props.style) : inner.props.style;
+    expect(style.paddingTop).toBe(space.xl3 + 59);
+  });
 
   it('shows the locked copy, the kcal hero, the macro rings and the weekly range', async () => {
     await render(<PlanRevealScreen model={makeModel()} onFinished={jest.fn()} />);

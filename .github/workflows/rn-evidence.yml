@@ -1,0 +1,304 @@
+name: RN Evidence
+
+# The evidence harness (scripts/rn/evidence/run-all.sh) on a GitHub-hosted macOS runner: the
+# Simulator, Metro, axe and the flows run on GitHub, so an evidence unit captures its rows
+# without holding the Simulator of the machine. Two ways in: an evidence unit dispatches it on
+# its own branch (docs/rn-migration/findings/U-82b.md holds the three commands), and a pull
+# request that touches the app, the packages, the lockfile or this file runs the four
+# pull-request flows (01-first-launch 03-today-seeded 04-diary-sheet ci-scan-kcal) whatever
+# the input says — the input stays for dispatches.
+#
+# The built app comes from a Debug xcodebuild. Its cache holds two things under one key, the
+# hash of everything the native build reads: the DerivedData of the build and the output of
+# expo prebuild (ios/ with Pods). On a hit prebuild is skipped, so xcodebuild finds the same
+# sources and products as the run that saved them and rebuilds only what changed. Restoring
+# DerivedData alone did nothing for the build time: prebuild rewrote ios/ on every run, and the
+# build took 1986 s with a hit (run 46192941118) against 1774 s without one (46171035025).
+# Restore and save are separate: the save step runs even when the job goes red later, so a
+# failed first run still leaves the entry behind for the retry. The build step prints the hit
+# and the duration. The job gets 120 minutes: a cold run measured 64 minutes (build 30, boot 4,
+# seed 13, flows 8); a warm one should stay under 20.
+
+on:
+  workflow_dispatch:
+    inputs:
+      flows:
+        description: Flow names without .sh, space separated; empty runs every flow
+        required: false
+        default: ''
+        type: string
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/**'
+      - 'package-lock.json'
+      - '.github/workflows/rn-evidence.yml'
+
+concurrency:
+  # One run per ref: two units on two branches run at once; a newer dispatch on the same branch
+  # cancels the older one.
+  group: rn-evidence-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evidence:
+    name: Evidence flows on the Simulator
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+      METRO_PORT: '8081'
+      BUNDLE_ID: com.nextlabs.coachcal
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 26.6
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
+
+      - name: Use Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Restore the Simulator build from the cache
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            apps/mobile/build
+            apps/mobile/ios
+          key: rn-evidence-build-v2-${{ hashFiles('package-lock.json', 'apps/mobile/package.json', 'apps/mobile/app.config.ts', 'apps/mobile/modules/**', 'apps/mobile/plugins/**', 'apps/mobile/assets/**', 'apps/mobile/src/widgets/**') }}
+
+      - name: Expo prebuild for iOS (generates ios/ and runs pod install)
+        # Skipped on a hit: the cache holds the ios/ the entry was built from, and regenerating
+        # it would give every source a new time, which is what made the build start over.
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform ios
+
+      # The podspecs write into node_modules when CocoaPods evaluates them: expo-updates copies
+      # its vendored bspatch into ios/EXUpdates/BSPatch. A restored ios/ holds the Pods project
+      # that references those files, but node_modules comes fresh from npm ci, so a hit without
+      # this step fails the build with "Build input file cannot be found" (run 46223720107).
+      # pod install on the restored Podfile.lock regenerates what the podspecs write and keeps
+      # the build incremental; the build step prints its duration.
+      - name: Pod install on a cache hit (the podspecs write into node_modules)
+        if: steps.cache.outputs.cache-hit == 'true'
+        working-directory: apps/mobile/ios
+        run: pod install
+
+      - name: Build the app for the Simulator
+        working-directory: apps/mobile
+        run: |
+          echo "cache hit (exact key): ${{ steps.cache.outputs.cache-hit }}"
+          if [ "${{ steps.cache.outputs.cache-hit }}" != "true" ]; then
+            echo "prebuild ran in this job: a cold build"
+          elif [ ! -d ios/CoachCal.xcworkspace ]; then
+            echo "::error::the cache hit but ios/ is missing: the entry predates the prebuild output"
+            exit 1
+          fi
+          started="$(date +%s)"
+          # A block scalar keeps the line breaks, so each flag needs a backslash:
+          # without them bash runs "xcodebuild" alone and it exits 66 (run 46160363977).
+          # Two tries: the macro scan of the Expo modules timed out at the end of a 43 minute
+          # build on 2026-11-29 (run 46247692670: "Scanning for @ExpoModule classes didn't
+          # complete"), and the same scan passed on the second try of a build on the machine
+          # (U-78b). A second xcodebuild keeps what the first one compiled.
+          if ! xcodebuild \
+            -workspace ios/CoachCal.xcworkspace \
+            -scheme CoachCal \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build; then
+            echo "::warning::the first build failed; a second try (the Expo module scan timed out under load)"
+            xcodebuild \
+              -workspace ios/CoachCal.xcworkspace \
+              -scheme CoachCal \
+              -configuration Debug \
+              -sdk iphonesimulator \
+              -destination 'generic/platform=iOS Simulator' \
+              -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO \
+              build
+          fi
+          echo "build duration: $(( $(date +%s) - started ))s"
+
+      - name: Save the Simulator build into the cache (a run on main only)
+        # Right after the build: a red seed, a failed flow or a timeout below still leaves the
+        # entry behind, so the retry is warm. Skipped when the restore hit (the key exists).
+        #
+        # Only a run on main saves. The entry is 3.6 GB and a repository keeps 10 GB of caches,
+        # so two entries fit. On 2026-11-29 the cold runs of main, PR 89, PR 90 and U-72e each
+        # logged "Cache saved" for this key from their own ref between 06:56 and 08:03 UTC;
+        # GitHub evicted the oldest, the entry of main (06:56) was gone before PR 90 restored
+        # at 07:20, and no run of the day was warm. One writer keeps one entry, and every
+        # branch restores the entry of the default branch. A branch whose key differs from
+        # main's (it changed a hashed file) runs cold and saves nothing: merge it, then
+        # dispatch once on main.
+        if: always() && steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            apps/mobile/build
+            apps/mobile/ios
+          key: rn-evidence-build-v2-${{ hashFiles('package-lock.json', 'apps/mobile/package.json', 'apps/mobile/app.config.ts', 'apps/mobile/modules/**', 'apps/mobile/plugins/**', 'apps/mobile/assets/**', 'apps/mobile/src/widgets/**') }}
+
+      - name: Pick and boot the device (iPhone 17 Pro on the newest runtime of the image)
+        run: |
+          UDID="$(bash scripts/rn/ci/pick-evidence-device.sh)"
+          echo "device: $UDID"
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Install the app on the device
+        run: xcrun simctl install "$SIM_UDID" "apps/mobile/build/Build/Products/Debug-iphonesimulator/CoachCal.app"
+
+      - name: Install axe (the harness drives the app with it)
+        run: |
+          # The formula lives in a tap (the machine's 2.1.1 comes from the same one).
+          brew tap cameroncooke/axe
+          brew install cameroncooke/axe/axe
+          mkdir -p artifacts
+          axe --version | tee artifacts/axe-version.txt
+
+      - name: Start Metro for the seed phase
+        # run-all.sh does not install or seed; a subset without flow 01 needs a store whose gate
+        # is open and whose persona is seeded, or its first app_open "Today" hits onboarding and
+        # dies. Flow 01 part 2's recipe, inline: launch once with --ccSeedNoTargets (the shell
+        # mounts without a target), open the dev client, and Today seeds the demo persona.
+        run: |
+          cd apps/mobile
+          nohup npx expo start --dev-client --port "$METRO_PORT" > "$RUNNER_TEMP/metro-seed.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/metro-seed.pid"
+          cd "$GITHUB_WORKSPACE"
+          bash scripts/rn/ci/wait-metro.sh 180 "$RUNNER_TEMP/metro-seed.log"
+
+      - name: Warm the bundle
+        # Metro's first build of the app takes more than five minutes on the runner's cores
+        # (React Compiler on: run 46151551390 of PR 58 was still "Bundling 80%" five minutes
+        # after the dev client opened). Every launch below needs the bundle on the server
+        # before the app asks for it, so it is requested here, after the first Metro start and
+        # before any launch of the app — also on a run that restored the cached build: the
+        # cache holds the build, not the bundle.
+        #
+        # The URL is the exact request the development client makes (the device-simulator.log of
+        # run 46151551390 of PR 58): the app enters through expo-router, so the plain
+        # /index.bundle answered 404 for fifteen minutes in run 46161288483. The first request
+        # blocks until Metro has built the bundle, so each try may take minutes and the budget
+        # is counted in seconds, not in tries.
+        run: |
+          BUNDLE_URL="http://localhost:${METRO_PORT}/node_modules/expo-router/entry.bundle?platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=src/app&transform.reactCompiler=true&unstable_transformProfile=hermes-stable"
+          started="$(date +%s)"
+          code="000"
+          while [ "$(( $(date +%s) - started ))" -lt 900 ]; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 180 "$BUNDLE_URL" || true)"
+            [ -z "$code" ] && code=000
+            if [ "$code" = "200" ]; then
+              echo "bundle warm after $(( $(date +%s) - started ))s"
+              exit 0
+            fi
+            echo "bundle not ready (HTTP ${code}), retrying in 10 s"
+            sleep 10
+          done
+          echo "FAIL: metro did not answer 200 for the bundle within 15 minutes (last code: $code)"
+          tail -n 40 "$RUNNER_TEMP/metro-seed.log" || true
+          exit 1
+
+      - name: Seed the demo persona (the state flow 01 part 2 leaves behind)
+        run: |
+          DEV_URL="exp+coachcal://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}"
+          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" --ccSeedNoTargets
+          sleep 2
+          seeded=0
+          # 300 s is enough here because the bundle is warm (the step above): the poll waits
+          # for the seed action, not for a bundle build.
+          for i in $(seq 1 300); do
+            if axe describe-ui --udid "$SIM_UDID" 2>/dev/null | grep -qF "Spaghetti Bolognese"; then
+              seeded=1
+              break
+            fi
+            # The seed link goes out from the first iterations, not only later: the app may sit
+            # on Today while the persona still loads. Every 10 s: the dev URL (a slow first
+            # bundle), the seed link, and the "Open in CoachCal?" dialog tapped away when it is
+            # up. Silent when the dialog is not there.
+            if [ "$((i % 10))" -eq 1 ]; then
+              xcrun simctl openurl "$SIM_UDID" "$DEV_URL" >/dev/null 2>&1 || true
+              axe tap --label Open --udid "$SIM_UDID" >/dev/null 2>&1 || true
+              xcrun simctl openurl "$SIM_UDID" "coachcal:///?seed=1" >/dev/null 2>&1 || true
+              axe tap --label Open --udid "$SIM_UDID" >/dev/null 2>&1 || true
+            fi
+            sleep 1
+          done
+          if [ "$seeded" -ne 1 ]; then
+            echo "FAIL: the demo persona was not seeded within 300 s"
+            axe describe-ui --udid "$SIM_UDID" 2>/dev/null | head -40 || true
+            exit 1
+          fi
+          echo "seed: the demo persona is on Today (Spaghetti Bolognese found)"
+          xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+          # Free port 8081: run-all.sh starts its own Metro and refuses a served port.
+          kill "$(cat "$RUNNER_TEMP/metro-seed.pid")" 2>/dev/null || true
+          for i in $(seq 1 20); do
+            [ -z "$(lsof -ti ":$METRO_PORT" -sTCP:LISTEN 2>/dev/null)" ] && break
+            sleep 1
+          done
+          if [ -n "$(lsof -ti ":$METRO_PORT" -sTCP:LISTEN 2>/dev/null)" ]; then
+            echo "FAIL: port $METRO_PORT is still held after the seed Metro stopped"
+            lsof -nP -iTCP:"$METRO_PORT" -sTCP:LISTEN || true
+            exit 1
+          fi
+
+      - name: Run the evidence flows (run-all starts its own Metro; exit code = failed expectations)
+        id: flows
+        env:
+          FLOWS: ${{ github.event_name == 'pull_request' && '01-first-launch 03-today-seeded 04-diary-sheet ci-scan-kcal' || inputs.flows }}
+          COACHCAL_APP_PATH: ${{ github.workspace }}/apps/mobile/build/Build/Products/Debug-iphonesimulator/CoachCal.app
+          COACHCAL_LOG_DIR: ${{ runner.temp }}/rn-logs
+        run: bash scripts/rn/evidence/run-all.sh
+
+      - name: Collect the evidence files
+        if: always()
+        run: |
+          mkdir -p artifacts/evidence
+          # Every file under docs/rn-migration/evidence the run created or changed (tracked and
+          # untracked; -z keeps paths unquoted). Ignored paths (evidence/tmp/) never appear.
+          while IFS= read -r -d '' entry; do
+            path="${entry:3}"
+            if [[ "$path" == *" -> "* ]]; then path="${path##* -> }"; fi
+            if [ -n "$path" ] && [ -e "$path" ]; then
+              mkdir -p "artifacts/evidence/$(dirname "$path")"
+              cp -R "$path" "artifacts/evidence/$path"
+            fi
+          done < <(git status --porcelain -z -- docs/rn-migration/evidence)
+          # The transcripts say how the flows went; a job that never reached the flows (a red
+          # build, a red seed, a red device step) must not upload the committed green
+          # run-all.txt of a machine run.
+          if [ "${{ steps.flows.outcome }}" != "skipped" ]; then
+            cp -R docs/rn-migration/evidence/transcripts artifacts/evidence/transcripts 2>/dev/null || true
+          fi
+          # The Metro log of run-all (COACHCAL_LOG_DIR) and the seed phase's Metro log.
+          mkdir -p artifacts/rn-logs
+          cp -R "$RUNNER_TEMP/rn-logs"/. artifacts/rn-logs/ 2>/dev/null || true
+          cp "$RUNNER_TEMP/metro-seed.log" artifacts/rn-logs/metro-seed.log 2>/dev/null || true
+          # One line per step: status and outcome of the whole job, for reading a red run fast.
+          echo '${{ toJSON(steps) }}' | jq -r 'to_entries[] | "\(.key): \(.value.status) / outcome \(.value.outcome // "-")"' > artifacts/steps.txt 2>/dev/null || true
+          echo "collected:"; find artifacts -type f | head -40
+
+      - name: Upload the evidence artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rn-evidence-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: warn

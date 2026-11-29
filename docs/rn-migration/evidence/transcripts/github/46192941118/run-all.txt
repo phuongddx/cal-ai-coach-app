@@ -1,0 +1,135 @@
+run-all start: 2026-11-28 22:28:38
+worktree: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app
+simulator: 7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA / app: com.nextlabs.coachcal
+
+########## flow 02-tabs ##########
+  ok: simulator already booted
+  ok: simulator ready (7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA)
+
+=== opening the app via the dev client URL ===
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=60):
+Simulator device failed to open exp+coachcal://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081.
+Operation timed out
+Underlying error (domain=NSPOSIXErrorDomain, code=60):
+	The operation couldn’t be completed. Operation timed out
+	Operation timed out
+  FAIL: simctl openurl failed (attempt 1)
+/Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/scripts/rn/evidence/flows/../lib.sh: line 97: 89393 Segmentation fault: 11  axe tap --label Open --udid "$UDID" > /dev/null 2>&1
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== tab: Progress ===
+  tap 'Progress' (RadioButton) at (158, 822) from frame x=110.66666666666669 y=795 w=95 h=54
+  ok: tap at (158, 822)
+  ok: found title 'Progress' (StaticText at y=370)
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PL-01/02-tab-progress.png (550 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PL-01-02-tab-progress.png
+
+=== tab: Coach ===
+  tap 'Coach' (RadioButton) at (243, 822) from frame x=196.33333333333334 y=795 w=95.000000000000028 h=54
+  ok: tap at (243, 822)
+  ok: found title 'INSIGHTS' (Heading at y=370)
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PL-01/02-tab-coach.png (567 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PL-01-02-tab-coach.png
+
+=== tab: Profile ===
+  tap 'Profile' (RadioButton) at (329, 822) from frame x=282 y=795 w=95 h=54
+  ok: tap at (329, 822)
+  ok: found title 'PLAN' (Heading at y=370)
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PL-01/02-tab-profile.png (290 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PL-01-02-tab-profile.png
+
+=== back to Today ===
+  tap 'Today' (RadioButton) at (72, 822) from frame x=25 y=795 w=95 h=54
+  ok: tap at (72, 822)
+  ok: found title 'Today' (Heading at y=318)
+
+=== flow done — 1 failed ===
+########## flow 02-tabs: 1 failed ##########
+
+########## flow 05-debug-console ##########
+  ok: simulator already booted
+  ok: simulator ready (7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA)
+
+=== opening the app via the dev client URL ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PL-05/05-debug-console.png (343 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PL-05-05-debug-console.png
+
+=== flow done — 0 failed ===
+########## flow 05-debug-console: 0 failed ##########
+
+########## flow 06-launch-args ##########
+  ok: simulator already booted
+  ok: simulator ready (7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA)
+
+=== opening the app via the dev client URL ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== --ccForceOffline: the sync engine reports offline ===
+
+=== opening the app via the dev client URL with launch arguments: --ccForceOffline ===
+  ok: launched com.nextlabs.coachcal with: --ccForceOffline
+  ok: found title 'Today' (Heading at y=163.33332824707031)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  ok: switch --ccForceOffline on the Debug console (1)
+  ok: found text: Ember offline chip follows the engine: offline
+
+=== --ccDisableAnimations: the switch is set at launch ===
+
+=== opening the app via the dev client URL with launch arguments: --ccDisableAnimations ===
+  ok: launched com.nextlabs.coachcal with: --ccDisableAnimations
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  ok: switch --ccDisableAnimations on the Debug console (1)
+
+=== --ccFixtureCapture: the scan flow uses fixtures ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  ok: switch --ccFixtureCapture on the Debug console (1)
+
+=== --ccRequireSignIn: the gate asks for a session (seeded target, no session) ===
+
+=== opening the app via the dev client URL with launch arguments: --ccRequireSignIn ===
+  ok: launched com.nextlabs.coachcal with: --ccRequireSignIn
+/Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/scripts/rn/evidence/flows/../lib.sh: line 97: 16701 Segmentation fault: 11  axe tap --label Open --udid "$UDID" > /dev/null 2>&1
+  ok: found title 'Sign in to keep your diary safe' (Heading at y=354)
+  ok: app is showing 'Sign in to keep your diary safe' (attempt 1)
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PL-05/launch-args-require-sign-in.png (191 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PL-05-launch-args-require-sign-in.png
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  ok: switch --ccRequireSignIn on the Debug console (1)
+
+=== --ccFreshStart: the local data is wiped, so the gate shows onboarding ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFreshStart ===
+  ok: launched com.nextlabs.coachcal with: --ccFreshStart
+  ok: found title 'Track calories with a photo' (StaticText at y=370)
+  ok: app is showing 'Track calories with a photo' (attempt 1)
+  ok: found text: Get started
+  screenshot: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/PL-05/launch-args-fresh-start.png (239 KB)
+  full-size (untracked): /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/tmp/PL-05-launch-args-fresh-start.png
+
+=== flow done — 0 failed ===
+########## flow 06-launch-args: 0 failed ##########
+
+run-all done: 1 failed (transcripts: /Users/runner/work/cal-ai-coach-app/cal-ai-coach-app/docs/rn-migration/evidence/transcripts)

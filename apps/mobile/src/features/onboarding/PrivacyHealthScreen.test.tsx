@@ -105,12 +105,21 @@ describe('privacy and health screen', () => {
     const edSafeSwitch = screen.getByTestId('onboarding.edSafeToggle');
     expect(edSafeSwitch.props.value).toBe(false);
     await act(async () => {
-      fireEvent(edSafeSwitch, 'valueChange', true);
+      await fireEvent(edSafeSwitch, 'valueChange', true);
     });
     // The stored write lands first, under the injected key, as '1'.
     expect(writeSetting).toHaveBeenCalledWith('onboarding.policy.key', '1');
     // The design flag applied at once: the switch's value follows the live flag.
     await waitFor(() => expect(edSafeSwitch.props.value).toBe(true));
+  });
+
+  it('the ED-safe switch is named for assistive tech and the harness dump', async () => {
+    const model = makeModel(async () => 'denied');
+    await render(<PrivacyHealthScreen model={model} />);
+
+    // Run 46220838364: the unlabeled switch appeared nowhere in the accessibility
+    // dump, so the evidence flow could only tap the row's right edge blind.
+    expect(screen.getByTestId('onboarding.edSafeToggle').props.accessibilityLabel).toBe('ED-Safe mode');
   });
 
   it('a failed policy write shows the banner and the switch stays where it was', async () => {
@@ -123,7 +132,7 @@ describe('privacy and health screen', () => {
     expect(screen.queryByTestId('onboarding.edSafeError')).toBeNull();
     const edSafeSwitch = screen.getByTestId('onboarding.edSafeToggle');
     await act(async () => {
-      fireEvent(edSafeSwitch, 'valueChange', true);
+      await fireEvent(edSafeSwitch, 'valueChange', true);
     });
     // The write failed: the banner says so and the flag never applied, so the
     // switch shows the state that is really applied (off).

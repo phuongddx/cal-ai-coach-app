@@ -143,3 +143,20 @@ decision record is `findings/U-77.md`.
 New identifiers: see `findings/U-77.md` §3 (the five `settings.export*` ids of the brief, the
 billing set `plans.*` / `cancelFlow.*`, `profile.stat.goalWeight`,
 `settings.targetEdit.close`, `settings.targetEdit.goalFloor`). Removed: `profile.stat.daysLogged`.
+
+## U-77e Simulator evidence (2026-11-29)
+
+Flow `scripts/rn/evidence/flows/ember-u-77e.sh` on the machine, transcript
+`docs/rn-migration/evidence/transcripts/ember-u-77e.txt` (0 failed, run of 19:38).
+
+| Row | Screen | Picture under `docs/rn-migration/evidence/` | Frame | State |
+|---|---|---|---|---|
+| PR-01 | Profile light, dark, ED-Safe | `PR-01/u77e-13-profile-light.png`, `-81-profile-dark.png`, `-profile-edsafe-light.png` | 13, 81 | shot (ED-Safe derived next to 13); the stats render em-dash on seeded data — the route's compiler-cached `model.stats` (a src/app fix, the findings carry it) |
+| PR-02 | Settings light, dark, High Contrast; billing buttons disabled; quota sheet; paywall failed; cancel flow | `PR-02/u77e-14-settings-light.png`, `-82-settings-dark.png`, `-settings-high-contrast.png`, `-17-quota-light.png`, `-56-quota-dark.png`, `-79-paywall-failed-light.png`, `-80-paywall-failed-dark.png`, `-19-cancel-flow-light.png`, `-58-cancel-flow-dark.png` | 14, 82, 17, 56, 78, 79, 80, 19, 58 | shot (High Contrast derived next to 14); the paywall loading state (78) is derived — the loader rejects on the first tick |
+| PR-03 | Edit goal sheet light, dark, ED-Safe; a goal under the minimum | — | 68, 69, 70, 71 | derived without pictures: the Goal weight row reports disabled by the same route-level compiler cache (the dump proof is in the transcript); the wheel's floor is 40, so no sub-40 caution is reachable |
+| PL-14 | Export: no data light/dark, share dismissed light/dark, write failed | `PL-14/u77e-43-export-no-data-light.png`, `-44-export-no-data-dark.png`, `-45-export-share-cancelled-light.png`, `-46-export-share-cancelled-dark.png` | 43, 44, 45, 46, 41, 42 | shot (43/44 derived in content: no range field is built — the wiped store is the no-data state); write failed (41/42) derived: no fixture or Debug switch forces a CSV write failure |
+
+The open differences of the app (file and line) are listed in `findings/U-77e.md`; the quota sheet is
+reached through the scan route's `__DEV__` deep link with the 402 fixture, and the paywall and the
+cancel flow through `coachcal://plans` and `coachcal://cancel-flow`, because the Settings billing
+buttons are disabled display-only in this build.

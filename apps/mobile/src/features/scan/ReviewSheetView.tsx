@@ -7,8 +7,9 @@
  * ruler. The others show their kcal line and a grams pill. An unresolved item always shows its explainer, the
  * report link and "Remove item"; Save names how many items still block it.
  */
-import { useState } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import {
   ConfidenceBadge,
@@ -32,30 +33,47 @@ import { CorrectionCaptureView } from './CorrectionCaptureView';
 import { ScanThumb } from './ScanThumb';
 import { mealName, MEAL_SEGMENT_OPTIONS } from './scanCopy';
 import type { ScanModel } from './scanModel';
-import type { MealSlot, ResultItem } from './scanTypes';
+import type { MealSlot, PickedFood, ResultItem } from './scanTypes';
 import { useScanState } from './useScanModel';
+
+/**
+ * What the route renders for "Add a missing item": the diary's food search in picker mode. `onPick` takes the
+ * chosen row (a `FoodSearchRow` fits `PickedFood`), `onDismiss` closes the picker without adding anything.
+ */
+export type ReviewPickerRender = (picker: { onPick: (row: PickedFood) => void; onDismiss: () => void }) => ReactNode;
 
 export type ReviewSheetViewProps = {
   model: ScanModel;
   onClose: () => void;
+  /** Absent: the review has no ghost row (nothing to open). The route supplies the food search. */
+  renderPicker?: ReviewPickerRender;
 };
 
 const RULER_MAX = 1000;
 
-export function ReviewSheetView({ model, onClose }: ReviewSheetViewProps) {
+export function ReviewSheetView({ model, onClose, renderPicker }: ReviewSheetViewProps) {
   const { colors } = useTokens();
+  // The route presents the review as a fullScreenModal, whose surface draws no top inset of its own: the
+  // header landed in the status-bar row (U-72e pictures). The window's top inset is read from the root
+  // SafeAreaProvider expo-router mounts; a bare test render has no provider, reads null and stays at 0
+  // (the same read FoodSearchView makes since PR 90).
+  const windowInsets = useContext(SafeAreaInsetsContext);
   const state = useScanState(model);
   const [correctionItemId, setCorrectionItemId] = useState<number | null>(null);
   const [touchedId, setTouchedId] = useState<number | null>(null);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
   const items = state.result?.items ?? [];
   const correctionItem = items.find((item) => item.id === correctionItemId) ?? null;
   const expandedId = items.some((item) => item.id === touchedId) ? touchedId : (items[0]?.id ?? null);
-  const blocked = model.unresolvedCount();
-  const macros = model.mealMacros();
+  // Every figure comes from the snapshot: a `model.method()` read here would be memoized by the React
+  // Compiler on the model's identity and never refresh (U-72c, cause of the two compiled failures).
+  const { review } = state;
+  const blocked = review.unresolvedCount;
+  const macros = review.macros;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <View style={styles.headerPad}>
+      <View testID="scan.headerPad" style={[styles.headerPad, { paddingTop: windowInsets?.top ?? 0 }]}>
         <SheetHeader
           title="Review"
           onBack={() => model.retake()}
@@ -100,7 +118,7 @@ export function ReviewSheetView({ model, onClose }: ReviewSheetViewProps) {
               <Text style={[typography.footnote, { color: colors.text2 }]}>Total · AI estimate</Text>
               <View style={styles.totalRow}>
                 <Text testID="scan.totalKcal" style={[styles.totalNumber, { color: colors.text }]}>
-                  {model.mealKcal()}
+                  {review.mealKcal}
                 </Text>
                 <Text style={[typography.headline, { color: colors.text2 }]}>kcal</Text>
               </View>
@@ -129,11 +147,24 @@ export function ReviewSheetView({ model, onClose }: ReviewSheetViewProps) {
             key={item.id}
             model={model}
             item={item}
+            kcal={review.itemKcal[item.id] ?? 0}
             expanded={item.id === expandedId}
             onExpand={() => setTouchedId(item.id)}
             onReport={() => setCorrectionItemId(item.id)}
           />
         ))}
+        {renderPicker ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add a missing item"
+            testID="scan.addItem"
+            onPress={() => setIsPickerOpen(true)}
+            style={[styles.ghost, { borderColor: colors.border }]}
+          >
+            <Icon name="plus" size={16} color={colors.text2} />
+            <Text style={[typography.subhead, styles.ghostText, { color: colors.text2 }]}>Add a missing item</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
 
       <View style={[styles.dock, { backgroundColor: colors.bg, borderTopColor: colors.border }]}>
@@ -148,12 +179,25 @@ export function ReviewSheetView({ model, onClose }: ReviewSheetViewProps) {
         <PrimaryButton
           title={blocked > 0 ? `Resolve ${blocked} ${blocked === 1 ? 'item' : 'items'} to save` : `Save to ${mealName(state.mealSlot)}`}
           testID="scan.save"
-          disabled={!model.isSaveEnabled()}
+          disabled={!review.isSaveEnabled}
           action={() => {
             void model.save();
           }}
         />
       </View>
+
+      <Modal visible={isPickerOpen} animationType="slide" onRequestClose={() => setIsPickerOpen(false)}>
+        {isPickerOpen && renderPicker
+          ? renderPicker({
+              onPick: (row) => {
+                const id = model.addItem(row);
+                if (id !== null) setTouchedId(id);
+                setIsPickerOpen(false);
+              },
+              onDismiss: () => setIsPickerOpen(false),
+            })
+          : null}
+      </Modal>
 
       <Modal visible={correctionItem !== null} transparent animationType="slide" onRequestClose={() => setCorrectionItemId(null)}>
         <View style={[styles.backdrop, { backgroundColor: withAlpha(darkColors.bg, 0.4) }]}>
@@ -182,12 +226,14 @@ function MacroDot({ color, text }: { color: string; text: string }) {
 type ItemCardProps = {
   model: ScanModel;
   item: ResultItem;
+  /** The item's kcal from the snapshot (recomputed from the current grams by the model). */
+  kcal: number;
   expanded: boolean;
   onExpand: () => void;
   onReport: () => void;
 };
 
-function ItemCard({ model, item, expanded, onExpand, onReport }: ItemCardProps) {
+function ItemCard({ model, item, kcal, expanded, onExpand, onReport }: ItemCardProps) {
   const { colors } = useTokens();
   const lowConfidence = item.source.confidence < 0.5;
   const id = String(item.id);
@@ -216,7 +262,7 @@ function ItemCard({ model, item, expanded, onExpand, onReport }: ItemCardProps) 
           ) : null}
           <EdSafeCollapse>
             <Text testID={`scan.itemKcal.${item.id}`} style={[typography.subhead, styles.tabular, { color: colors.text2 }]}>
-              {`${model.itemKcal(item.id)} kcal`}
+              {`${kcal} kcal`}
             </Text>
             {item.source.hiddenFatLikely ? (
               <Text testID={`scan.hiddenFat.${item.id}`} style={[typography.footnote, { color: colors.cautionInk }]}>
@@ -306,6 +352,18 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   macroText: { fontWeight: '600', fontVariant: ['tabular-nums'] },
   sectionHead: { fontWeight: '600', paddingTop: space.xs },
+  ghost: {
+    minHeight: size.tap,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    padding: space.lg,
+  },
+  ghostText: { fontWeight: '600' },
   card: { borderRadius: radius.lg, padding: space.lg, gap: space.md },
   itemHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   itemTitleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

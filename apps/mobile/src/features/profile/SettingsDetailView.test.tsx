@@ -119,13 +119,13 @@ describe('settings screen', () => {
     await render(<SettingsDetailView model={model} planName="Free" />);
 
     await act(async () => {
-      fireEvent(screen.getByTestId('settings.edSafeToggle'), 'valueChange', true);
+      await fireEvent(screen.getByTestId('settings.edSafeToggle'), 'valueChange', true);
     });
     expect(deps.writeSetting).toHaveBeenCalledWith('wellness.policy.key', '1');
     await waitFor(() => expect(screen.getByTestId('settings.edSafeToggle').props.value).toBe(true));
 
     await act(async () => {
-      fireEvent(screen.getByTestId('settings.edSafeToggle'), 'valueChange', false);
+      await fireEvent(screen.getByTestId('settings.edSafeToggle'), 'valueChange', false);
     });
     expect(deps.writeSetting).toHaveBeenCalledWith('wellness.policy.key', '0');
     await waitFor(() => expect(screen.getByTestId('settings.edSafeToggle').props.value).toBe(false));
@@ -143,7 +143,7 @@ describe('settings screen', () => {
     // model records the error, the screen shows it, and the failed write never
     // shows an applied policy.
     await act(async () => {
-      fireEvent(screen.getByTestId('settings.edSafeToggle'), 'valueChange', true);
+      await fireEvent(screen.getByTestId('settings.edSafeToggle'), 'valueChange', true);
     });
     expect(deps.applyPolicyFlag).not.toHaveBeenCalled();
     expect(model.wellnessWriteError).toBe('disk full');
@@ -157,7 +157,7 @@ describe('settings screen', () => {
     await render(<SettingsDetailView model={model} planName="Free" />);
 
     await act(async () => {
-      fireEvent(screen.getByTestId('settings.burnAddBackToggle'), 'valueChange', true);
+      await fireEvent(screen.getByTestId('settings.burnAddBackToggle'), 'valueChange', true);
     });
     await waitFor(() => expect(screen.getByTestId('settings.burnAddBackToggle').props.value).toBe(true));
     expect(deps.writeSetting).toHaveBeenCalledWith(BURN_ADD_BACK_KEY, '1');

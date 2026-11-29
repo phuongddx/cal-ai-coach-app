@@ -3,13 +3,13 @@
  * otherwise (keyed by mode); analyzing, review, saved and quotaReached show their own screens. The model is built
  * once by the route; the initial mode comes from the route.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { AnalyzingView } from './AnalyzingView';
 import { CaptureViewfinderView } from './CaptureViewfinderView';
 import { DescribeMealSheet } from './DescribeMealSheet';
 import { QuotaReachedView } from './QuotaReachedView';
-import { ReviewSheetView } from './ReviewSheetView';
+import { ReviewSheetView, type ReviewPickerRender } from './ReviewSheetView';
 import { ScanSavedView } from './ScanSavedView';
 import type { ScanCaptureService } from './scanCapture';
 import type { ScanModel } from './scanModel';
@@ -24,6 +24,8 @@ export type ScanFlowViewProps = {
   onClose: () => void;
   /** Food search escape (the route owns FoodSearchRoute); a meal logged there closes the flow. */
   onSearchManually?: () => void;
+  /** The ghost row's picker (the diary's food search in picker mode); absent: the review has no ghost row. */
+  renderPicker?: ReviewPickerRender;
   /** Manual log escape of the quota sheet. */
   onLogManually: () => void;
   /** "See plans" of the quota sheet: the route opens the plans screen. */
@@ -39,6 +41,7 @@ export function ScanFlowView({
   createCapture,
   onClose,
   onSearchManually,
+  renderPicker,
   onLogManually,
   onSeePlans,
   isCameraAccessDenied,
@@ -46,6 +49,8 @@ export function ScanFlowView({
   animationsDisabled,
 }: ScanFlowViewProps) {
   const state = useScanState(model);
+  // Leaving the flow (the review closed without a save, a close from any phase) ends the scan's Live Activity once.
+  useEffect(() => () => void model.dispose(), [model]);
   const [mode, setMode] = useState<ScanMode>(initialMode);
   const capture = useMemo(() => createCapture(mode), [createCapture, mode]);
 
@@ -73,7 +78,7 @@ export function ScanFlowView({
       if (mode === 'text') return <DescribeMealSheet model={model} onSearchManually={onSearchManually} onBackToCamera={() => setMode('photo')} />;
       return <AnalyzingView model={model} animationsDisabled={animationsDisabled} />;
     case 'review':
-      return <ReviewSheetView model={model} onClose={onClose} />;
+      return <ReviewSheetView model={model} onClose={onClose} renderPicker={renderPicker} />;
     case 'saved':
       return <ScanSavedView model={model} onViewDiary={onClose} onAddMore={() => model.startNewScan()} />;
     case 'quotaReached':

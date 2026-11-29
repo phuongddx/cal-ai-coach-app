@@ -47,6 +47,46 @@ export type ResultItem = {
   grams: number;
   isUnresolved: boolean;
   correction: Correction | null;
+  /** True for an item the person added through "Add a missing item" (a catalog row, not a scan result). */
+  isPicked: boolean;
+  /**
+   * The serving figures of a picked per-serving food (kcal for that many grams), or null for every other item
+   * (a scanned item and a catalog food, which read their kcal from per-100g). A set value makes the item's kcal
+   * come from `KcalArithmetic.mealKcalFromServing`.
+   */
+  serving: { kcal: number; grams: number } | null;
+};
+
+/**
+ * What the picker hands over: the shape of the diary's `FoodSearchRow`, declared here so the scan model does
+ * not import the diary feature. `basis` is 'per_100g' (catalog food) or 'per_serving' (custom food).
+ */
+export type PickedFood = {
+  name: string;
+  kcal: number;
+  proteinG: number;
+  carbsG?: number;
+  fatG?: number;
+  fiberG?: number;
+  basis: string;
+  servingGrams: number | null;
+};
+
+/**
+ * Every figure the review draws, recomputed from the CURRENT grams and published inside the immutable
+ * snapshot (the U-84 pattern): the view reads these, it never calls a getter on the model in render, because
+ * the React Compiler memoizes `model.method()` on the stable model identity and would keep the first answer.
+ */
+export type ReviewFigures = {
+  /** Kcal of each item, keyed by item id. */
+  itemKcal: Readonly<Record<number, number>>;
+  mealKcal: number;
+  macros: { proteinG: number; carbsG: number; fatG: number };
+  hasHiddenFat: boolean;
+  hiddenFatAddedKcal: number;
+  hasUnresolved: boolean;
+  unresolvedCount: number;
+  isSaveEnabled: boolean;
 };
 
 export type ScanResult = {
@@ -79,7 +119,12 @@ export type ScanState = {
   goalKcal: number | null;
   streakCount: number | null;
   freezesLeft: number;
+  /** Derived from the fields above on every change; never set by hand. */
+  review: ReviewFigures;
 };
+
+/** `ScanState` before its derived figures: what the pure selectors read. */
+export type ScanStateInput = Omit<ScanState, 'review'>;
 
 /** What the saved card shows besides the toast. */
 export type SavedContext = {
@@ -102,11 +147,33 @@ export interface ScanPersistence {
   loadSavedContext(day: string): Promise<SavedContext>;
 }
 
-/** `CoachCalLiveActivityAttributes` content: calories left plus the ED-safe flag, read at save time. */
-export type ScanActivityContent = { caloriesRemaining: number; isEdSafe: boolean };
+/** The three looks of the scan Live Activity (U-78): the scan is read, the result is ready, the scan failed. */
+export type ScanActivityStage = 'processing' | 'ready' | 'failed';
+export type ScanActivityConfidence = 'high' | 'medium' | 'low';
+
+/**
+ * `CoachCalLiveActivityAttributes` content. `caloriesRemaining` and `isEdSafe` are the old contract and keep
+ * their names; the rest is new. In ED-safe mode `kcal` is null and `caloriesRemaining` is 0 (the field stays, its value is
+ * not the day's remaining kilocalories): no kilocalorie figure goes into the content state (the confidence tier does).
+ */
+export type ScanActivityContent = {
+  caloriesRemaining: number;
+  isEdSafe: boolean;
+  stage: ScanActivityStage;
+  /** The captured still; null for a described meal. The real port copies it into the App Group. */
+  thumb: ThumbSource | null;
+  title: string | null;
+  kcal: number | null;
+  confidence: ScanActivityConfidence | null;
+  itemCount: number | null;
+  failureReason: string | null;
+};
 export type ScanActivityAttributes = { mealSlot: MealSlot };
 
-/** The Live Activity port (PL-12). The real implementation is U-43; the model only calls it. */
+/**
+ * The Live Activity port (PL-12). `start` runs when a scan starts and returns null when the system refuses.
+ * No call may throw into the scan: the model swallows a rejection.
+ */
 export interface ScanActivityPort {
   start(attributes: ScanActivityAttributes, content: ScanActivityContent): Promise<string | null>;
   update(activityId: string, content: ScanActivityContent): Promise<void>;

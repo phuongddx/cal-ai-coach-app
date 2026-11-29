@@ -10,10 +10,11 @@
  * button — the branch lives in the design components (invariant I7).
  */
 
-import { useEffect } from 'react';
+import { useContext, useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { SymbolView } from 'expo-symbols';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { ACTIVITY_MULTIPLIER, TargetsEngine } from '@coachcal/core';
 
@@ -37,8 +38,11 @@ const STROKE = size.ringCompactStroke;
 const RING_SIZE = size.ringCompact;
 
 export function GeneratingPlanScreen({ model }: { model: OnboardingModel }) {
-  useOnboardingModel(model);
+  const snapshot = useOnboardingModel(model);
   const { colors } = useTokens();
+  // The window's top inset from the app root's SafeAreaProvider; tests render
+  // without a provider and read 0, keeping the bare grid value.
+  const insetTop = useContext(SafeAreaInsetsContext)?.top ?? 0;
 
   useEffect(() => {
     model.beginGeneration();
@@ -46,17 +50,17 @@ export function GeneratingPlanScreen({ model }: { model: OnboardingModel }) {
 
   // The formula is the engine's own math over the draft — the same calls the
   // model's generation makes (ProjectionScreen reads the engine the same way).
-  const bmr = TargetsEngine.bmr(model.draft);
-  const tdee = TargetsEngine.tdee(bmr, model.draft.activityLevel);
-  const targets = TargetsEngine.targets(model.draft);
+  const bmr = TargetsEngine.bmr(snapshot.draft);
+  const tdee = TargetsEngine.tdee(bmr, snapshot.draft.activityLevel);
+  const targets = TargetsEngine.targets(snapshot.draft);
   const activityTitle =
-    LEVELS.find((entry) => entry.level === model.draft.activityLevel)?.title ?? model.draft.activityLevel;
-  const factor = ACTIVITY_MULTIPLIER[model.draft.activityLevel];
+    LEVELS.find((entry) => entry.level === snapshot.draft.activityLevel)?.title ?? snapshot.draft.activityLevel;
+  const factor = ACTIVITY_MULTIPLIER[snapshot.draft.activityLevel];
   // The pace line exists only where the quiz carries a pace (lose/gain); the
   // label names the engine's clamped pace, the value the plan's real delta.
   const pace = targets.paceKgPerWeek;
-  const showsPace = model.draft.requestedPaceKgPerWeek !== null;
-  const paceSign = model.draft.goal === 'gain' ? '+' : '−';
+  const showsPace = snapshot.draft.requestedPaceKgPerWeek !== null;
+  const paceSign = snapshot.draft.goal === 'gain' ? '+' : '−';
   const paceDelta = Math.abs(tdee - targets.dailyKcal);
 
   const radius = (RING_SIZE - STROKE) / 2;
@@ -69,9 +73,14 @@ export function GeneratingPlanScreen({ model }: { model: OnboardingModel }) {
       testID="onboarding.generating"
       style={[styles.root, { backgroundColor: colors.background }]}
     >
-      <View style={styles.rail}>
+      {/* The caption clears the status bar (run 46220838364: the rail sat at y=4,
+          inside the status bar, over the clock). */}
+      <View
+        testID="onboarding.generatingRail"
+        style={[styles.rail, { paddingTop: insetTop + space.xs }]}
+      >
         <Text style={[styles.stepCaption, { color: colors.text2 }]}>Step 8 of 9</Text>
-        <ProgressRail progress={model.progress} />
+        <ProgressRail progress={snapshot.progress} />
       </View>
       <View style={styles.content}>
         <View
@@ -162,7 +171,6 @@ const styles = StyleSheet.create({
   rail: {
     gap: space.sm,
     paddingHorizontal: space.lg,
-    paddingTop: space.xs,
   },
   stepCaption: {
     ...typography.footnote,

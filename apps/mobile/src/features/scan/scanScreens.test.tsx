@@ -16,6 +16,7 @@ jest.mock('react/jsx-runtime', () => {
 
 import { act, fireEvent, render, screen, userEvent, within } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { buildScanRequest } from '../../data/api/scanClient';
 import { darkColors, setEdSafeMode } from '../../design';
@@ -99,6 +100,23 @@ describe('ReviewSheetView (scan-review-light / dark / edsafe / longtitle)', () =
     expect(screen.getByTestId('scan.itemKcal.0')).toHaveTextContent('464 kcal');
     expect(screen.getByTestId('scan.itemKcal.1')).toHaveTextContent('86 kcal');
     expect(screen.getByText('Save to Lunch')).toBeOnTheScreen();
+  });
+
+  it('pads the header by the window top inset, so it starts below the status bar (U-72i)', async () => {
+    const insets = { top: 59, bottom: 34, left: 0, right: 0 };
+    await render(
+      <SafeAreaInsetsContext.Provider value={insets}>
+        <ReviewSheetView model={reviewModel()} onClose={() => {}} />
+      </SafeAreaInsetsContext.Provider>,
+    );
+    const pad = ReactNative.StyleSheet.flatten(screen.getByTestId('scan.headerPad').props.style);
+    expect(pad.paddingTop).toBe(59);
+  });
+
+  it('a bare render without a safe-area provider keeps the header at 0 top padding', async () => {
+    await render(<ReviewSheetView model={reviewModel()} onClose={() => {}} />);
+    const pad = ReactNative.StyleSheet.flatten(screen.getByTestId('scan.headerPad').props.style);
+    expect(pad.paddingTop ?? 0).toBe(0);
   });
 
   it('renders in dark scheme with the same content', async () => {
@@ -332,6 +350,26 @@ describe('ScanFlowView (scan-viewfinder, scan-404 and the phase switch)', () => 
       onSeePlans={() => {}}
     />
   );
+
+  // U-78 (correction after the review): leaving the flow is what ends an unfinished scan's Live Activity.
+  it('closing the review without saving ends the Live Activity once', async () => {
+    const activity = { start: jest.fn(async () => 'activity-1'), update: jest.fn(async () => undefined), end: jest.fn(async () => undefined) };
+    const api = new GateApi();
+    const model = makeModel({ api, activity, timing: { activityMaxMs: 60_000 } });
+    model.analyze({ thumb: null, request: buildScanRequest({ kind: 'photo', imageBase64: 'bW9jaw==' }) });
+    await waitUntil(() => activity.start.mock.calls.length === 1);
+    api.resumeAll(twoItemResponse());
+    await waitUntil(() => model.getState().phase.kind === 'review' && !model.getState().isAnalyzing);
+    await render(flow(model));
+    expect(activity.end).not.toHaveBeenCalled();
+    await act(async () => {
+      screen.unmount();
+    });
+    await waitUntil(() => activity.end.mock.calls.length === 1);
+    expect(activity.end).toHaveBeenCalledWith('activity-1');
+    await model.dispose();
+    expect(activity.end).toHaveBeenCalledTimes(1);
+  });
 
   it('capture shows the viewfinder with the fixture feed', async () => {
     await render(flow(makeModel({ api: new GateApi() })));

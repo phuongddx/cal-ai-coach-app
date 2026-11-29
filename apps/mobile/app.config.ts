@@ -14,11 +14,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   slug: 'coachcal',
   version: '1.0.0',
   orientation: 'portrait',
-  icon: './assets/images/icon.png',
+  // Store and marketing icon: the flat light PNG of the Ember ring — square, opaque (no alpha
+  // channel), 1024. The previous assets/images/icon.png was RGBA, which App Store Connect rejects.
+  icon: './assets/icon/AppIcon-light-1024.png',
   scheme: 'coachcal',
   userInterfaceStyle: 'automatic',
   ios: {
     bundleIdentifier: BUNDLE_ID,
+    // Icon Composer bundle of the Ember ring: SDK 58 copies it into the Xcode project and sets
+    // ASSETCATALOG_COMPILER_APPICON_NAME, so Dark, Clear and Tinted come from the file itself
+    // (docs/design/ember/icon/ICON-COMPOSER.md). The top-level icon above stays the flat PNG for
+    // tools that read one picture.
+    icon: './assets/icon/AppIcon.icon',
     deploymentTarget: '18.0',
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
@@ -72,7 +79,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-splash-screen',
       {
         backgroundColor: '#141210',
-        image: './assets/images/splash-icon.png',
+        // The splash keeps the ember background. The image is the flat light icon of 1024 px — the
+        // same ring and dot colours as the old 192 px brand tile, without the 3x upscale (the
+        // plugin resamples to 76, 152 and 228 px). The old mark (splash-icon.png) is gone;
+        // assets/brand/ember-ring.png stays: the sign-in tile (EntryStep.tsx) still requires it.
+        image: './assets/icon/AppIcon-light-1024.png',
         imageWidth: 76,
       },
     ],
@@ -126,7 +137,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
             displayName: 'CoachCal Calories',
             description: "Today's remaining kcal at a glance.",
             ios: {
-              supportedFamilies: ['systemSmall'],
+              // One widget, four families (U-78): home small and medium, Lock Screen circular and rectangular.
+              supportedFamilies: ['systemSmall', 'systemMedium', 'accessoryCircular', 'accessoryRectangular'],
               initialLayout: 'src/widgets/CaloriesWidget.tsx',
             },
           },

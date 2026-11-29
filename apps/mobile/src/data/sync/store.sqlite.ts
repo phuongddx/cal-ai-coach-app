@@ -17,7 +17,7 @@
  * this file maps between the meal wire shape and the Swift tables. The
  * `SyncStore` interface itself is unchanged, so the engine keeps working.
  */
-import { and, asc, eq, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 
 import type { Meal, MealRecord, PullResponse, SyncOperation } from '@coachcal/api-contract';
 import { decodeDiaryEntrySnapshot, type PullResponse as MergePullResponse } from '@coachcal/core';
@@ -203,19 +203,31 @@ export function createSqliteSyncStore(db: Db, options: SqliteSyncStoreOptions = 
      * Swift `dueOps`: FIFO, not quarantined, retry time passed or never set, at most `limit` rows. A row
      * whose snapshot does not decode (or whose table or kind is unsupported) is reported as
      * undecodable instead of being turned into a wire operation.
+     *
+     * One operation per record: before the batch is read, every older pending operation of a record
+     * that has a newer one is removed as superseded (`dropSupersededOperations`), whatever its retry
+     * time and wherever it would fall in the batches.
      */
     async dueOperations(limit, dueAt): Promise<DueBatch> {
-      const rows = await db
-        .select()
-        .from(pendingOps)
-        .where(
-          and(
-            eq(pendingOps.quarantined, false),
-            or(isNull(pendingOps.nextRetryAt), lte(pendingOps.nextRetryAt, toIso(new Date(dueAt)))),
-          ),
-        )
-        .orderBy(asc(pendingOps.createdAt), asc(pendingOps.opId))
-        .limit(limit);
+      // The coalescing (two selects and a delete) and the batch read are ONE transaction: a write of the same
+      // record cannot commit between them, whatever the driver does between statements. The wire meal of each
+      // upsert op is read after it (`outboxEntryForRow`: the mirror row and the detail row on `db`). The
+      // shipped driver runs every statement synchronously, so no statement of another writer runs between
+      // the COMMIT and those reads; an async driver would need the meals built on the transaction.
+      const rows = await inTransaction(db, async (tx) => {
+        await dropSupersededOperations(tx);
+        return tx
+          .select()
+          .from(pendingOps)
+          .where(
+            and(
+              eq(pendingOps.quarantined, false),
+              or(isNull(pendingOps.nextRetryAt), lte(pendingOps.nextRetryAt, toIso(new Date(dueAt)))),
+            ),
+          )
+          .orderBy(asc(pendingOps.createdAt), asc(pendingOps.opId))
+          .limit(limit);
+      });
       const operations: OutboxEntry[] = [];
       const undecodable: UndecodableOperation[] = [];
       for (const row of rows) {
@@ -395,6 +407,63 @@ function undecodableReason(row: typeof pendingOps.$inferSelect): string | null {
     return error instanceof Error ? error.message : 'the snapshot does not decode';
   }
   return null;
+}
+
+/** Ids per `IN (...)` list: far below SQLite's bound-variable limit. */
+const ID_CHUNK = 400;
+
+/**
+ * Removes the pending operations that a newer pending operation of the same record supersedes.
+ *
+ * An operation carries no payload of its own: `outboxEntryForRow` builds the wire meal of EVERY upsert from
+ * the current mirror row, so two pending upserts of one record travel as the same meal with the same
+ * `updatedAt`. The server applies the first and answers the second as a loser (its `updatedAt` is not
+ * greater than the one it just stored), and the acknowledgement of a loser rebuilds the mirror and the
+ * detail row from the wire (grams, confidence, scan id and source are lost). A tombstone behind an upsert,
+ * or an upsert behind a tombstone, has the same shape. The newest operation (the highest rowid: insertion
+ * order, whatever the clock said) already says everything the older ones say, so only it may travel.
+ *
+ * Only operations that are not quarantined take part in the groups (a dead letter stays for the person to
+ * see), and the survivor of a group is its newest row that decodes: an undecodable row that sits AFTER it
+ * keeps counting its attempts and never costs a valid older operation its place, but an undecodable row
+ * that sits BEFORE it is deleted with the rest, so it never reaches the poison path or the dead-letter
+ * list while a newer valid operation of the record exists. A group is keyed by `record_id` alone, not by
+ * table and record. A record whose rows are all undecodable keeps them all.
+ *
+ * It runs on the handle of the transaction `dueOperations` opens (it takes no transaction of its own), so
+ * the selects, the delete and the batch read that follows are one unit. Nothing is deleted when no record
+ * has two operations.
+ */
+async function dropSupersededOperations(db: Db): Promise<void> {
+  const crowded = db
+    .select({ recordId: pendingOps.recordId })
+    .from(pendingOps)
+    .where(eq(pendingOps.quarantined, false))
+    .groupBy(pendingOps.recordId)
+    .having(sql`count(*) > 1`);
+  const rows = await db
+    .select()
+    .from(pendingOps)
+    .where(and(eq(pendingOps.quarantined, false), inArray(pendingOps.recordId, crowded)))
+    .orderBy(asc(sql`rowid`));
+  if (rows.length === 0) return;
+
+  const byRecord = new Map<string, Array<typeof pendingOps.$inferSelect>>();
+  for (const row of rows) byRecord.set(row.recordId, [...(byRecord.get(row.recordId) ?? []), row]);
+
+  const superseded: string[] = [];
+  for (const group of byRecord.values()) {
+    let newest = -1;
+    group.forEach((row, index) => {
+      if (undecodableReason(row) === null) newest = index;
+    });
+    for (const row of group.slice(0, Math.max(newest, 0))) superseded.push(row.opId);
+  }
+  if (superseded.length === 0) return;
+
+  for (let start = 0; start < superseded.length; start += ID_CHUNK) {
+    await db.delete(pendingOps).where(inArray(pendingOps.opId, superseded.slice(start, start + ID_CHUNK)));
+  }
 }
 
 async function decodableEntries(db: Db, rows: Array<typeof pendingOps.$inferSelect>): Promise<OutboxEntry[]> {

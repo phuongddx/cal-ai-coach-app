@@ -6,9 +6,11 @@ Jest files are in `apps/mobile/src/features/scan/`: `scanKcalParity.test.ts`, `s
 `scanModelTransitions.test.ts` (46 cases), `scanScreens.test.tsx` (35), `scanCapture.test.ts` (9).
 U-72 restyled every screen on Ember (frames in `docs/design/ember/frames`, Describe and Report frames from Designer round 3); see `findings/U-72.md`.
 
-**Simulator evidence: not captured.** The machine has no iOS Simulator runtime and no devices
-(`xcrun simctl list runtimes` and `list devices` print empty headers; `xcrun simctl runtime list`: 0 disk images).
-Every "screenshot" cell below is therefore `not captured`; the proof is the Jest case. See `findings/U-30.md`.
+**Simulator evidence: captured in U-72e (the machine, iPhone 17 Pro, iOS 26.4, `--ccFixtureCapture`).** The 14 pictures are listed in
+the section "U-72e Simulator evidence" at the end of this file, next to their Ember frames in
+`docs/rn-migration/evidence/ember/U-72e.md`; differences are in `findings/U-72e.md`. The "screenshot not captured" cells below
+date from U-30 and U-72 (no Simulator runtime then); the section at the end replaces them, and the Jest cases stay the proof of the
+behaviour. See `findings/U-30.md`.
 
 ## SC-01 State machine (ScanModel.swift, ScanFlowView.swift)
 
@@ -68,6 +70,8 @@ Differences from Swift in SC-02 (intentional):
 | Long title stays one line, editable | same | `ReviewSheetView.tsx` | screens: "keeps a long meal title editable on one line" |
 | Grams pill opens the ruler editor (one open at a time); increment / decrement recompute kcal | same | same | screens: `testGramsStepperRecomputesKcal`; "tapping the grams pill of another item opens its editor and collapses the first" |
 | Retake / Close | same | same | screens: "retake and close call back" |
+| "Add a missing item" ghost row (`scan.addItem`, shown when the route passes `renderPicker`) opens the diary food search as a picker; a picked row becomes one more item with its serving grams (100 g without), the per-100g values of the row (per-serving custom foods converted; their kcal read from the serving figures, so an exact n.5 stays exact; a per-serving food saved without a serving weight opens at 100 g, the person sets the grams and the kilocalories are the row's at that weight), kcal recomputed from the grams, total and macros following; Save writes it as one more detail (`source: manual`, no confidence, no scan id) (U-72c) | ReviewSheetView (picker flow of U-72b item 4) | `ReviewSheetView.tsx`, `scanModel.ts` (`addItem`), `foodSearchModel.ts` (carbs / fat / fibre on the row) | `scanPicker.test.tsx` (14 cases: 10 red then green in U-72c, 2 in U-75n for the half point, 2 in U-86 for a per-serving row without a serving weight) |
+| Every figure of the review comes from the `ScanState.review` snapshot, not from model methods read in render (React Compiler, U-72c) | ReviewSheetView | `scanTypes.ts` (`ReviewFigures`), `scanModel.ts` (`reviewFiguresOf`), `ReviewSheetView.tsx` | screens under `npm run test:compiler`: `testGramsStepperRecomputesKcal`, "Remove item drops an unresolved item…" |
 | Save to chosen meal | same | same | screens: "Save to the chosen meal runs one save…" |
 | Quota sheet on frames 17 / 56 (U-72b): backdrop, `Sheet`, close glass button, 64 pt tile, "You've used this week's N free scans", "Scans reset <weekday>. You can still log anything by search, barcode or description, for free.", dock "See plans" and "Log manually, free". N and the weekday come from the 402 entitlement; with none the sheet names no number and no day. "See plans" calls `onSeePlans` and the route opens `/plans`; the local plans sheet is gone | QuotaReachedView | `QuotaReachedView.tsx`, `app/scan/index.tsx`, `scanCopy.ts` (`resetWeekday`) | screens: "shows the quota copy from the server entitlement…", "the limit and the reset day come from the entitlement…", "without an entitlement the sheet names no number and no day", "See plans hands off to the route…", "Log manually hands off to the route", "the close button hands the close to the route" |
 | Report sent: success-tint tile and success check, 520 pt sheet with the dock at the bottom (frame 77, look only; copy says the report is saved on this device) | CorrectionCaptureView | `CorrectionCaptureView.tsx` | screens: "Report a problem records the reason and note…" (tile tint) |
@@ -102,18 +106,32 @@ Differences from Swift in SC-02 (intentional):
 
 ## PL-12 Live Activity port (start, update, end)
 
+U-78 stage A. The activity follows the scan, not the save (owner decision).
+
 | Behavior | Swift source | TS file | Proof |
 |---|---|---|---|
-| Starts after save with calories remaining and the ED-safe flag | ScanModel.startLiveActivity | `scanModel.ts`, `scanActivity.ts` (no-op) | transitions: "the Live Activity starts after the save…" |
-| Ends when its lifetime runs out | ScanModel | same | "the Live Activity ends itself when its lifetime runs out" |
+| Starts when a scan starts, in the processing state, with the ED-safe flag and the captured still (none for describe-by-text) | ScanModel.startLiveActivity | `scanModel.ts`, `scanActivity.ts` | transitions: "the Live Activity starts when the scan starts, in the processing state, with the ED-safe flag"; "a describe-by-text scan starts the activity without a thumb" |
+| Updates to ready (title, kcal, confidence tier; no kcal under ED-safe) or failed (reason) | none (Swift never updated) | same | "the result updates the activity to ready…"; "in ED-safe mode the ready update carries no kcal but keeps the confidence tier and the item count"; "under ED-safe the content state carries caloriesRemaining 0 and a normal one carries the real figure"; "a failed analysis updates the activity to failed with the reason" |
+| Ends on save, cancel, retake, new scan, dispose and a quota refusal; leaving the review without a save calls `dispose` (`ScanFlowView` cleanup) | ScanModel | same, `ScanFlowView.tsx` | "save ends the activity"; "cancelling the analysis ends the activity"; "retake, a new scan and dispose each end the activity once"; "a quota refusal ends the activity…"; screens: "closing the review without saving ends the Live Activity once"; "undo touches no activity: the save already ended it" |
+| Ends itself at the 8 h bound (stale date, app timer, sweep before the next start) | ScanModel (60 s after save) | same | "the activity ends itself at the 8 h bound"; "the default bound is eight hours" |
+| A start that resolves after its scan ended ends itself; a second scan ends the first | — | same | "an activity that finishes starting after the scan ended is ended at once"; "a second scan ends the first activity…" |
 | Refused activity is silent | ScanModel | same | "a refused Live Activity is silent" |
-| `update` unused by the model (as in Swift) | — | `scanActivity.ts` | — |
-| Native implementation | CoachCalLiveActivityAttributes | none | U-43 |
+| Real port over expo-widgets: a 168 px copy of the still in the App Group (removed on `end`, on a refused start, at a sweep of its instance, and when 8 h old), deep link `coachcal://scan`, null without the native module | CoachCalLiveActivityAttributes | `scanActivity.ts` (`createScanActivity`, `liveScanActivity`) | `scanActivity.test.ts` (18 tests) |
+| The app start ends an activity a killed app left and drops copies older than 8 h; it never ends the scan this process runs | none | `scanActivity.ts` (`sweep`), `binding.ts` | `scanActivity.test.ts` "the app-start sweep …"; `binding.test.ts` "sweeps once when the app starts" |
+| The Ember layouts: processing, ready, failed, Dynamic Island regions, ED-safe without a kcal figure | CoachCalLiveActivityWidget | `src/widgets/ScanLiveActivity.tsx` | `ScanLiveActivity.test.tsx` (26 tests); on a device (U-78b, iOS 26.4 Simulator): ready, ED-Safe and failed seen on the Lock Screen, expanded Island seen; processing and the compact island not seen; details in `evidence/ember/U-78.md` |
+
+Rule 22: the three activity tests of U-30 changed as tabulated in `findings/U-78.md`.
 
 ## DB-01 (Today after save, quit, relaunch)
 
 Not captured (no Simulator runtime). Jest covers the repository write path: "save then undo on the real repositories
 leaves the same single-call write" (sql.js). The `expo-sqlite` device path is still unevidenced.
+
+## U-72c identifier changes
+
+Added: `scan.addItem` (the ghost row "Add a missing item"). The picker is the diary food search, so it shows that screen's
+own identifiers (`search`, `search.field`, `search.addRow.<id>`, ...). A picked item is an ordinary `scan.item.<id>` with
+`scan.itemKcal.<id>`, `scan.grams.<id>` and its editor. Removed: none.
 
 ## U-72 identifier changes
 
@@ -130,3 +148,19 @@ Unchanged: `scan.fixIssue.<id>`, `scan.correction.sheet`, `scan.correction.close
 `scan.correction.save`, `scan.correction.kind.<kind>`, `scan.grams.<id>` (now the collapsed pill),
 `scan.itemKcal.<id>`, `scan.analyzing`, `scan.cancel`, `scan.describeTitle`, `scan.describeField`,
 `scan.describeSubmit`, `scan.quota*`.
+
+## U-72e Simulator evidence (unit U-72m, 2026-11-29)
+
+Flow `scripts/rn/evidence/flows/ember-u-72e.sh` on the machine, transcript `docs/rn-migration/evidence/transcripts/ember-u-72e.txt` (0 failed).
+
+| Row | Screen | Picture under `docs/rn-migration/evidence/` | Frame | State |
+|---|---|---|---|---|
+| SC-01 | capture, review, save end to end; kcal rule 464 to 508 | `SC-06/u72e-kcal-508.png`, `SC-07/u72e-saved.png` | 03, 06 | shot |
+| SC-02 | viewfinder, four mode chips | `SC-01/u72e-viewfinder.png`, `SC-02/u72e-viewfinder-describe-chip.png` | 01 | shot (identical pictures, derived second row) |
+| SC-03 | Analyzing | `SC-03/u72e-analyzing.png` | 02 | derived: the fixture answers before the screen draws; the picture is the review |
+| SC-04 | Review light, dark with a needs-review item, ED-Safe, High Contrast | `SC-04/u72e-review-light.png`, `-dark-unresolved.png`, `-ed-safe.png`, `-high-contrast.png` | 03, 04, 05 | shot (High Contrast derived next to 03) |
+| SC-05 | Describe typing light and dark, estimating | `SC-05/u72e-describe-typing-light.png`, `-typing-dark.png`, `-estimating.png` | 72, 73, 74 | typing shot with the software keyboard; estimating derived (the review of the text scan) |
+| SC-06 | Report a problem light and dark, confirmation, kcal proof | `SC-06/u72e-report-sheet.png`, `-report-sheet-dark.png`, `-report-saved.png`, `-kcal-508.png` | 75, 76, 77 | shot |
+| SC-07 | Saved with Undo | `SC-07/u72e-saved.png` | 06 | shot |
+
+The Review header starts below the status bar since U-72i (`ReviewSheetView.tsx` pads it by the window's top inset; `findings/U-72e.md`); the other open differences of the app (file and line) are listed in `findings/U-72e.md`.

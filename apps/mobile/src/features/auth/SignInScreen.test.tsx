@@ -86,7 +86,7 @@ describe('sign in screen', () => {
   // SignInFlowTests.testTappingAppleStartsTheAppleFlow (the system sheet is expo-apple-authentication's)
   it('tapping Apple starts the Apple sign in and hands the session on', async () => {
     const { services, onSignedIn } = await renderScreen();
-    fireEvent(await screen.findByTestId('auth.signInApple'), 'press');
+    await fireEvent(await screen.findByTestId('auth.signInApple'), 'press');
     await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith(session));
     expect(services.signInWithApple).toHaveBeenCalledTimes(1);
   });
@@ -175,7 +175,7 @@ describe('sign in screen', () => {
       throw authError('incompleteCredential');
     });
     await renderScreen(makeServices({ signInWithApple }));
-    fireEvent(await screen.findByTestId('auth.signInApple'), 'press');
+    await fireEvent(await screen.findByTestId('auth.signInApple'), 'press');
     expect(await screen.findByText('Sign-in did not return a usable credential. Please try again.')).toBeOnTheScreen();
   });
 
@@ -210,7 +210,7 @@ describe('sign in screen', () => {
     await waitFor(() => expect(screen.getByTestId('auth.form').props.pointerEvents).toBe('none'));
     // the e-mail entry point is one tap away on this step; Send code lives on the next one
     expect(screen.getByRole('button', { name: 'Continue with email' }).props.accessibilityState.disabled).toBe(true);
-    fireEvent.press(screen.getByText('Continue with Google'));
+    await fireEvent.press(screen.getByText('Continue with Google'));
     expect(signInWithGoogle).toHaveBeenCalledTimes(1);
 
     finish(session);

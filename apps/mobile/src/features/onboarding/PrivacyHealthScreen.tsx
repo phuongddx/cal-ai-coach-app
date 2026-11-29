@@ -37,7 +37,7 @@ import { useOnboardingModel } from './useOnboardingModel';
 import type { OnboardingModel } from './onboardingModel';
 
 export function PrivacyHealthScreen({ model }: { model: OnboardingModel }) {
-  useOnboardingModel(model);
+  const snapshot = useOnboardingModel(model);
   const { colors } = useTokens();
   const [showConnectNote, setShowConnectNote] = useState(false);
   // The design flag is the single source of the switch value (the Settings
@@ -48,7 +48,7 @@ export function PrivacyHealthScreen({ model }: { model: OnboardingModel }) {
     <StepScaffold
       title="Privacy & Health"
       subtitle="Your data, your choice"
-      progress={model.progress}
+      progress={snapshot.progress}
       ctaTitle="Skip for now"
       action={() => model.advance()}
     >
@@ -81,23 +81,27 @@ export function PrivacyHealthScreen({ model }: { model: OnboardingModel }) {
                 rethrows; this catch is the handler's guard so no rejection is
                 ever unhandled), then the design flag applies at once. The
                 switch's value IS the design flag, so it shows the state that
-                is really applied. */}
+                is really applied. The accessibility label is what assistive
+                tech and the harness dump name the switch by (run 46220838364:
+                the unlabeled switch appeared nowhere in the dump, so the
+                evidence flow could only tap the row's right edge blind). */}
             <Switch
               value={safePolicyOn}
               onValueChange={(on) => {
                 void model.setSafeModePolicy(on).catch(() => undefined);
               }}
               trackColor={{ true: colors.fat, false: undefined }}
+              accessibilityLabel="ED-Safe mode"
               testID="onboarding.edSafeToggle"
             />
           </View>
         </SettingsGroup>
-        {model.safePolicyWriteError !== null && (
+        {snapshot.safePolicyWriteError !== null && (
           <View testID="onboarding.edSafeError">
             {/* RN-only, as in Settings: the stored write is an async database
                 write that can fail, and the screen says so instead of silently
                 keeping a dead switch. */}
-            <BannerNote text={model.safePolicyWriteError} />
+            <BannerNote text={snapshot.safePolicyWriteError} />
           </View>
         )}
         <View style={styles.promise}>

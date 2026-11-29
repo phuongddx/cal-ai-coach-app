@@ -17,25 +17,31 @@ import type { CoachCalApi } from '../../data/api/scanClient';
 import { buildScanRequest, isScanApiError } from '../../data/api/scanClient';
 import type { DiaryEntry, EntryDetailUpsert } from '../../data/repos/diaryEntryRepository';
 import { newUuid } from '../../data/sync/uuid';
-import { noopScanActivity } from './scanActivity';
+import { confidenceTier } from '../../design/components/ConfidenceBadge';
+import { ACTIVITY_MAX_MS, activityFailureReason, noopScanActivity } from './scanActivity';
 import {
   MEAL_SLOTS,
   type CorrectionKind,
   type MealSlot,
+  type PickedFood,
   type ResultItem,
+  type ReviewFigures,
+  type ScanActivityContent,
   type ScanActivityPort,
   type ScanCapture,
+  type ScanItem,
   type ScanPersistence,
   type ScanState,
+  type ScanStateInput,
   type ThumbSource,
 } from './scanTypes';
 
 export type ScanModelTiming = {
-  /** The Live Activity ends itself this long after the save (60 s). */
-  activityLifetimeMs: number;
+  /** The Live Activity ends itself this long after it started (8 h), if nothing ended it first. */
+  activityMaxMs: number;
 };
 
-export const DEFAULT_TIMING: ScanModelTiming = { activityLifetimeMs: 60_000 };
+export const DEFAULT_TIMING: ScanModelTiming = { activityMaxMs: ACTIVITY_MAX_MS };
 
 export type ScanModelOptions = {
   api: CoachCalApi;
@@ -62,49 +68,115 @@ const INITIAL_TITLE = 'Scanned meal';
 // ---------------------------------------------------------------------------
 
 /** Deterministic recompute from CURRENT grams — never the fixture's kcal. */
-export function itemKcalOf(state: ScanState, itemId: number): number {
+export function itemKcalOf(state: ScanStateInput, itemId: number): number {
   const found = state.result?.items.find((candidate) => candidate.id === itemId);
-  return found === undefined ? 0 : KcalArithmetic.mealKcal(found.source.per100g.kcal, found.grams);
+  if (found === undefined) return 0;
+  // A picked per-serving food reads its kcal from the serving figures (exact at an n.5); every other item from per-100g.
+  return found.serving === null
+    ? KcalArithmetic.mealKcal(found.source.per100g.kcal, found.grams)
+    : KcalArithmetic.mealKcalFromServing(found.serving.kcal, found.serving.grams, found.grams);
 }
 
-export function mealKcalOf(state: ScanState): number {
+export function mealKcalOf(state: ScanStateInput): number {
   return (state.result?.items ?? []).reduce((total, candidate) => total + itemKcalOf(state, candidate.id), 0);
 }
 
 /** Protein, carbs and fat of the meal from the CURRENT grams, whole grams (the review's macro dots). */
-export function mealMacrosOf(state: ScanState): { proteinG: number; carbsG: number; fatG: number } {
+export function mealMacrosOf(state: ScanStateInput): { proteinG: number; carbsG: number; fatG: number } {
   const items = state.result?.items ?? [];
   const sum = (pick: (per100g: ResultItem['source']['per100g']) => number): number =>
     Math.round(items.reduce((total, candidate) => total + KcalArithmetic.macroGrams(pick(candidate.source.per100g), candidate.grams), 0));
   return { proteinG: sum((per100g) => per100g.proteinG), carbsG: sum((per100g) => per100g.carbsG), fatG: sum((per100g) => per100g.fatG) };
 }
 
-export function hasHiddenFat(state: ScanState): boolean {
+export function hasHiddenFat(state: ScanStateInput): boolean {
   return state.result?.items.some((candidate) => candidate.source.hiddenFatLikely) ?? false;
 }
 
 /** The chip's "+{kcal} added": the recomputed contribution of the not-fully-visible items already in the total. */
-export function hiddenFatAddedKcal(state: ScanState): number {
+export function hiddenFatAddedKcal(state: ScanStateInput): number {
   return (state.result?.items ?? [])
     .filter((candidate) => candidate.source.hiddenFatLikely)
     .reduce((total, candidate) => total + itemKcalOf(state, candidate.id), 0);
 }
 
-export function hasUnresolved(state: ScanState): boolean {
+export function hasUnresolved(state: ScanStateInput): boolean {
   return state.result?.items.some((candidate) => candidate.isUnresolved) ?? false;
 }
 
 /** How many items still need the user's answer: the count the disabled Save names ("Resolve 1 item to save"). */
-export function unresolvedCount(state: ScanState): number {
+export function unresolvedCount(state: ScanStateInput): number {
   return state.result?.items.filter((candidate) => candidate.isUnresolved).length ?? 0;
 }
 
-export function isSaveEnabled(state: ScanState): boolean {
+export function isSaveEnabled(state: ScanStateInput): boolean {
   return state.result !== null && state.result.items.length > 0 && !hasUnresolved(state) && !state.isAnalyzing && !state.isSaving && state.savedEntryIds.length === 0;
 }
 
-function initialState(mealSlot: MealSlot): ScanState {
+/**
+ * Every figure the review draws, from the CURRENT grams. Computed once per change and published in the
+ * snapshot, so a view reads a value, never a method of the (stable, mutable-looking) model.
+ */
+export function reviewFiguresOf(state: ScanStateInput): ReviewFigures {
+  const itemKcal: Record<number, number> = {};
+  for (const candidate of state.result?.items ?? []) itemKcal[candidate.id] = itemKcalOf(state, candidate.id);
   return {
+    itemKcal,
+    mealKcal: mealKcalOf(state),
+    macros: mealMacrosOf(state),
+    hasHiddenFat: hasHiddenFat(state),
+    hiddenFatAddedKcal: hiddenFatAddedKcal(state),
+    hasUnresolved: hasUnresolved(state),
+    unresolvedCount: unresolvedCount(state),
+    isSaveEnabled: isSaveEnabled(state),
+  };
+}
+
+function withReview(input: ScanStateInput): ScanState {
+  return { ...input, review: reviewFiguresOf(input) };
+}
+
+/**
+ * "Add a missing item": a picked catalog row as an item of the review. A per-serving custom food is converted
+ * to per-100g so that its serving still reads the kcal of the serving; the figures are kept exact (not rounded
+ * to whole kcal like a server item) because they are the person's own. The row's serving is the first guess of
+ * the grams (100 g without one); kcal and macros are then recomputed from the grams like every item (I6).
+ * The kcal of a per-serving food is read from its serving figures (`mealKcalFromServing`), not from the
+ * fractional per-100g value, which can read 1 kcal low at an exact n.5; its macros stay on per-100g.
+ */
+function pickedScanItem(food: PickedFood): { source: ScanItem; serving: ResultItem['serving'] } {
+  const serving = food.servingGrams !== null && food.servingGrams > 0 ? food.servingGrams : null;
+  const scale = food.basis === 'per_serving' && serving !== null ? 100 / serving : 1;
+  const per100g = {
+    kcal: food.kcal * scale,
+    proteinG: food.proteinG * scale,
+    carbsG: (food.carbsG ?? 0) * scale,
+    fatG: (food.fatG ?? 0) * scale,
+    fiberG: (food.fiberG ?? 0) * scale,
+  };
+  const grams = serving ?? 100;
+  // Only a per-serving food with a serving weight keeps its serving figures; a catalog food or one without a weight stays per 100 g.
+  const keptServing = food.basis === 'per_serving' && serving !== null ? { kcal: food.kcal, grams: serving } : null;
+  const source: ScanItem = {
+    label: food.name,
+    grams,
+    gramsBasis: serving === null ? 'estimated' : 'packaged-serving',
+    confidence: 1,
+    hiddenFatLikely: false,
+    source: 'none',
+    per100g,
+    kcal: keptServing === null ? KcalArithmetic.mealKcal(per100g.kcal, grams) : KcalArithmetic.mealKcalFromServing(keptServing.kcal, keptServing.grams, grams),
+    proteinG: KcalArithmetic.macroGrams(per100g.proteinG, grams),
+    carbsG: KcalArithmetic.macroGrams(per100g.carbsG, grams),
+    fatG: KcalArithmetic.macroGrams(per100g.fatG, grams),
+    fiberG: KcalArithmetic.macroGrams(per100g.fiberG, grams),
+    unresolved: false,
+  };
+  return { source, serving: keptServing };
+}
+
+function initialState(mealSlot: MealSlot): ScanState {
+  return withReview({
     phase: { kind: 'capture' },
     result: null,
     isAnalyzing: false,
@@ -119,7 +191,7 @@ function initialState(mealSlot: MealSlot): ScanState {
     goalKcal: null,
     streakCount: null,
     freezesLeft: 0,
-  };
+  });
 }
 
 export function createScanModel(options: ScanModelOptions) {
@@ -132,10 +204,17 @@ export function createScanModel(options: ScanModelOptions) {
   const listeners = new Set<Listener>();
   // `analyzeTask`/`workTask` of the Swift model: a generation, bumped on cancel and on every start.
   let generation = 0;
+  // The scan's Live Activity: `activitySession` is bumped by every start and every end, so a start that
+  // resolves after its scan ended can tell it is stale and ends itself.
   let activityId: string | null = null;
+  let activitySession = 0;
+  let activityStarted: Promise<string | null> | null = null;
+  let activityTimer: ReturnType<typeof setTimeout> | null = null;
+  // The next item id of the review: a counter, so an id is never reused after a removal.
+  let nextItemId = 0;
 
-  function set(patch: Partial<ScanState>): void {
-    state = { ...state, ...patch };
+  function set(patch: Partial<ScanStateInput>): void {
+    state = withReview({ ...state, ...patch });
     for (const listener of listeners) listener();
   }
 
@@ -146,6 +225,7 @@ export function createScanModel(options: ScanModelOptions) {
     generation += 1;
     const mine = generation;
     set({ isAnalyzing: true, phase: { kind: 'analyzing' }, ...(thumb === undefined ? {} : { captureThumb: thumb }) });
+    startScanActivity();
     // The API call starts at once; a synchronous throw is a failed call, like a thrown Swift Task.
     const work = (async () => api.analyzeFood(request))();
     void finishAnalyzing(work, mine);
@@ -180,6 +260,7 @@ export function createScanModel(options: ScanModelOptions) {
   function cancelAnalyzing(): void {
     if (!state.isAnalyzing) return;
     generation += 1;
+    void endScanActivity();
     set({ phase: { kind: 'capture' }, isAnalyzing: false });
   }
 
@@ -192,12 +273,16 @@ export function createScanModel(options: ScanModelOptions) {
       grams: source.grams,
       isUnresolved: source.unresolved,
       correction: null,
+      isPicked: false,
+      serving: null,
     }));
+    nextItemId = items.length;
     set({
       result: { scanId: response.scanId, items, scanConfidence: response.scanConfidence },
       mealTitle: INITIAL_TITLE,
       phase: { kind: 'review' },
     });
+    updateScanActivity('ready');
   }
 
   function route(error: unknown): void {
@@ -205,10 +290,13 @@ export function createScanModel(options: ScanModelOptions) {
     if (isScanApiError(error) && error.kind === 'envelope' && error.code === 'FREE_LIMIT_REACHED') {
       // The limit and the reset day belong to the server: an envelope without an entitlement yields none.
       set({ phase: { kind: 'quotaReached', entitlement: error.entitlement ?? null } });
+      void endScanActivity();
     } else if (isScanApiError(error) && error.isBarcodeNotFound) {
       set({ phase: { kind: 'failed', failure: 'barcodeNotFound' } });
+      updateScanActivity('failed');
     } else {
       set({ phase: { kind: 'failed', failure: 'analysisFailure' } });
+      updateScanActivity('failed');
     }
   }
 
@@ -218,14 +306,17 @@ export function createScanModel(options: ScanModelOptions) {
   }
 
   function retry(): void {
+    void endScanActivity();
     set({ phase: { kind: 'capture' } });
   }
 
   function retake(): void {
+    void endScanActivity();
     set({ result: null, captureThumb: null, phase: { kind: 'capture' } });
   }
 
   function startNewScan(): void {
+    void endScanActivity();
     set({ result: null, captureThumb: null, savedEntryIds: [], savedKcal: null, phase: { kind: 'capture' } });
   }
 
@@ -263,6 +354,21 @@ export function createScanModel(options: ScanModelOptions) {
     set({ result: { ...result, items: result.items.filter((candidate) => candidate.id !== itemId) } });
   }
 
+  /**
+   * "Add a missing item": the picked row joins the review as one more item. Returns its id (never reused after
+   * a removal), or null when there is no review to add to.
+   */
+  function addItem(food: PickedFood): number | null {
+    const result = state.result;
+    if (result === null) return null;
+    const id = nextItemId;
+    nextItemId += 1;
+    const { source, serving } = pickedScanItem(food);
+    const added: ResultItem = { id, source, grams: source.grams, isUnresolved: false, correction: null, isPicked: true, serving };
+    set({ result: { ...result, items: [...result.items, added] } });
+    return id;
+  }
+
   // MARK: - Save / Undo
 
   async function save(): Promise<void> {
@@ -297,11 +403,12 @@ export function createScanModel(options: ScanModelOptions) {
             carbsG: KcalArithmetic.macroGrams(per100g.carbsG, candidate.grams),
             fatG: KcalArithmetic.macroGrams(per100g.fatG, candidate.grams),
             fiberG: KcalArithmetic.macroGrams(per100g.fiberG, candidate.grams),
-            confidence: candidate.source.confidence,
+            // A picked catalog food was chosen, not estimated: no confidence and no scan behind it.
+            confidence: candidate.isPicked ? null : candidate.source.confidence,
             hiddenFatLikely: candidate.source.hiddenFatLikely,
-            source: 'scan',
+            source: candidate.isPicked ? 'manual' : 'scan',
             unresolved: candidate.isUnresolved,
-            scanId: result.scanId,
+            scanId: candidate.isPicked ? null : result.scanId,
           },
         };
       });
@@ -312,7 +419,7 @@ export function createScanModel(options: ScanModelOptions) {
       set({ savedKcal: mealKcalOf(state), phase: { kind: 'saved' } });
       await persistSavedMeal();
       await loadSavedContext();
-      await startBoundedLiveActivity();
+      await endScanActivity();
     } catch {
       // Local-first write failure keeps the review open so Save can retry from a clean slate: the
       // rolled-back transaction left nothing behind.
@@ -337,7 +444,6 @@ export function createScanModel(options: ScanModelOptions) {
     notify?.();
     set({ savedEntryIds: [], savedKcal: null, phase: { kind: 'review' } });
     isUndoing = false;
-    await endLiveActivityImmediately();
     await loadSavedContext();
   }
 
@@ -380,32 +486,68 @@ export function createScanModel(options: ScanModelOptions) {
     }
   }
 
-  /**
-   * ENG-04: a bounded Live Activity right after a successful save that ends itself ~60 s later; undo
-   * can shorten that window. A refusal is silent: Live Activities are optional.
-   */
-  async function startBoundedLiveActivity(): Promise<void> {
+  // MARK: - Live Activity (U-78)
+
+  /** What the activity shows right now. The ED-safe flag is read per call; in ED-safe mode no figure goes out: `kcal` is null and
+   * `caloriesRemaining` is 0 (the field keeps its name, the contract of the App Group payload). */
+  function activityContent(stage: ScanActivityContent['stage']): ScanActivityContent {
+    const isEdSafe = options.readIsEdSafe?.() ?? false;
     const remaining = state.todayKcal === null ? 0 : (state.goalKcal ?? 0) - state.todayKcal;
-    const started = await activity
-      .start({ mealSlot: state.mealSlot }, { caloriesRemaining: remaining, isEdSafe: options.readIsEdSafe?.() ?? false })
-      .catch(() => null);
-    if (started === null) return;
-    activityId = started;
-    // Each activity ends itself on its own timer, independent of what the shared slot holds now: a
-    // second scan saved before the timer fires must not orphan this one or end the newer one.
-    const timer = setTimeout(() => {
-      if (activityId === started) activityId = null;
-      void activity.end(started).catch(() => undefined);
-    }, timing.activityLifetimeMs);
-    // A pending 60 s timer must never hold a Node process (tests, scripts) open.
-    (timer as unknown as { unref?: () => void }).unref?.();
+    const ready = stage === 'ready' && state.result !== null;
+    const failure = state.phase.kind === 'failed' ? state.phase.failure : 'analysisFailure';
+    return {
+      caloriesRemaining: isEdSafe ? 0 : remaining,
+      isEdSafe,
+      stage,
+      thumb: state.captureThumb,
+      title: ready ? state.mealTitle : null,
+      kcal: ready && !isEdSafe ? state.review.mealKcal : null,
+      confidence: ready && state.result !== null ? confidenceTier(state.result.scanConfidence) : null,
+      itemCount: ready && state.result !== null ? state.result.items.length : null,
+      failureReason: stage === 'failed' ? activityFailureReason(failure) : null,
+    };
   }
 
-  async function endLiveActivityImmediately(): Promise<void> {
-    if (activityId === null) return;
+  /** Starts when the scan starts. A refusal (or a throw) is silent: Live Activities are optional. */
+  function startScanActivity(): void {
+    void endScanActivity();
+    activitySession += 1;
+    const mine = activitySession;
+    const started = (async () => activity.start({ mealSlot: state.mealSlot }, activityContent('processing')))().catch(() => null);
+    activityStarted = started;
+    void started.then((id) => {
+      if (id === null) return;
+      if (mine !== activitySession) {
+        // The scan ended while the system was still starting it.
+        void activity.end(id).catch(() => undefined);
+        return;
+      }
+      activityId = id;
+      // Bounded: if nothing ended it, it ends itself. A pending timer must never hold a Node process open.
+      activityTimer = setTimeout(() => void endScanActivity(), timing.activityMaxMs);
+      (activityTimer as unknown as { unref?: () => void }).unref?.();
+    });
+  }
+
+  function updateScanActivity(stage: ScanActivityContent['stage']): void {
+    const started = activityStarted;
+    if (started === null) return;
+    const mine = activitySession;
+    const content = activityContent(stage);
+    void started.then((id) => {
+      if (id !== null && mine === activitySession) void activity.update(id, content).catch(() => undefined);
+    });
+  }
+
+  /** Ends the current activity, once. A start still in flight sees the bumped session and ends itself. */
+  async function endScanActivity(): Promise<void> {
+    activitySession += 1;
+    if (activityTimer !== null) clearTimeout(activityTimer);
+    activityTimer = null;
+    activityStarted = null;
     const current = activityId;
     activityId = null;
-    await activity.end(current).catch(() => undefined);
+    if (current !== null) await activity.end(current).catch(() => undefined);
   }
 
   return {
@@ -427,21 +569,26 @@ export function createScanModel(options: ScanModelOptions) {
     setGrams,
     captureCorrection,
     removeItem,
+    addItem,
     setMealTitle: (title: string) => set({ mealTitle: title }),
     setMealSlot: (slot: MealSlot) => set({ mealSlot: MEAL_SLOTS.includes(slot) ? slot : state.mealSlot }),
     setDescribeText: (text: string) => set({ describeText: text }),
 
     save,
     undo,
+    /** The screen is going away: the Live Activity of an unfinished scan ends with it. */
+    dispose: endScanActivity,
 
-    itemKcal: (itemId: number) => itemKcalOf(state, itemId),
-    mealKcal: () => mealKcalOf(state),
-    mealMacros: () => mealMacrosOf(state),
-    hasHiddenFat: () => hasHiddenFat(state),
-    hiddenFatAddedKcal: () => hiddenFatAddedKcal(state),
-    hasUnresolved: () => hasUnresolved(state),
-    unresolvedCount: () => unresolvedCount(state),
-    isSaveEnabled: () => isSaveEnabled(state),
+    // Getters for tests and non-view callers. A view must read `state.review` instead (the compiler caches
+    // `model.method()` calls on the model's stable identity).
+    itemKcal: (itemId: number) => state.review.itemKcal[itemId] ?? 0,
+    mealKcal: () => state.review.mealKcal,
+    mealMacros: () => state.review.macros,
+    hasHiddenFat: () => state.review.hasHiddenFat,
+    hiddenFatAddedKcal: () => state.review.hiddenFatAddedKcal,
+    hasUnresolved: () => state.review.hasUnresolved,
+    unresolvedCount: () => state.review.unresolvedCount,
+    isSaveEnabled: () => state.review.isSaveEnabled,
   };
 }
 
