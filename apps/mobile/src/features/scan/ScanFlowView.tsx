@@ -3,7 +3,7 @@
  * otherwise (keyed by mode); analyzing, review, saved and quotaReached show their own screens. The model is built
  * once by the route; the initial mode comes from the route.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { AnalyzingView } from './AnalyzingView';
 import { CaptureViewfinderView } from './CaptureViewfinderView';
@@ -49,6 +49,8 @@ export function ScanFlowView({
   animationsDisabled,
 }: ScanFlowViewProps) {
   const state = useScanState(model);
+  // Leaving the flow (the review closed without a save, a close from any phase) ends the scan's Live Activity once.
+  useEffect(() => () => void model.dispose(), [model]);
   const [mode, setMode] = useState<ScanMode>(initialMode);
   const capture = useMemo(() => createCapture(mode), [createCapture, mode]);
 

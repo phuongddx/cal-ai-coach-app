@@ -24,7 +24,7 @@ import { getDebugFlags } from '../../debug/launchArgs';
 import { edSafeMode, useTokens } from '../../design';
 import { FoodSearchView } from '../../features/diary/screens/FoodSearchView';
 import { ScanFlowView } from '../../features/scan/ScanFlowView';
-import { noopScanActivity } from '../../features/scan/scanActivity';
+import { liveScanActivity } from '../../features/scan/scanActivity';
 import { createDeviceCaptureService, createFixtureCaptureService, type ScanCaptureService } from '../../features/scan/scanCapture';
 import { createScanModel, type ScanModel } from '../../features/scan/scanModel';
 import { createScanPersistence } from '../../features/scan/scanPersistence';
@@ -77,7 +77,7 @@ async function buildModel(mealSlot: MealSlot, scenarioParam: string | undefined,
     mealSlot,
     persistence,
     notify: notifyLocalMutation,
-    activity: noopScanActivity,
+    activity: liveScanActivity,
     readIsEdSafe: edSafeMode,
   });
   return { model, fixtureMode, picker: { catalog: env.catalog, diaryEntries: env.diaryEntries, diaryDetails, now: env.now, ownerId } };

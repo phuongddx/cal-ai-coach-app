@@ -333,6 +333,26 @@ describe('ScanFlowView (scan-viewfinder, scan-404 and the phase switch)', () => 
     />
   );
 
+  // U-78 (correction after the review): leaving the flow is what ends an unfinished scan's Live Activity.
+  it('closing the review without saving ends the Live Activity once', async () => {
+    const activity = { start: jest.fn(async () => 'activity-1'), update: jest.fn(async () => undefined), end: jest.fn(async () => undefined) };
+    const api = new GateApi();
+    const model = makeModel({ api, activity, timing: { activityMaxMs: 60_000 } });
+    model.analyze({ thumb: null, request: buildScanRequest({ kind: 'photo', imageBase64: 'bW9jaw==' }) });
+    await waitUntil(() => activity.start.mock.calls.length === 1);
+    api.resumeAll(twoItemResponse());
+    await waitUntil(() => model.getState().phase.kind === 'review' && !model.getState().isAnalyzing);
+    await render(flow(model));
+    expect(activity.end).not.toHaveBeenCalled();
+    await act(async () => {
+      screen.unmount();
+    });
+    await waitUntil(() => activity.end.mock.calls.length === 1);
+    expect(activity.end).toHaveBeenCalledWith('activity-1');
+    await model.dispose();
+    expect(activity.end).toHaveBeenCalledTimes(1);
+  });
+
   it('capture shows the viewfinder with the fixture feed', async () => {
     await render(flow(makeModel({ api: new GateApi() })));
     expect(await screen.findByTestId('scan.fixtureFeed', { includeHiddenElements: true })).toBeOnTheScreen();
