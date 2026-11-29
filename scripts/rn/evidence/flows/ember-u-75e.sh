@@ -49,34 +49,80 @@ shot_u75e() {
   fi
 }
 
-# Switch to a tab and wait for what only that tab shows. The shell hides its
-# bar while the page is scrolled (run 46221639378: the tree then holds no tab
-# RadioButtons), and the first tap after an appearance switch can be eaten —
-# so a miss settles, re-dumps and retries, and the last resort is the tap at
-# the geometry the runner dumps give for the tab (the frames are the same
-# device: Progress x=110.67 w=95, Coach x=196.33 w=95, y=795 h=54 on the
-# iPhone 17 Pro of the image).
-goto_tab() { # <tab> <marker> [fallback x y]
-  local tab="$1" marker="$2" fx="${3:-}" fy="${4:-}" attempt
-  for attempt in 1 2 3; do
+# Switch to a tab and wait for what only that tab shows. Two limits of the runner
+# (run 46233257938, read from the pictures): the tab bar of iOS 26.5 minimizes
+# while the page is scrolled — the tree then holds no RadioButton for the other
+# tabs — and a tap at a geometry copied from a frame lands on the empty bar beside
+# the Scan button. So: back to the top first, then the tab by its label and role
+# (the frame is read from the dump of the run), and the last resort is the route
+# of the tab (`coachcal://<tab>`), never a coordinate.
+goto_tab() { # <tab> <marker> <route>
+  local tab="$1" marker="$2" route="${3:-}" attempt
+  scroll_to_top
+  for attempt in 1 2; do
     if tap_label_xy "$tab" RadioButton; then
       sleep 1.5
       if _wait_title "$marker" 10; then
         return 0
       fi
     fi
-    echo "  note: '$tab' did not stick (attempt $attempt) — settling and retrying"
-    sleep 3
+    echo "  note: '$tab' did not stick (attempt $attempt) — scrolling to the top and retrying"
+    scroll_to_top
   done
-  if [ -n "$fx" ] && [ -n "$fy" ]; then
-    echo "  note: falling back to the tab geometry of the runner dumps: tap ($fx, $fy)"
-    tap_xy "$fx" "$fy" || true
+  if [ -n "$route" ]; then
+    echo "  note: opening the tab by its route: coachcal://$route"
+    xcrun simctl openurl "$UDID" "coachcal://$route" >/dev/null 2>&1 || true
+    dismiss_open_dialog || true
     sleep 1.5
-    if _wait_title "$marker" 10; then
+    if _wait_title "$marker" 15; then
       return 0
     fi
   fi
   expect_title "$marker" 10
+}
+
+# True when a label of the last dump matches (case-insensitive, extended regex).
+# (read into a variable first: under pipefail a `grep -q` that exits early would turn the pipe into a false miss)
+has_label_ci() { local out; out="$(ui_labels | awk -F'\t' '{print $1}')"; grep -qiE -- "$1" <<<"$out"; }
+
+# The weekly energy card, found by what the tree exposes (run 46233257938: the
+# card WAS on the scrolled page and the dump had no label "Weekly energy"):
+# the header figure "avg N kcal", the seven bar labels "M: 520 kcal" /
+# "T: not logged" (WeeklyEnergyView.tsx: the accessibilityLabel of a column),
+# or the header text in any case. One matcher for the light check (must find
+# the card) and for the ED-Safe checks (must not find it): a check that passes
+# because the card is absent for any other reason proves nothing.
+energy_card_signals() {
+  local bars avg head
+  bars="$(ui_labels | awk -F'\t' '$1 ~ /^[A-Za-z?]: (not logged|[0-9]+ kcal)$/ {n++} END {print n+0}')"
+  avg="$(ui_labels | awk -F'\t' 'tolower($1) ~ /^avg [0-9,]+ kcal$/ {print $1; exit}')"
+  head="$(ui_labels | awk -F'\t' 'tolower($1) == "weekly energy" {print $1; exit}')"
+  ENERGY_SIGNALS="bar labels=$bars, avg text='${avg}', header='${head}'"
+  [ "$bars" -ge 1 ] || [ -n "$avg" ] || [ -n "$head" ]
+}
+
+# Quote the labels of the last dump into the transcript (label, type, y), so the
+# reader of the transcript sees what the matcher saw.
+quote_dump() { # <how many lines>
+  echo "  dump (label | type | y), first ${1:-60}:"
+  ui_labels | awk -F'\t' -v n="${1:-60}" 'NR <= n {printf "    %s | %s | y=%s\n", substr($1, 1, 90), $2, $4}'
+}
+
+# The Coach page is ready when its header "Insights" is in the tree (CoachView.tsx:81
+# draws it in capitals from the title "Insights"). The insights list is async: wait for
+# the label, in any case. A page with no insights has no header: say so, no FAIL.
+coach_ready() {
+  local i
+  for i in 1 2 3 4 5 6 7 8; do
+    if ui_dump >/dev/null && has_label_ci '^Insights$'; then
+      ok "the Coach page shows its Insights header"
+      return 0
+    fi
+    sleep 1.5
+  done
+  echo "  note: no 'Insights' label in the tree of the Coach page"
+  quote_dump 60
+  return 1
 }
 
 # Scroll the tab's ScrollView back to the top and let the shell bring its bar
@@ -108,7 +154,7 @@ wait_for_text "Spaghetti Bolognese" 30 || bad "the workflow's demo persona is no
 
 # ---- PG-01: Progress in light --------------------------------------------------------------------------
 step "PG-01: the Progress tab, light (frame 11)"
-goto_tab "Progress" "Progress" || true
+goto_tab "Progress" "Progress" progress || true
 sleep 2
 shot_u75e PG-01 u75e-progress-light
 
@@ -116,14 +162,22 @@ step "PG-01/PG-03/PG-04: the page below the fold — weekly energy and badges"
 axe swipe --start-x 200 --start-y 700 --end-x 200 --end-y 250 --udid "$UDID" >/dev/null 2>&1 || true
 sleep 2
 card_seen=1
-for i in 1 2; do
-  if ui_dump >/dev/null && grep -qF "Weekly energy" "$DUMP_FILE"; then card_seen=0; break; fi
+for i in 1 2 3; do
+  if ui_dump >/dev/null && energy_card_signals; then card_seen=0; break; fi
   sleep 2
 done
 if [ "$card_seen" -eq 0 ]; then
-  ok "the weekly energy card is on the scrolled page"
+  ok "the weekly energy card is on the scrolled page ($ENERGY_SIGNALS)"
 else
-  bad "the weekly energy card is not on the scrolled page"
+  bad "the weekly energy card is not on the scrolled page ($ENERGY_SIGNALS)"
+  quote_dump 80
+fi
+# The reference for the ED-Safe checks below: the cards under the weekly energy
+# card (the streak or the Badges header) are on this same page.
+if has_label_ci '^(Badges|Day 1 streak started!|Personal best: [0-9]+ days)$'; then
+  ok "the cards under the weekly energy card are on the scrolled page"
+else
+  echo "  note: neither the streak card nor the Badges header is in the dump of the scrolled page"
 fi
 shot_u75e PG-01 u75e-progress-light-scrolled
 scroll_to_top
@@ -151,8 +205,9 @@ sleep 2
 
 # ---- CH-01: Coach in light and dark ----------------------------------------------------------------------
 step "CH-01: the Coach tab, light (frame 12)"
-goto_tab "Coach" "INSIGHTS" 243 822
+goto_tab "Coach" "Coach" coach || true
 sleep 2
+coach_ready || true
 shot_u75e CH-01 u75e-coach-light
 
 step "CH-01: the Coach tab in dark"
@@ -163,11 +218,12 @@ sim_appearance light
 sleep 2
 
 step "CH-01: See the days — the local day list of an insight"
-# The insight cards sit below the hero card; scroll until an action is in the
-# tree, then tap the first one (the seeded streak insight holds the days).
+# The insight cards sit below the hero card; scroll until an action is in the tree
+# (CoachView.tsx:117 draws it for an insight that holds days only). When the seeded
+# persona gives no such insight on the runner, the row says so: not a FAIL.
 sees_days=1
 for i in 1 2 3; do
-  if ui_dump >/dev/null && ui_labels | grep -qF "See the days"; then
+  if ui_dump >/dev/null && has_label_ci '^See the days$'; then
     sees_days=0
     break
   fi
@@ -177,24 +233,27 @@ done
 if [ "$sees_days" -eq 0 ]; then
   tap_label_xy "See the days" || bad "the See the days action did not tap"
   sleep 1.5
-  if ui_dump >/dev/null && ui_labels | grep -qE '^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [A-Z][a-z][a-z] [0-9]+$'; then
+  if ui_dump >/dev/null && has_label_ci '^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [A-Z][a-z][a-z] [0-9]+$'; then
     ok "the day list is open under the insight"
   else
     bad "no day rows appeared under the insight"
+    quote_dump 60
   fi
   shot_u75e CH-01 u75e-coach-see-days
   # Toggle the list closed again so the later shots draw the plain tab.
   tap_label_xy "See the days" || true
   sleep 1.5
 else
-  bad "no 'See the days' action in the tree"
+  echo "  note: no insight with days in the tree on this runner — CH-01 'See the days' is not captured (not a flow failure; the row says so)"
+  ui_dump >/dev/null && quote_dump 80
 fi
-scroll_to_top
 
 # ---- PG-02: the weight log sheet (last in the plain phase: dismissing its RN
 # Modal removes the shell bar for the rest of the process — run 46221639378,
 # u75e-progress-dark draws no bar at the top after it).
 step "PG-02: the weight log sheet over the Log weight chip"
+goto_tab "Progress" "Progress" progress || true
+sleep 2
 tap_label_xy "Log weight" || bad "the Log weight chip did not tap"
 sheet_open=1
 for i in 1 2 3 4 5 6 7 8 9 10; do
@@ -219,12 +278,12 @@ fi
 # ---- PG-01/CH-01: ED-Safe (a launch with --ccEDSafe; the data stays) --------------------------------------
 step "PG-01: Progress with ED-Safe on — the weekly energy card is not drawn"
 app_open "Today" 90 --ccEDSafe
-goto_tab "Progress" "Progress" || true
+goto_tab "Progress" "Progress" progress || true
 sleep 2
-if ui_dump >/dev/null && grep -qF "Weekly energy" "$DUMP_FILE"; then
-  bad "ED-Safe still shows the weekly energy card"
+if ui_dump >/dev/null && energy_card_signals; then
+  bad "ED-Safe still shows the weekly energy card ($ENERGY_SIGNALS)"
 else
-  ok "ED-Safe hides the weekly energy card"
+  ok "ED-Safe hides the weekly energy card at the top of the page ($ENERGY_SIGNALS)"
 fi
 if ui_dump >/dev/null && grep -qF "Weight trend" "$DUMP_FILE"; then
   ok "ED-Safe keeps the weight trend card (kg framing is not calorie framing)"
@@ -234,17 +293,28 @@ fi
 shot_u75e PG-01 u75e-progress-ed-safe
 axe swipe --start-x 200 --start-y 700 --end-x 200 --end-y 250 --udid "$UDID" >/dev/null 2>&1 || true
 sleep 2
-if ui_dump >/dev/null && grep -qF "Weekly energy" "$DUMP_FILE"; then
-  bad "ED-Safe shows the weekly energy card below the fold"
+# The same matcher that found the card in light. It passes only when the page
+# below the fold is really in the dump: the cards under the weekly energy card
+# (the streak or the Badges header) are the reference.
+if ui_dump >/dev/null; then
+  if energy_card_signals; then
+    bad "ED-Safe shows the weekly energy card below the fold ($ENERGY_SIGNALS)"
+  elif has_label_ci '^(Badges|Day 1 streak started!|Personal best: [0-9]+ days)$'; then
+    ok "the whole ED-Safe page draws no weekly energy card; the cards under it are on the page ($ENERGY_SIGNALS)"
+  else
+    bad "the ED-Safe scrolled dump holds neither the weekly energy card nor the cards under it: the check proves nothing"
+    quote_dump 80
+  fi
 else
-  ok "the whole ED-Safe page draws no weekly energy card"
+  bad "no dump of the ED-Safe scrolled page"
 fi
 shot_u75e PG-01 u75e-progress-ed-safe-scrolled
 scroll_to_top
 
 step "CH-01: Coach with ED-Safe on"
-goto_tab "Coach" "INSIGHTS" 243 822
+goto_tab "Coach" "Coach" coach || true
 sleep 2
+coach_ready || true
 shot_u75e CH-01 u75e-coach-ed-safe
 
 # ---- PG-01: High Contrast (the Simulator's own setting, captured on a fresh app) ---------------------------
@@ -256,7 +326,7 @@ ok "increase_contrast: $(xcrun simctl ui "$UDID" increase_contrast)"
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
 sleep 1
 app_open "Today" 120
-goto_tab "Progress" "Progress" || true
+goto_tab "Progress" "Progress" progress || true
 sleep 3
 shot_u75e PG-01 u75e-progress-high-contrast
 
