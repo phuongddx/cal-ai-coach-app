@@ -125,7 +125,7 @@ describe('target edit sheet', () => {
 
     // The wheel is a snap-scrolling list: a momentum end at one row height picks the next kg.
     await act(async () => {
-      fireEvent(screen.getByTestId('wheel-scroll:Goal weight'), 'momentumScrollEnd', {
+      await fireEvent(screen.getByTestId('wheel-scroll:Goal weight'), 'momentumScrollEnd', {
         nativeEvent: {
           contentOffset: { y: 36 },
           layoutMeasurement: { height: 108 },
@@ -193,7 +193,7 @@ describe('target edit sheet', () => {
 
     // One wheel row up from the bottom lands on 40 kg: the card disappears.
     await act(async () => {
-      fireEvent(screen.getByTestId('wheel-scroll:Goal weight'), 'momentumScrollEnd', {
+      await fireEvent(screen.getByTestId('wheel-scroll:Goal weight'), 'momentumScrollEnd', {
         nativeEvent: {
           contentOffset: { y: 0 },
           layoutMeasurement: { height: 108 },

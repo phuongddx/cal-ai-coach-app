@@ -15,13 +15,12 @@ jest.mock('react/jsx-runtime', () => {
   return jest.requireActual(`${root}/react/jsx-runtime`);
 });
 
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
 
 import type { CatalogRepository, CustomFood, Food } from '../../data/repos/catalogRepository';
 import { createDiaryDetailRepository } from '../../data/repos/diaryDetailRepository';
 import { FoodSearchView } from '../diary/screens/FoodSearchView';
 import { rowFromCustom, rowFromFood } from '../diary/foodSearchModel';
-import { KcalArithmetic } from '@coachcal/core';
 import { ReviewSheetView, type ReviewPickerRender } from './ReviewSheetView';
 import type { ScanModel } from './scanModel';
 import { GateApi, makeModel, makeRealPersistence, twoItemResponse, waitUntil } from './scanTestKit';
@@ -127,11 +126,25 @@ describe('ScanModel.addItem (the picked row becomes an item of the review)', () 
     expect(model.getState().review.itemKcal[2]).toBe(1268);
   });
 
+  it.each([
+    ['null', null],
+    ['0', 0],
+  ])('a per-serving custom food with a serving of %s grams starts at 100 g and reads its kcal as per 100 g', (_label, servingGrams) => {
+    const model = reviewModel();
+    model.addItem(rowFromCustom({ ...PUNCH, servingGrams }));
+    expect(model.getState().result?.items[2].grams).toBe(100);
+    expect(model.itemKcal(2)).toBe(120);
+    model.setGrams(200, 2);
+    // No serving weight, so the figure of the row is the figure of 100 g: 120 x 200 / 100.
+    expect(model.itemKcal(2)).toBe(240);
+  });
+
   it('a catalog food (per 100 g) keeps the per-100g rule at edited grams', () => {
     const model = reviewModel();
     model.addItem(rowFromFood(CHICKEN));
     model.setGrams(455, 2);
-    expect(model.itemKcal(2)).toBe(KcalArithmetic.mealKcal(165, 455));
+    // 165 x 455 / 100 = 750.75 -> 751.
+    expect(model.itemKcal(2)).toBe(751);
   });
 
   it('the total follows the grams of the picked item and the other items stay as they were', () => {
@@ -208,11 +221,16 @@ describe('Save with a picked item', () => {
     await render(<ReviewSheetView model={model} onClose={() => {}} renderPicker={renderPicker} />);
     await userEvent.press(screen.getByTestId('scan.addItem'));
     await userEvent.press(await screen.findByLabelText('Add food, Chicken Breast'));
+    // A per-serving row too (195 kcal per 70 g), at 455 g: 1268, not the 1267 of the per-100g figure.
+    await act(async () => {
+      model.addItem(rowFromCustom({ ...PUNCH, name: 'Rice bowl', kcal: 195, carbsG: 0, servingGrams: 70 }));
+      model.setGrams(455, 3);
+    });
     await userEvent.press(screen.getByTestId('scan.save'));
     await waitUntil(() => model.getState().phase.kind === 'saved');
 
     const ids = model.getState().savedEntryIds;
-    expect(ids).toHaveLength(3);
+    expect(ids).toHaveLength(4);
     const details = createDiaryDetailRepository(real.fixture.db);
     const picked = await details.detail(ids[2]);
     expect(picked).toMatchObject({
@@ -225,8 +243,9 @@ describe('Save with a picked item', () => {
       confidence: null,
       scanId: null,
     });
+    expect(await details.detail(ids[3])).toMatchObject({ title: 'Rice bowl', grams: 455, kcal: 1268, source: 'manual' });
     expect(real.save).toHaveBeenCalledTimes(1);
     expect(await details.detail(ids[0])).toMatchObject({ title: 'Scanned meal', grams: 320, kcal: 464, source: 'scan' });
-    expect(model.getState().savedKcal).toBe(798);
+    expect(model.getState().savedKcal).toBe(798 + 1268);
   });
 });
