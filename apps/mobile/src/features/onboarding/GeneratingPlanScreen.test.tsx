@@ -21,14 +21,19 @@ jest.mock('react/jsx-runtime', () => {
 });
 
 import { render, screen, userEvent } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ACTIVITY_MULTIPLIER, TargetsEngine } from '@coachcal/core';
 
-import { setEdSafeMode } from '../../design';
+import { setEdSafeMode, space } from '../../design';
 
 import { GeneratingPlanScreen } from './GeneratingPlanScreen';
 import { grouped } from './format';
 import { createOnboardingModel } from './onboardingModel';
+
+const metrics = { frame: { x: 0, y: 0, width: 402, height: 874 }, insets: { top: 59, left: 0, right: 0, bottom: 34 } };
+const inProvider = (ui: ReactElement) => <SafeAreaProvider initialMetrics={metrics}>{ui}</SafeAreaProvider>;
 
 function makeModel() {
   return createOnboardingModel({
@@ -44,6 +49,14 @@ function makeModel() {
 }
 
 describe('generating plan screen', () => {
+  it('pads the caption rail by the top inset, so the caption clears the status bar', () => {
+    render(inProvider(<GeneratingPlanScreen model={makeModel()} />));
+
+    const rail = screen.getByTestId('onboarding.generatingRail');
+    const style = Array.isArray(rail.props.style) ? Object.assign({}, ...rail.props.style) : rail.props.style;
+    expect(style.paddingTop).toBe(space.xs + 59);
+  });
+
   it('shows the locked copy and the formula lines the engine computed', async () => {
     const model = makeModel();
     await render(<GeneratingPlanScreen model={model} />);
