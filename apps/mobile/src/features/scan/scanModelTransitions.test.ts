@@ -4,12 +4,13 @@
  */
 import { FixtureScanApi } from '../../testing';
 import type { DiaryEntry, EntryDetailUpsert } from '../../data/repos/diaryEntryRepository';
-import { itemKcalOf, mealKcalOf } from './scanModel';
+import { DEFAULT_TIMING, itemKcalOf, mealKcalOf } from './scanModel';
 import type { ScanActivityPort, ScanPersistence } from './scanTypes';
 import { FIXED_NOW, GateApi, makeModel, makeRealPersistence, OWNER_ID, twoItemResponse, waitUntil } from './scanTestKit';
 import { buildScanRequest } from '../../data/api/scanClient';
 
-const FAST = { activityLifetimeMs: 40 };
+const FAST = { activityMaxMs: 40 };
+const LONG = { activityMaxMs: 60_000 };
 const photo = { thumb: 1, request: buildScanRequest({ kind: 'photo', imageBase64: 'fixture:chicken-rice' }) };
 
 function activityPort(): ScanActivityPort & { start: jest.Mock; update: jest.Mock; end: jest.Mock } {
@@ -405,6 +406,21 @@ describe('ScanModel transitions', () => {
     expect(model.isSaveEnabled()).toBe(true);
   });
 
+  it('undo touches no activity: the save already ended it', async () => {
+    const activity = activityPort();
+    const api = new GateApi();
+    const model = makeModel({ api, persistence: fakePersistence(), notify: jest.fn(), activity, timing: LONG });
+    model.analyze(photo);
+    await waitUntil(() => activity.start.mock.calls.length === 1);
+    api.resumeAll(twoItemResponse());
+    await waitUntil(() => model.getState().phase.kind === 'review' && !model.getState().isAnalyzing);
+    await model.save();
+    const calls = { start: activity.start.mock.calls.length, update: activity.update.mock.calls.length, end: activity.end.mock.calls.length };
+    await model.undo();
+    expect({ start: activity.start.mock.calls.length, update: activity.update.mock.calls.length, end: activity.end.mock.calls.length }).toEqual(calls);
+    expect(activity.end).toHaveBeenCalledTimes(1);
+  });
+
   it('a second undo while one is running tombstones each entry once', async () => {
     const persistence = fakePersistence();
     const model = makeModel({ persistence, notify: jest.fn() });
@@ -441,34 +457,202 @@ describe('ScanModel transitions', () => {
     expect(model.getState().phase).toEqual({ kind: 'review' });
   });
 
-  it('the Live Activity starts after the save with the calories remaining and the ED-safe flag', async () => {
+  // U-78 (rule 22): the activity now follows the SCAN, not the save. The three old cases are replaced by the cases below.
+  it('the Live Activity starts when the scan starts, in the processing state, with the ED-safe flag', async () => {
     const activity = activityPort();
-    const model = makeModel({ persistence: fakePersistence(), activity, readIsEdSafe: () => true, timing: { ...FAST, activityLifetimeMs: 10_000 } });
-    model.receive(twoItemResponse());
-    await model.save();
-    expect(activity.start).toHaveBeenCalledWith({ mealSlot: 'lunch' }, { caloriesRemaining: 2000 - 376, isEdSafe: true });
-    await model.undo();
-    expect(activity.end).toHaveBeenCalledWith('activity-1'); // undo ends it at once
+    const model = makeModel({ api: new GateApi(), activity, readIsEdSafe: () => true, timing: LONG });
+    model.analyze(photo);
+    await waitUntil(() => activity.start.mock.calls.length === 1);
+    expect(activity.start).toHaveBeenCalledWith(
+      { mealSlot: 'lunch' },
+      expect.objectContaining({ stage: 'processing', isEdSafe: true, thumb: 1, kcal: null, title: null, confidence: null, itemCount: null, failureReason: null }),
+    );
   });
 
-  it('the Live Activity ends itself when its lifetime runs out', async () => {
+  it('a describe-by-text scan starts the activity without a thumb', async () => {
     const activity = activityPort();
-    const model = makeModel({ persistence: fakePersistence(), activity, timing: FAST });
-    model.receive(twoItemResponse());
-    await model.save();
+    const model = makeModel({ api: new GateApi(), activity, timing: LONG });
+    model.analyzeDescription('two eggs');
+    await waitUntil(() => activity.start.mock.calls.length === 1);
+    expect(activity.start.mock.calls[0][1]).toEqual(expect.objectContaining({ stage: 'processing', thumb: null }));
+  });
+
+  it('the result updates the activity to ready with the title, kcal and confidence tier', async () => {
+    const activity = activityPort();
+    const api = new GateApi();
+    const model = makeModel({ api, activity, timing: LONG });
+    model.analyze(photo);
+    await waitUntil(() => api.calls.length === 1);
+    api.resumeAll(twoItemResponse());
+    await waitUntil(() => activity.update.mock.calls.length === 1);
+    expect(activity.update).toHaveBeenCalledWith(
+      'activity-1',
+      expect.objectContaining({ stage: 'ready', title: model.getState().mealTitle, kcal: model.mealKcal(), confidence: 'high', itemCount: 2, failureReason: null }),
+    );
+  });
+
+  it('in ED-safe mode the ready update carries no kcal but keeps the confidence tier and the item count', async () => {
+    const activity = activityPort();
+    const api = new GateApi();
+    const model = makeModel({ api, activity, readIsEdSafe: () => true, timing: LONG });
+    model.analyze(photo);
+    await waitUntil(() => api.calls.length === 1);
+    api.resumeAll(twoItemResponse());
+    await waitUntil(() => activity.update.mock.calls.length === 1);
+    expect(activity.update.mock.calls[0][1]).toEqual(expect.objectContaining({ stage: 'ready', isEdSafe: true, kcal: null, confidence: 'high', itemCount: 2 }));
+  });
+
+  it('under ED-safe the content state carries caloriesRemaining 0 and a normal one carries the real figure', async () => {
+    for (const [isEdSafe, expected] of [[true, 0], [false, 1624]] as const) {
+      const activity = activityPort();
+      const api = new GateApi();
+      const model = makeModel({ api, persistence: fakePersistence(), notify: jest.fn(), activity, readIsEdSafe: () => isEdSafe, timing: LONG });
+      model.receive(twoItemResponse());
+      await model.save(); // loads today's 376 of 2000
+      model.startNewScan();
+      model.analyze(photo);
+      await waitUntil(() => activity.start.mock.calls.length === 1);
+      api.resumeAll(twoItemResponse());
+      await waitUntil(() => activity.update.mock.calls.length === 1);
+      for (const content of [activity.start.mock.calls[0][1], activity.update.mock.calls[0][1]]) {
+        expect(content).toEqual(expect.objectContaining({ isEdSafe, caloriesRemaining: expected }));
+      }
+    }
+  });
+
+  it('a failed analysis updates the activity to failed with the reason', async () => {
+    const activity = activityPort();
+    const model = makeModel({
+      api: { analyzeFood: async () => { throw new Error('boom'); } },
+      activity,
+      timing: LONG,
+    });
+    model.analyze(photo);
+    await waitUntil(() => activity.update.mock.calls.length === 1);
+    expect(activity.update.mock.calls[0][1]).toEqual(
+      expect.objectContaining({ stage: 'failed', failureReason: 'Retake it or describe it.', kcal: null }),
+    );
+  });
+
+  it('a capture failure updates the activity only after it started', async () => {
+    const activity = activityPort();
+    const model = makeModel({ activity, timing: LONG });
+    model.reportCaptureFailure();
+    expect(activity.start).not.toHaveBeenCalled();
+    expect(activity.update).not.toHaveBeenCalled();
+  });
+
+  it('a quota refusal ends the activity: the quota screen is the answer', async () => {
+    const activity = activityPort();
+    const model = makeModel({ api: new FixtureScanApi('402'), activity, timing: LONG });
+    model.analyze(photo);
+    await waitUntil(() => model.getState().phase.kind === 'quotaReached');
     await waitUntil(() => activity.end.mock.calls.length === 1);
     expect(activity.end).toHaveBeenCalledWith('activity-1');
-    await model.undo();
-    expect(activity.end).toHaveBeenCalledTimes(1); // already ended: undo does not end it twice
+    expect(activity.update).not.toHaveBeenCalled();
+  });
+
+  it('cancelling the analysis ends the activity', async () => {
+    const activity = activityPort();
+    const model = makeModel({ api: new GateApi(), activity, timing: LONG });
+    model.analyze(photo);
+    await waitUntil(() => activity.start.mock.calls.length === 1);
+    model.cancelAnalyzing();
+    await waitUntil(() => activity.end.mock.calls.length === 1);
+    expect(activity.end).toHaveBeenCalledWith('activity-1');
+  });
+
+  it('save ends the activity', async () => {
+    const activity = activityPort();
+    const api = new GateApi();
+    const model = makeModel({ api, persistence: fakePersistence(), activity, timing: LONG });
+    model.analyze(photo);
+    await waitUntil(() => activity.start.mock.calls.length === 1);
+    api.resumeAll(twoItemResponse());
+    await waitUntil(() => model.getState().phase.kind === 'review' && !model.getState().isAnalyzing);
+    await model.save();
+    expect(activity.end).toHaveBeenCalledWith('activity-1');
+    expect(activity.start).toHaveBeenCalledTimes(1); // the save does not start a second one
+  });
+
+  it('retake, a new scan and dispose each end the activity once', async () => {
+    for (const leave of ['retake', 'startNewScan', 'dispose'] as const) {
+      const activity = activityPort();
+      const model = makeModel({ api: new GateApi(), activity, timing: LONG });
+      model.analyze(photo);
+      await waitUntil(() => activity.start.mock.calls.length === 1);
+      model.receive(twoItemResponse());
+      await (model[leave] as () => unknown)();
+      await waitUntil(() => activity.end.mock.calls.length === 1);
+      await model.dispose();
+      expect(activity.end).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('a second scan ends the first activity before it starts its own', async () => {
+    const activity = activityPort();
+    activity.start.mockResolvedValueOnce('activity-1').mockResolvedValueOnce('activity-2');
+    const api = new GateApi();
+    const model = makeModel({ api, activity, timing: LONG });
+    model.analyze(photo);
+    await waitUntil(() => activity.start.mock.calls.length === 1);
+    api.resumeAll(twoItemResponse());
+    await waitUntil(() => model.getState().phase.kind === 'review' && !model.getState().isAnalyzing);
+    model.retake();
+    model.analyze(photo);
+    await waitUntil(() => activity.start.mock.calls.length === 2);
+    expect(activity.end).toHaveBeenCalledWith('activity-1');
+    expect(activity.end).not.toHaveBeenCalledWith('activity-2');
+  });
+
+  it('an activity that finishes starting after the scan ended is ended at once', async () => {
+    const activity = activityPort();
+    let release: (id: string) => void = () => undefined;
+    activity.start.mockImplementationOnce(() => new Promise<string>((resolve) => { release = resolve; }));
+    const model = makeModel({ api: new GateApi(), activity, timing: LONG });
+    model.analyze(photo);
+    model.cancelAnalyzing();
+    release('late-1');
+    await waitUntil(() => activity.end.mock.calls.length === 1);
+    expect(activity.end).toHaveBeenCalledWith('late-1');
+  });
+
+  it('the activity ends itself at the 8 h bound', async () => {
+    const activity = activityPort();
+    const model = makeModel({ api: new GateApi(), activity, timing: FAST });
+    model.analyze(photo);
+    await waitUntil(() => activity.end.mock.calls.length === 1);
+    expect(activity.end).toHaveBeenCalledWith('activity-1');
+    await model.dispose();
+    expect(activity.end).toHaveBeenCalledTimes(1);
+  });
+
+  it('the default bound is eight hours', () => {
+    expect(DEFAULT_TIMING.activityMaxMs).toBe(8 * 60 * 60 * 1000);
   });
 
   it('a refused Live Activity is silent', async () => {
     const activity = { ...activityPort(), start: jest.fn(async () => null) };
-    const model = makeModel({ persistence: fakePersistence(), activity, timing: FAST });
-    model.receive(twoItemResponse());
+    const api = new GateApi();
+    const model = makeModel({ api, persistence: fakePersistence(), activity, timing: FAST });
+    model.analyze(photo);
+    await waitUntil(() => api.calls.length === 1);
+    api.resumeAll(twoItemResponse());
+    await waitUntil(() => model.getState().phase.kind === 'review');
     await model.save();
     expect(model.getState().phase).toEqual({ kind: 'saved' });
     expect(activity.end).not.toHaveBeenCalled();
+    expect(activity.update).not.toHaveBeenCalled();
+  });
+
+  it('a throwing activity never breaks the scan', async () => {
+    const activity = { ...activityPort(), start: jest.fn(async () => { throw new Error('no ActivityKit'); }) };
+    const api = new GateApi();
+    const model = makeModel({ api, activity, timing: LONG });
+    model.analyze(photo);
+    await waitUntil(() => api.calls.length === 1);
+    api.resumeAll(twoItemResponse());
+    await waitUntil(() => model.getState().phase.kind === 'review');
   });
 
   it('save then undo on the real repositories leaves the same single-call write', async () => {

@@ -55,11 +55,11 @@ describe('WheelField', () => {
     );
     const scroll = screen.getByTestId('wheel-scroll:Portion');
     await act(async () => {
-      fireEvent(scroll, 'momentumScrollEnd', momentumEvent(2));
+      await fireEvent(scroll, 'momentumScrollEnd', momentumEvent(2));
     });
     expect(onSelectionChange).not.toHaveBeenCalled(); // same row as the selection
     await act(async () => {
-      fireEvent(scroll, 'momentumScrollEnd', momentumEvent(3));
+      await fireEvent(scroll, 'momentumScrollEnd', momentumEvent(3));
     });
     expect(onSelectionChange).toHaveBeenCalledWith(250);
   });
@@ -77,11 +77,11 @@ describe('WheelField', () => {
     );
     const scroll = screen.getByTestId('wheel-scroll:Portion');
     await act(async () => {
-      fireEvent(scroll, 'momentumScrollEnd', momentumEvent(99));
+      await fireEvent(scroll, 'momentumScrollEnd', momentumEvent(99));
     });
     expect(onSelectionChange).not.toHaveBeenCalled(); // 300 is already selected
     await act(async () => {
-      fireEvent(scroll, 'momentumScrollEnd', momentumEvent(0));
+      await fireEvent(scroll, 'momentumScrollEnd', momentumEvent(0));
     });
     expect(onSelectionChange).toHaveBeenCalledWith(100);
   });

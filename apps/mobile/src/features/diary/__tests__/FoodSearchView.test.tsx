@@ -215,7 +215,7 @@ describe('FoodSearchView screen', () => {
   it('a row opens the manual-log sheet with the derived kcal of the default grams', async () => {
     await renderSearch(makeDeps());
 
-    fireEvent.press(await screen.findByLabelText('Add food, Overnight Oats'));
+    await fireEvent.press(await screen.findByLabelText('Add food, Overnight Oats'));
     expect(await screen.findByText('Log Overnight Oats')).toBeOnTheScreen();
     expect(screen.getByText('Per 100 g values')).toBeOnTheScreen();
     // The row carries no serving size, so the default 100 g applies: 150 kcal.
@@ -259,15 +259,15 @@ describe('FoodSearchView screen', () => {
   it('the create-custom row opens the custom food sheet', async () => {
     await renderSearch(makeDeps());
 
-    fireEvent.press(await screen.findByTestId('search.createCustom'));
-    expect(await screen.findByText('Create custom food')).toBeOnTheScreen();
+    await fireEvent.press(await screen.findByTestId('search.createCustom'));
+    expect(await screen.findByTestId('custom.title')).toHaveTextContent('Create custom food');
     expect(screen.getByTestId('custom.nameField')).toBeOnTheScreen();
   });
 
   it('Back dismisses the search', async () => {
     const onDismiss = jest.fn();
     await renderSearch(makeDeps(), jest.fn(), onDismiss);
-    fireEvent.press(screen.getByTestId('search.back'));
+    await fireEvent.press(screen.getByTestId('search.back'));
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });

@@ -121,12 +121,12 @@ describe('GramsRuler', () => {
     await laidOut(<Harness />);
     const ruler = screen.getByTestId('ruler');
     await act(async () => {
-      fireEvent(ruler, 'responderGrant', { nativeEvent: { pageX: 200 } });
-      fireEvent(ruler, 'responderMove', { nativeEvent: { pageX: 170 } });
+      await fireEvent(ruler, 'responderGrant', { nativeEvent: { pageX: 200 } });
+      await fireEvent(ruler, 'responderMove', { nativeEvent: { pageX: 170 } });
     });
     expect(screen.getByTestId('ruler.value')).toHaveTextContent('210');
     await act(async () => {
-      fireEvent(ruler, 'responderMove', { nativeEvent: { pageX: 230.4 } });
+      await fireEvent(ruler, 'responderMove', { nativeEvent: { pageX: 230.4 } });
     });
     expect(screen.getByTestId('ruler.value')).toHaveTextContent('150');
   });

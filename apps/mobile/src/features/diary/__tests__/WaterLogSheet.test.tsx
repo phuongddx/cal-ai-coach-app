@@ -19,21 +19,21 @@ describe('WaterLogSheet screen', () => {
   it('the minus tile hands −250 to the quick-add', async () => {
     const onQuickAdd = jest.fn();
     await render(<WaterLogSheet totalMl={1250} glasses={8} onQuickAdd={onQuickAdd} onDismiss={() => undefined} />);
-    fireEvent.press(screen.getByTestId('water.subtract'));
+    await fireEvent.press(screen.getByTestId('water.subtract'));
     expect(onQuickAdd).toHaveBeenCalledWith(-250);
   });
 
   it('the plus tile hands +250 to the quick-add', async () => {
     const onQuickAdd = jest.fn();
     await render(<WaterLogSheet totalMl={1250} glasses={8} onQuickAdd={onQuickAdd} onDismiss={() => undefined} />);
-    fireEvent.press(screen.getByTestId('water.add'));
+    await fireEvent.press(screen.getByTestId('water.add'));
     expect(onQuickAdd).toHaveBeenCalledWith(250);
   });
 
   it('Close dismisses the sheet', async () => {
     const onDismiss = jest.fn();
     await render(<WaterLogSheet totalMl={1250} glasses={8} onQuickAdd={() => undefined} onDismiss={onDismiss} />);
-    fireEvent.press(screen.getByTestId('water.close'));
+    await fireEvent.press(screen.getByTestId('water.close'));
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });

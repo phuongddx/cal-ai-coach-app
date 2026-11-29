@@ -105,7 +105,7 @@ describe('privacy and health screen', () => {
     const edSafeSwitch = screen.getByTestId('onboarding.edSafeToggle');
     expect(edSafeSwitch.props.value).toBe(false);
     await act(async () => {
-      fireEvent(edSafeSwitch, 'valueChange', true);
+      await fireEvent(edSafeSwitch, 'valueChange', true);
     });
     // The stored write lands first, under the injected key, as '1'.
     expect(writeSetting).toHaveBeenCalledWith('onboarding.policy.key', '1');
@@ -123,7 +123,7 @@ describe('privacy and health screen', () => {
     expect(screen.queryByTestId('onboarding.edSafeError')).toBeNull();
     const edSafeSwitch = screen.getByTestId('onboarding.edSafeToggle');
     await act(async () => {
-      fireEvent(edSafeSwitch, 'valueChange', true);
+      await fireEvent(edSafeSwitch, 'valueChange', true);
     });
     // The write failed: the banner says so and the flag never applied, so the
     // switch shows the state that is really applied (off).

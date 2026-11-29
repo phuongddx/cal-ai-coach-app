@@ -43,7 +43,7 @@ describe('WaterCard screen', () => {
   it('a tap hands over to the log sheet', async () => {
     const onTap = jest.fn();
     await render(<WaterCard waterMl={1250} glasses={8} onTap={onTap} />);
-    fireEvent.press(screen.getByTestId('today.waterCard'));
+    await fireEvent.press(screen.getByTestId('today.waterCard'));
     expect(onTap).toHaveBeenCalledTimes(1);
   });
 });

@@ -8,13 +8,16 @@ name: RN Evidence
 # pull-request flows (01-first-launch 03-today-seeded 04-diary-sheet ci-scan-kcal) whatever
 # the input says — the input stays for dispatches.
 #
-# The built app comes from a Debug xcodebuild whose DerivedData is cached under the hash of
-# everything the native build reads. Restore and save are separate: the save step runs even when
-# the job goes red later, so a failed first run still leaves the build behind for the retry. A
-# run after an unchanged native setup restores it, and the build step prints the hit and the
-# duration. The job gets 120 minutes: PR 58's runs measured 43 and 49 minutes up to the
-# installed app on the same image (build 33 and 38, first boot 6 and 5) before axe, the seed,
-# the flows, the upload and the cache save.
+# The built app comes from a Debug xcodebuild. Its cache holds two things under one key, the
+# hash of everything the native build reads: the DerivedData of the build and the output of
+# expo prebuild (ios/ with Pods). On a hit prebuild is skipped, so xcodebuild finds the same
+# sources and products as the run that saved them and rebuilds only what changed. Restoring
+# DerivedData alone did nothing for the build time: prebuild rewrote ios/ on every run, and the
+# build took 1986 s with a hit (run 46192941118) against 1774 s without one (46171035025).
+# Restore and save are separate: the save step runs even when the job goes red later, so a
+# failed first run still leaves the entry behind for the retry. The build step prints the hit
+# and the duration. The job gets 120 minutes: a cold run measured 64 minutes (build 30, boot 4,
+# seed 13, flows 8); a warm one should stay under 20.
 
 on:
   workflow_dispatch:
@@ -64,21 +67,43 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Expo prebuild for iOS (generates ios/ and runs pod install)
-        working-directory: apps/mobile
-        run: npx expo prebuild --platform ios
-
       - name: Restore the Simulator build from the cache
         id: cache
         uses: actions/cache/restore@v4
         with:
-          path: apps/mobile/build
-          key: rn-evidence-build-${{ hashFiles('package-lock.json', 'apps/mobile/package.json', 'apps/mobile/app.config.ts', 'apps/mobile/modules/**', 'apps/mobile/plugins/**', 'apps/mobile/assets/**', 'apps/mobile/src/widgets/**') }}
+          path: |
+            apps/mobile/build
+            apps/mobile/ios
+          key: rn-evidence-build-v2-${{ hashFiles('package-lock.json', 'apps/mobile/package.json', 'apps/mobile/app.config.ts', 'apps/mobile/modules/**', 'apps/mobile/plugins/**', 'apps/mobile/assets/**', 'apps/mobile/src/widgets/**') }}
+
+      - name: Expo prebuild for iOS (generates ios/ and runs pod install)
+        # Skipped on a hit: the cache holds the ios/ the entry was built from, and regenerating
+        # it would give every source a new time, which is what made the build start over.
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform ios
+
+      # The podspecs write into node_modules when CocoaPods evaluates them: expo-updates copies
+      # its vendored bspatch into ios/EXUpdates/BSPatch. A restored ios/ holds the Pods project
+      # that references those files, but node_modules comes fresh from npm ci, so a hit without
+      # this step fails the build with "Build input file cannot be found" (run 46223720107).
+      # pod install on the restored Podfile.lock regenerates what the podspecs write and keeps
+      # the build incremental; the build step prints its duration.
+      - name: Pod install on a cache hit (the podspecs write into node_modules)
+        if: steps.cache.outputs.cache-hit == 'true'
+        working-directory: apps/mobile/ios
+        run: pod install
 
       - name: Build the app for the Simulator
         working-directory: apps/mobile
         run: |
           echo "cache hit (exact key): ${{ steps.cache.outputs.cache-hit }}"
+          if [ "${{ steps.cache.outputs.cache-hit }}" != "true" ]; then
+            echo "prebuild ran in this job: a cold build"
+          elif [ ! -d ios/CoachCal.xcworkspace ]; then
+            echo "::error::the cache hit but ios/ is missing: the entry predates the prebuild output"
+            exit 1
+          fi
           started="$(date +%s)"
           # A block scalar keeps the line breaks, so each flag needs a backslash:
           # without them bash runs "xcodebuild" alone and it exits 66 (run 46160363977).
@@ -99,8 +124,10 @@ jobs:
         if: always() && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
-          path: apps/mobile/build
-          key: rn-evidence-build-${{ hashFiles('package-lock.json', 'apps/mobile/package.json', 'apps/mobile/app.config.ts', 'apps/mobile/modules/**', 'apps/mobile/plugins/**', 'apps/mobile/assets/**', 'apps/mobile/src/widgets/**') }}
+          path: |
+            apps/mobile/build
+            apps/mobile/ios
+          key: rn-evidence-build-v2-${{ hashFiles('package-lock.json', 'apps/mobile/package.json', 'apps/mobile/app.config.ts', 'apps/mobile/modules/**', 'apps/mobile/plugins/**', 'apps/mobile/assets/**', 'apps/mobile/src/widgets/**') }}
 
       - name: Pick and boot the device (iPhone 17 Pro on the newest runtime of the image)
         run: |
