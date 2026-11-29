@@ -8,7 +8,7 @@
  * selection changes.
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import { radius, space, typography, useTokens } from '../tokens';
@@ -31,7 +31,9 @@ export function WheelField<T extends string | number>({
   displayText,
 }: WheelFieldProps<T>) {
   const { colors } = useTokens();
-  const scrollRef = useRef<ScrollView | null>(null);
+  // 'react-native' exports ScrollView as the component; ComponentRef resolves
+  // to its instance type (ScrollViewInstance), which carries scrollTo.
+  const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
   const index = Math.max(items.indexOf(selection), 0);
 
   const handleMomentumEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
