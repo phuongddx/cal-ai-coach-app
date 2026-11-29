@@ -48,10 +48,16 @@ the acceptance), then `briefs/evidence-github.md` (the delta on the GitHub runne
    under `apps/mobile/src/app/**`, a native module or a decision stays: its row and the findings
    ("Differences that stay") give the file, the line and the cause, so the owner can write the
    correction at once.
-4. **The rows of `parity.tsv` are the owner's.** Your report says, for every row of your table,
-   whether the picture shows its frame (captured, with the differences that stay) or not. The owner
-   turns the rows of the area to `done` in one pull request per area after your pull request is
-   merged. A row whose picture shows a difference that stays stays `partial`: say which.
+4. **The rows of `parity.tsv` of your area are yours** (the decision of 2026-11-29 at 10:50, Phương
+   through Bo's: one worker, one thread, one branch and one pull request per area, and the pull request
+   carries the flow and the rows of the area). Set them with the owner's tool, copied outside the repo:
+   `node /tmp/<unit>/parity-set.mjs docs/rn-migration/parity.tsv '<json>'` (the source is
+   `/Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-expo/scripts/rn/owner/parity-set.mjs`;
+   never commit the copy), then `npm run parity:write` and `npm run parity:check` (0 problem(s)).
+   A row turns `done` only when its evidence is listed and nothing of its behaviour is missing;
+   otherwise it stays `partial` with the gap in Notes. Touch only the rows of your unit: another unit
+   edits the rows of its own area at the same time, so merge `origin/main` before your pull request
+   and before every dispatch.
 5. **The machine.** No Jest, no `npm test`, no `tsc` and no build on the machine while
    `/tmp/coachcal-rn-sim.lock` exists: another unit captures on the Simulator, and a Jest load there
    starves its first bundle (it broke a capture on 2026-11-29). Your verdict comes from GitHub.
