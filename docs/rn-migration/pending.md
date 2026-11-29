@@ -4,44 +4,43 @@ A turn that a worker result started cannot address that worker without the rewor
 thread. A turn opens at most five new threads: a further unit of the same worker goes into a
 thread that is already open, with its thread id, or waits for the next turn.
 
-## State on 2026-11-29 at 12:15
+## State on 2026-11-29 at 13:25
 
-`main` is `6d82f98` (PR 85, 87, 86, and PR 83 the widgets and the Live Activity at 12:10). Parity: 30 done, 56
-partial, 2 todo (PL-09, CL-01), 1 n/a.
+`main` is `c598ddc` (PR 83 the widgets and the Live Activity at 12:10; PR 88 the runner at 13:22: `pod install` on a
+hit of the cache, and `ci-scan-kcal` seeds its own state). Parity: 30 done, 56 partial, 2 todo, 1 n/a.
 
-**What went wrong between 11:10 and 12:10 (one hour lost).** (1) The warm path of the cache of PR 86 failed every
-job that hit the entry (run 46223720107: a file that only `pod install` writes was missing); PR 88 runs
-`pod install` on a hit. (2) `ci-scan-kcal` ran after the flow that wipes the store in the full run of `main`
-(46221723444): six base flows green, the seventh fatal; PR 88 seeds the flow. (3) The waits of G1 and G2 fired
-but nothing was written and no report came; kicked again at 12:12. (4) S1 stopped again on a card; U-73e moved
-to G2. The times below are targets in Vietnam time.
+**Between 11:10 and 13:25.** The warm path of the cache of PR 86 was broken (PR 88 corrects it); `main` was red only
+because the CI scan flow ran after the flow that wipes the store (six base flows green on GitHub: the first full
+pass); the waits of G1 and G2 fired without a report; S1 stopped again on a card and U-73e moved to G2; OpenMausBot
+restarted at 13:10 and wiped `/tmp` and the log folder of the owner, cut the turn of U-72e, killed the fourth run of
+U-74g and dropped the wait of S2. A cold run of the evidence job measures about 61 minutes since PR 83 (build 1833 s).
 
 | Order | Area (rows) | Who | Target |
 |---|---|---|---|
-| 1 | Diary U-74g: the pull request (the rows are done) | Worker-G2 | 12:50 |
-| 2 | Widget, Live Activity, icon: stage B (PL-11, PL-12, PL-17) | Worker-S2 on the machine (the build when the lock of G2 is gone) | 17:00 |
-| 3 | Tests, core, platform rows with stale notes (QA-02, QA-03, CO-05, PL-01, PL-05, PL-08, PL-14) | owner, after the warm run on `main` | 14:30 |
-| 4 | Progress and Coach (PG-01 to PG-04, CH-01) | Worker-G1 | 15:00 |
-| 5 | Onboarding (OB-01 to OB-10) | Worker-G2 (from S1) | 16:00 |
-| 6 | Scan (SC-01 to SC-07) | Worker-G1 | 16:30 |
-| 7 | Data without the API (DB-01, DB-04 to DB-07, PL-03) | Worker-G2 | 16:30 |
-| 8 | Profile, Settings, Billing (PR-01 to PR-03) | the first free hand (S1 when its card is dismissed) | 18:00 |
-| 9 | Data, network, backend with the API (DB-02, DB-03, PL-04, NW-01, NW-04, BE-07) | on the machine after stage B, or on GitHub once the API is in the workflow | 19:30, or 17:30 on GitHub |
-| 10 | Notifications (PL-10, U-24); HealthKit callers (PL-13) | Worker-S2; owner or S1 | 19:00; 19:30 |
-| 11 | The tag `archive/swiftui-final`, PR 61, the final report | owner | 22:00 to 23:00 |
+| 1 | Widget, Live Activity, icon: stage B (PL-11, PL-12, PL-17) | Worker-S2 on the machine (the build from 13:25) | 18:00 |
+| 2 | Diary U-74g: the pull request from the pictures of run 3 (the rows are done) | Worker-G2, without the machine | 14:00 |
+| 3 | Progress and Coach (PG-01 to PG-04, CH-01) | Worker-G1 (a cold run from 13:30) | 15:00 |
+| 4 | Onboarding (OB-01 to OB-10) | Worker-G2, from S1 (a cold run from 13:30) | 15:30 |
+| 5 | Scan (SC-01 to SC-07) | Worker-G1 (a cold run from 13:40) | 16:00 |
+| 6 | Data without the API (DB-01, DB-04 to DB-07, PL-03) | Worker-G2 (a cold run from 13:45) | 16:00 |
+| 7 | Tests, core, platform rows with stale notes (QA-02, QA-03, CO-05, PL-01, PL-05, PL-08, PL-14) | owner, after the cold run on `main` (46233176418) | 15:00 |
+| 8 | Profile, Settings, Billing (PR-01 to PR-03) | the first free hand (S1 when its card is dismissed) | 18:30 |
+| 9 | Data, network, backend with the API (DB-02, DB-03, PL-04, NW-01, NW-04, BE-07) | on the machine after stage B, or on GitHub once the API is in the workflow | 20:00, or 18:00 on GitHub |
+| 10 | Notifications (PL-10, U-24); HealthKit callers (PL-13); the seed of the weight logs (a unit the owner opens) | Worker-S2; owner or S1 | 19:30 |
+| 11 | The tag `archive/swiftui-final`, PR 61, the final report | owner | 23:00, or Monday 30 November at 10:00 |
 
 Rows that wait for Phương (they stay `partial` until he acts; the report lists the steps): BE-06, BE-09, BE-10,
 BE-12, NW-03, PL-09, PL-15.
 
 | Unit | Worker (thread) | State | Next |
 |---|---|---|---|
-| PR 88 (the runner: `pod install` on a hit; `ci-scan-kcal` seeds) | owner | head `8cc6d7e`; its evidence run 46228095879 is the proof of the warm path (the owner waits on it) | merge; one warm run on `main` with the seven flows; the line "the runner is fixed" to G1 and G2 |
-| U-74g | Worker-G2 (266c7f13) | run 3 green in flows 01 to 06; nothing written; kicked 12:12 (ee802ea3) | the pull request; the release of the machine |
-| U-78b stage B | Worker-S2 (d4d8ac53) | part two started 12:12 (47fa5acc); worktree `rn-u-78b` from `6d82f98`; `rn-native` at `6d82f98` | the build when the lock of G2 is gone |
-| U-75e | Worker-G1 (37b5971b) | the run red at the flows; kicked (4a2c9b59): read, fix, push, no dispatch | the line, then the loop |
-| U-72e | Worker-G1 (04ed1a4c) | the run red at the flows; kicked (0aea4d83) | the same |
-| U-73e | Worker-G2 (05427a82), from S1 | taken over 12:13 (8a1dfc32); the thread of S1 stays open on its card | read, fix, push, no dispatch |
-| U-87 | Worker-G2 (41a453ba) | the run failed in the build of the runner (0573eaa2) | the line |
+| the cold run on `main` 46233176418 (seven flows) | owner | dispatched 13:22; creates the entry of the new key; proves `ci-scan-kcal` after 06 (the owner waits on it) | read; one warm run to measure; rows QA-02, QA-03, PL-01, PL-05 |
+| U-78b stage B | Worker-S2 (d4d8ac53) | move one pushed (`df17057`); told at 13:23 to take the lock and build (6865fd73) | the build, the captures |
+| U-74g | Worker-G2 (266c7f13) | the fourth run died with the restart; told to finish without the machine (9eec962f) | the pull request |
+| U-75e | Worker-G1 (37b5971b) | corrections pushed (`f27645d`), 10 of 15 rows; told to dispatch (cee0a3ad) | the second run |
+| U-72e | Worker-G1 (04ed1a4c) | the turn was cut by the restart; told to redo and dispatch (593ef934) | the second run |
+| U-73e | Worker-G2 (05427a82), from S1 | corrections pushed (`16670a7`), 5 of 10 rows; told to open the pull request and dispatch (47ebeb43); the thread of S1 stays open on its card | the second run |
+| U-87 | Worker-G2 (41a453ba) | told to dispatch (910aeffa) | the second run |
 | U-77e | not assigned | worktree `rn-u-77e` from `7a1db9d` (merge main first) | the first free hand |
 
 ## The disk and the native build (10:20)
