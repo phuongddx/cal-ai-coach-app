@@ -4,6 +4,8 @@ jest.mock('./widget/WidgetSnapshotPublisher', () => ({
   publish: (...args: unknown[]) => mockPublish(...args),
   startForegroundReload: () => ({ remove: jest.fn() }),
 }));
+const mockSweep = jest.fn(async () => undefined);
+jest.mock('../features/scan/scanActivity', () => ({ liveScanActivity: { sweep: () => mockSweep() } }));
 jest.mock('../widgets/CaloriesWidget', () => ({ __esModule: true, default: { updateTimeline: jest.fn(), reload: jest.fn() } }));
 
 const mockRuntime = {
@@ -57,6 +59,8 @@ describe('startDataBinding: the widget payload', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     mockPublish.mockClear();
+    mockSweep.mockReset();
+    mockSweep.mockImplementation(async () => undefined);
     setEdSafeMode(false);
   });
   afterEach(() => {
@@ -94,6 +98,32 @@ describe('startDataBinding: the widget payload', () => {
     await flush();
     expect(mockPublish.mock.calls.length).toBeGreaterThan(before);
     expect(mockPublish.mock.calls.at(-1)?.[0]).toMatchObject({ edSafeMode: true });
+    stop();
+  });
+});
+
+describe('startDataBinding: the scan Live Activity sweep at app start', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockSweep.mockReset();
+    mockSweep.mockImplementation(async () => undefined);
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it('sweeps once when the app starts: a card the killed app left behind goes', async () => {
+    const stop = startDataBinding();
+    await jest.advanceTimersByTimeAsync(50);
+    await flush();
+    expect(mockSweep).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it('a sweep that rejects never breaks the binding', async () => {
+    mockSweep.mockRejectedValue(new Error('no widget extension'));
+    const stop = startDataBinding();
+    await jest.advanceTimersByTimeAsync(50);
+    await flush();
+    expect(mockSweep).toHaveBeenCalledTimes(1);
     stop();
   });
 });

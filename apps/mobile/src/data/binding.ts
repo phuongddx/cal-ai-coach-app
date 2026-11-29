@@ -17,6 +17,7 @@ import { subscribeSpike } from '../spike/registry';
 import { spikeLog } from '../spike/spikeLog';
 import { edSafeMode } from '../design/edSafe';
 import { createTodayReaders } from '../features/today/todayReaders';
+import { liveScanActivity } from '../features/scan/scanActivity';
 import { pollEdSafe, createWidgetFeed, type WidgetFeed } from './widget/widgetFeed';
 import { publish, startForegroundReload } from './widget/WidgetSnapshotPublisher';
 import { isOfflineFrom } from './sync/offlineState';
@@ -98,7 +99,7 @@ function createBindingWidgetFeed(): WidgetFeed {
     now: () => new Date(),
     // The one API of the design system, read where the binding runs (U-78: the payload flag was always false).
     readEdSafe: edSafeMode,
-    watchEdSafe: pollEdSafe(edSafeMode),
+    watchEdSafe: pollEdSafe(),
     readGoals: widgetGoals,
     readDayMeals: async (day) => {
       const environment = await getDataEnvironment();
@@ -154,6 +155,11 @@ export function startDataBinding(): () => void {
   stops.push(() => widgetReload.remove());
   const feed = createBindingWidgetFeed();
   stops.push(feed.stop);
+
+  // A scan activity of an earlier run (the app was killed or suspended past its end) is ended now, and the thumb
+  // copies older than eight hours go. The port never touches a scan this process runs. Best effort: it never
+  // fails the binding.
+  void liveScanActivity.sweep().catch((e: unknown) => spikeLog('widget', 'activity-sweep-failed', { message: String(e) }));
 
   void (async () => {
     try {

@@ -40,9 +40,19 @@ export type NativeActivityFactory = {
   getInstances(): NativeActivity[];
 };
 
-/** The shared App Group folder the widget process reads. `copyIn` returns the `file://` URI of the copy. */
+/** Width of the thumb copy in pixels: the widget draws it at about 56 pt, so 168 px covers 3x. */
+export const ACTIVITY_THUMB_WIDTH = 168;
+const THUMB_QUALITY = 0.7;
+const THUMB_NAME = /^scan-thumb-(\d+)-\d+\.jpg$/;
+
+/**
+ * The shared App Group folder the widget process reads. `writeThumb` writes a ACTIVITY_THUMB_WIDTH wide JPEG
+ * copy of the source (never the source itself: the upload still is 1024 px and a barcode original is the camera
+ * frame) and returns the `file://` URI of the copy. `list` names the files of the folder.
+ */
 export type ActivityFiles = {
-  copyIn(sourceUri: string, name: string): string | null;
+  writeThumb(sourceUri: string, name: string): Promise<string | null>;
+  list(): string[];
   remove(name: string): void;
 };
 
@@ -59,7 +69,16 @@ export type ScanActivityDeps = {
 
 type Tracked = { instance: NativeActivity; thumbName: string | null; thumbUri: string | null; slot: string };
 
-export function createScanActivity(deps: ScanActivityDeps): ScanActivityPort {
+/** The port plus the sweep the app runs once at start. */
+export type ScanActivityController = ScanActivityPort & {
+  /**
+   * Ends every scan activity this process did not start (a killed app leaves its card behind) and removes the
+   * thumb copies older than the activity bound. Never ends, nor removes the thumb of, the scan this process runs.
+   */
+  sweep(): Promise<void>;
+};
+
+export function createScanActivity(deps: ScanActivityDeps): ScanActivityController {
   const tracked = new Map<string, Tracked>();
   let counter = 0;
 
@@ -78,23 +97,62 @@ export function createScanActivity(deps: ScanActivityDeps): ScanActivityPort {
 
   const staleDate = () => new Date(deps.now() + deps.maxMs);
 
+  const removeFile = (name: string) => {
+    try {
+      deps.files.remove(name);
+    } catch {
+      // The OS reclaims the App Group folder with the app.
+    }
+  };
+
+  /** A copy whose name carries a time older than the bound belongs to no live activity. */
+  const removeOldThumbs = () => {
+    try {
+      const limit = deps.now() - deps.maxMs;
+      for (const name of deps.files.list()) {
+        const written = THUMB_NAME.exec(name);
+        if (written !== null && Number(written[1]) < limit) removeFile(name);
+      }
+    } catch {
+      // A folder that cannot be read keeps its files until the next sweep.
+    }
+  };
+
+  /** Ends what this process did not start; with `includeOwn` also what it tracks, thumb copies included. */
+  const sweepActivities = async (includeOwn: boolean) => {
+    const factory = deps.factory();
+    if (factory !== null) {
+      for (const instance of factory.getInstances()) {
+        const own = tracked.get(instance.getId());
+        if (own !== undefined && !includeOwn) continue;
+        if (own !== undefined) {
+          tracked.delete(instance.getId());
+          if (own.thumbName !== null) removeFile(own.thumbName);
+        }
+        await instance.end('immediate').catch(() => undefined);
+      }
+    }
+    removeOldThumbs();
+  };
+
   return {
     async start(attributes, content) {
+      let thumbName: string | null = null;
       try {
         const factory = deps.factory();
         if (factory === null) return null;
         // A killed app can leave its activity behind: only one scan activity ever lives.
-        for (const leftover of factory.getInstances()) await leftover.end('immediate').catch(() => undefined);
-        let thumbName: string | null = null;
+        await sweepActivities(true);
         let thumbUri: string | null = null;
         if (typeof content.thumb === 'object' && content.thumb !== null) {
           counter += 1;
           const name = `scan-thumb-${deps.now()}-${counter}.jpg`;
           try {
-            thumbUri = deps.files.copyIn(content.thumb.uri, name);
+            thumbUri = await deps.files.writeThumb(content.thumb.uri, name);
             thumbName = thumbUri === null ? null : name;
           } catch {
-            // A missing still only costs the picture: the activity still shows the state.
+            // A missing still only costs the picture: the activity still shows the state. A half-written copy goes.
+            removeFile(name);
           }
         }
         const instance = factory.start(propsOf(content, attributes.mealSlot, thumbUri), deps.url, staleDate());
@@ -102,6 +160,8 @@ export function createScanActivity(deps: ScanActivityDeps): ScanActivityPort {
         tracked.set(id, { instance, thumbName, thumbUri, slot: attributes.mealSlot });
         return id;
       } catch {
+        // The system refused (Live Activities off, too many): no activity will ever use the copy.
+        if (thumbName !== null) removeFile(thumbName);
         return null;
       }
     },
@@ -121,10 +181,18 @@ export function createScanActivity(deps: ScanActivityDeps): ScanActivityPort {
         const entry = tracked.get(activityId);
         tracked.delete(activityId);
         const instance = entry?.instance ?? deps.factory()?.getInstances().find((candidate) => candidate.getId() === activityId);
-        if (entry?.thumbName) deps.files.remove(entry.thumbName);
+        if (entry?.thumbName) removeFile(entry.thumbName);
         if (instance !== undefined) await instance.end('immediate');
       } catch {
         // Already gone (the person dismissed it): nothing to end.
+      }
+    },
+
+    async sweep() {
+      try {
+        await sweepActivities(false);
+      } catch {
+        // A sweep is housekeeping: it never fails the launch.
       }
     },
   };
@@ -140,33 +208,51 @@ function defaultFactory(): NativeActivityFactory | null {
   }
 }
 
-const defaultFiles: ActivityFiles = {
-  copyIn(sourceUri, name) {
+function appGroupDirectory(): string {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return (require('expo-widgets') as { widgetsDirectory: string }).widgetsDirectory;
+}
+
+/** The real folder seam: expo-image-manipulator shrinks the source, expo-file-system moves the result in. */
+export const defaultFiles: ActivityFiles = {
+  async writeThumb(sourceUri, name) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { File } = require('expo-file-system') as typeof import('expo-file-system');
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { widgetsDirectory } = require('expo-widgets') as { widgetsDirectory: string };
-    const target = new File(`${widgetsDirectory}${name}`);
-    if (target.exists) target.delete();
-    new File(sourceUri).copy(target);
+    const { manipulateAsync, SaveFormat } = require('expo-image-manipulator') as typeof import('expo-image-manipulator');
+    const small = await manipulateAsync(sourceUri, [{ resize: { width: ACTIVITY_THUMB_WIDTH } }], {
+      compress: THUMB_QUALITY,
+      format: SaveFormat.JPEG,
+    });
+    const temp = new File(small.uri);
+    const target = new File(`${appGroupDirectory()}${name}`);
+    try {
+      if (target.exists) target.delete();
+      temp.copy(target);
+    } finally {
+      try {
+        if (temp.exists) temp.delete();
+      } catch {
+        // The cache folder is the system's to clear.
+      }
+    }
     return target.uri;
   },
+  list() {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Directory } = require('expo-file-system') as typeof import('expo-file-system');
+    return new Directory(appGroupDirectory()).list().map((entry) => entry.name);
+  },
   remove(name) {
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { File } = require('expo-file-system') as typeof import('expo-file-system');
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { widgetsDirectory } = require('expo-widgets') as { widgetsDirectory: string };
-      const target = new File(`${widgetsDirectory}${name}`);
-      if (target.exists) target.delete();
-    } catch {
-      // The OS reclaims the App Group folder with the app.
-    }
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { File } = require('expo-file-system') as typeof import('expo-file-system');
+    const target = new File(`${appGroupDirectory()}${name}`);
+    if (target.exists) target.delete();
   },
 };
 
 /** What the scan route injects: the real activity over expo-widgets, bounded at eight hours. */
-export const liveScanActivity: ScanActivityPort = createScanActivity({
+export const liveScanActivity: ScanActivityController = createScanActivity({
   factory: defaultFactory,
   files: defaultFiles,
   now: Date.now,
