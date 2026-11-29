@@ -1,0 +1,137 @@
+  ok: simulator already booted
+  ok: simulator ready (7E987314-1960-4C46-A7DF-867FCB8D1424)
+  ok: appearance light
+
+=== opening the app via the dev client URL with launch arguments: --ccFreshStart --ccSeedNoTargets ===
+  ok: launched com.nextlabs.coachcal with: --ccFreshStart --ccSeedNoTargets
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal:///?seed=1 ===
+  ok: found title 'Today' (Heading at y=318)
+
+=== deep link: coachcal://debug?action=seed ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccFixedClock 2026-11-29T08:30:00Z ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccFixedClock 2026-11-29T08:30:00Z
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: home button (twice, back to page 1)
+  ok: home button (twice, back to page 1)
+  skip: gallery not tried (U78B_GALLERY unset): the widgets must already be on the home screen
+  ok: appearance light
+  ok: home button (twice, back to page 1)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-11/u78b-85-small-light.png (1780 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/tmp/PL-11-u78b-85-small-light.png
+  shrunk: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-11/u78b-85-small-light.png (562 KB)
+  ok: appearance dark
+  ok: home button (twice, back to page 1)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-11/u78b-85-small-dark.png (1551 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/tmp/PL-11-u78b-85-small-dark.png
+  shrunk: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-11/u78b-85-small-dark.png (521 KB)
+  ok: appearance light
+
+=== ED-Safe widgets (frames 86 and 104) ===
+
+=== opening the app via the dev client URL with launch arguments: --ccEDSafe --ccFixtureCapture --ccFixedClock 2026-11-29T08:30:00Z ===
+  ok: launched com.nextlabs.coachcal with: --ccEDSafe --ccFixtureCapture --ccFixedClock 2026-11-29T08:30:00Z
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: home button (twice, back to page 1)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-11/u78b-86-small-edsafe-light.png (1782 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/tmp/PL-11-u78b-86-small-edsafe-light.png
+  shrunk: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-11/u78b-86-small-edsafe-light.png (562 KB)
+  skip: frame 88: the Lock Screen editor is not scripted (plan.md block 88)
+
+=== Live Activity ready (fixture 200) ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200 ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  ok: tap --label Take photo
+  ok: found text: 464 kcal
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-12/u78b-89-activity-ready-app.png (225 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/tmp/PL-12-u78b-89-activity-ready-app.png
+  shrunk: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-12/u78b-89-activity-ready-app.png (225 KB)
+  ok: home button (twice, back to page 1)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-12/u78b-90-island-compact-home.png (1779 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/tmp/PL-12-u78b-90-island-compact-home.png
+  shrunk: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-12/u78b-90-island-compact-home.png (561 KB)
+  ok: device locked (axe button lock)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-12/u78b-89-activity-ready-lock.png (1936 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/tmp/PL-12-u78b-89-activity-ready-lock.png
+  shrunk: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-12/u78b-89-activity-ready-lock.png (552 KB)
+  ok: swiped up
+
+=== Island expanded (long press, untried) ===
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-12/u78b-90-island-expanded.png (1977 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/tmp/PL-12-u78b-90-island-expanded.png
+  shrunk: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-12/u78b-90-island-expanded.png (592 KB)
+
+=== Live Activity ready under ED-Safe ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200 --ccEDSafe ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200 --ccEDSafe
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  ok: tap --label Take photo
+  ok: found text: 1 item
+  ok: home button (twice, back to page 1)
+  ok: device locked (axe button lock)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-12/u78b-91-activity-edsafe-lock.png (1931 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/tmp/PL-12-u78b-91-activity-edsafe-lock.png
+  shrunk: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-12/u78b-91-activity-edsafe-lock.png (554 KB)
+  ok: swiped up
+
+=== Live Activity failed (fixture 422) ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 422 ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 422
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  ok: tap --label Take photo
+  ok: found text: We couldn't analyze that photo
+  ok: home button (twice, back to page 1)
+  ok: device locked (axe button lock)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-12/u78b-107-activity-failed-lock.png (1941 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/tmp/PL-12-u78b-107-activity-failed-lock.png
+  shrunk: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-12/u78b-107-activity-failed-lock.png (555 KB)
+  ok: swiped up
+  skip: frames 105 and 106: no delay argument, the processing state lasts milliseconds (derived rows)
+
+=== the icon on the home screen, light and dark ===
+  ok: device restarted for a live display
+  ok: appearance light
+  ok: home button (twice, back to page 1)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-17/u78b-92-icon-light-full.png (1967 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/tmp/PL-17-u78b-92-icon-light-full.png
+  crop: PL-17/u78b-92-icon-light.png
+  shrunk: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-17/u78b-92-icon-light.png (129 KB)
+  ok: appearance dark
+  ok: home button (twice, back to page 1)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-17/u78b-93-icon-dark-full.png (1540 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/tmp/PL-17-u78b-93-icon-dark-full.png
+  crop: PL-17/u78b-93-icon-dark.png
+  shrunk: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-17/u78b-93-icon-dark.png (120 KB)
+  ok: appearance light
+  skip: frame 95: the Tinted home screen is set by long press > Customize > Tinted (plan.md block 95), U78B_TINTED unset
+
+=== splash right after launch (a race) ===
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-17/u78b-splash-launch.png (74 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/tmp/PL-17-u78b-splash-launch.png
+  shrunk: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-78b/docs/rn-migration/evidence/PL-17/u78b-splash-launch.png (74 KB)
+
+=== relaunch plain, so the next flow starts clean ===
+
+=== relaunching the app ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app relaunched, showing 'Today'
+
+=== flow done — 0 failed ===
