@@ -6,18 +6,23 @@
 # artifact.
 #
 # Rows (each next to its frame by scripts/rn/evidence/side-by-side.mjs, page
-# docs/rn-migration/evidence/ember/U-77e.md). Names: u77e-<frame>-<look>.png
-#   PR-01  u77e-13-profile-light   u77e-81-profile-dark   u77e-profile-edsafe-light (derived, next to 13)
+# docs/rn-migration/evidence/ember/U-77e.md). Names: u77g-<frame>-<look>.png for the rows this
+# recapture owns (PR-01, PR-03); the PR-02 and PL-14 shots keep their u77e- names — those rows
+# stay as U-77e captured them, and run-all's rewrite of their files is restored before the commit.
+#   PR-01  u77g-13-profile-light   u77g-81-profile-dark   u77g-profile-edsafe-light (derived, next to 13)
+#          — recaptured on the U-77f fix (PR 104, 9c5af06): the stats render the seeded persona.
 #   PR-02  u77e-14-settings-light  u77e-82-settings-dark  u77e-settings-high-contrast (derived, next to 14)
 #          u77e-17-quota-light  u77e-56-quota-dark
 #          u77e-78-paywall-loading-light (a race; derived with the reason when the state does not
 #          outlast the first dump)  u77e-79-paywall-failed-light  u77e-80-paywall-failed-dark
 #          u77e-19-cancel-flow-light  u77e-58-cancel-flow-dark
-#   PR-03  derived without shots: the edit goal sheet cannot open — the Goal weight row reports
-#          disabled by the route's compiler-cached empty stats (apps/mobile/src/app/(tabs)/
-#          profile.tsx, the U-74 defect class; the store verified seeded), so frames 68, 69 and
-#          70 stay uncaptured this round, and a goal under the minimum is unreachable from the
-#          UI (the wheel's lowest item is 40, the engine's flat minimum)
+#   PR-03  u77g-68-target-edit-light  u77g-69-target-edit-dark  u77g-target-edit-edsafe-light
+#          (derived, next to 68) — the U-77f fix unblocked the sheet: the route's
+#          useSyncExternalStore stats snapshot hands the seeded target to ProfileView, so the
+#          Goal weight row is enabled and opens it. A goal under the minimum stays derived: the
+#          wheel's lowest item is 40, the engine's flat minimum (TargetEditSheet.tsx
+#          GOAL_WEIGHT_ITEMS), so no caution card is reachable from the UI, and frame 71's
+#          height-based floor is an engine follow-up.
 #   PL-14  u77e-43-export-no-data-light  u77e-44-export-no-data-dark
 #          u77e-45-export-share-cancelled-light  u77e-46-export-share-cancelled-dark
 #          (write failed, 41/42: derived without a shot — no fixture and no Debug-console switch
@@ -144,18 +149,18 @@ tap_row_labeled() {
   tap_xy "$cx" "$cy"
 }
 
-# disabled_prefix_in_tree <prefix>: ok when a dump element whose label starts with the prefix
-# reports enabled=false (the composed row label — see tap_row_labeled).
-disabled_prefix_in_tree() {
+# enabled_prefix_in_tree <prefix>: ok when NO dump element whose label starts with the prefix
+# reports enabled=false (the composed row label — see tap_row_labeled). The U-77f proof of the
+# profile: before the fix the Goal weight row reported disabled; after it, none does.
+enabled_prefix_in_tree() {
   local prefix="$1"
   ui_dump >/dev/null || { bad "ui_dump failed before checking '$prefix'"; return 1; }
   if jq -e --arg p "$prefix" '.. | objects | select(((.AXLabel? // "") | startswith($p)) and (.enabled == false))' \
     "$DUMP_FILE" >/dev/null 2>&1; then
-    ok "an element labeled '${prefix}…' reports disabled"
-    return 0
+    bad "an element labeled '${prefix}…' still reports disabled"
+    return 1
   fi
-  bad "no element labeled '${prefix}…' reports disabled"
-  return 1
+  ok "no element labeled '${prefix}…' reports disabled"
 }
 
 # --- 0. the device ------------------------------------------------------------------------------
@@ -222,9 +227,9 @@ step "the profile in light and dark"
 link "coachcal://profile" "" 20
 wait_for_text "Goal weight" 30 || bad "the profile did not open"
 sleep 2
-shot_u77e PR-01 "u77e-13-profile-light" || true
+shot_u77e PR-01 "u77g-13-profile-light" || true
 sim_appearance dark; sleep 3
-shot_u77e PR-01 "u77e-81-profile-dark" || true
+shot_u77e PR-01 "u77g-81-profile-dark" || true
 sim_appearance light; sleep 2
 
 step "the profile with ED-Safe on (derived, next to 13): the daily target collapses, the weight stays"
@@ -246,7 +251,7 @@ if ui_dump >/dev/null; then
 else
   bad "ui_dump failed on the ED-Safe profile"
 fi
-shot_u77e PR-01 "u77e-profile-edsafe-light" || true
+shot_u77e PR-01 "u77g-profile-edsafe-light" || true
 app_relaunch "Today" 90   # clears --ccEDSafe
 
 # --- 5. the settings (PR-02, frames 14, 82; High Contrast derived) --------------------------------
@@ -350,23 +355,54 @@ shot_u77e PR-02 "u77e-58-cancel-flow-dark" || true
 sim_appearance light; sleep 2
 tap_row "Back" || true   # the header's back; never the destructive primary
 
-# --- 9. the edit goal sheet (PR-03): blocked by a difference of the app outside this unit --------
-# The machine run of 19:06: every stat of the profile reads em-dash while the store holds the
-# seeded persona (user_targets 2150/74/82.4 for the demo user, verified in the app's
-# Documents/SQLite/coachcal.db). The React Compiler caches the route's `model.stats` read (a
-# mutable model whose identity never changes — the U-74 defect class; Jest does not run the
-# compiler, so no unit test fails first), the route passes the cached empty stats and
-# editTargets === null, and the Goal weight row reports disabled: the sheet cannot open. The
-# correction reads the state through a replaced snapshot and touches
-# apps/mobile/src/app/(tabs)/profile.tsx — a file under src/app, outside this unit's writable
-# scope, so the rows of PR-03 are derived and the cause goes to the findings.
+# --- 9. the edit goal sheet (PR-03, frames 68, 69, 70): the U-77f fix unblocked it --------------
+# The machine run of U-77e (2026-11-29 19:06) proved the Goal weight row disabled: the route's
+# compiler-cached `model.stats` read froze on EMPTY_STATS (the U-74 defect class). U-77f (PR 104,
+# 346d44d) subscribed the route to the replaced snapshot with useSyncExternalStore — the seeded
+# target reaches ProfileView, the row is enabled and the sheet opens. A goal under the minimum
+# stays derived: the wheel's lowest item is 40, the engine's flat minimum
+# (TargetEditSheet.tsx GOAL_WEIGHT_ITEMS), so goalClamped never fires from the UI, and frame 71's
+# height-based floor is an engine follow-up.
 
-step "the edit goal sheet: the Goal weight row is disabled by the route's compiler cache"
+step "the edit goal sheet in light and dark: the enabled Goal weight row opens it"
 link "coachcal://profile" "" 20
 wait_for_text "Goal weight" 30 || bad "the profile did not open"
 sleep 2
-disabled_prefix_in_tree "Goal weight" || true
-skip "frames 68, 69, 70: the edit goal sheet cannot open — the Goal weight row reports disabled by the route's compiler-cached empty stats (apps/mobile/src/app/(tabs)/profile.tsx, ProfileRoute's model.stats read; the U-74 defect class) — derived rows, the owner writes the correction"
+enabled_prefix_in_tree "Goal weight" || true
+tap_row_labeled "Goal weight" || { sleep 3; tap_row_labeled "Goal weight" || bad "the Goal weight row did not take the tap"; }
+wait_for_text "Edit goal" 30 || bad "the edit goal sheet did not open"
+sleep 2
+shot_u77e PR-03 "u77g-68-target-edit-light" || true
+sim_appearance dark; sleep 3
+shot_u77e PR-03 "u77g-69-target-edit-dark" || true
+sim_appearance light; sleep 2
+tap_row "Close" || true
+
+step "the edit goal sheet under ED-Safe (frame 70, derived next to 68): kcal collapses, weight and save stay"
+app_open "Today" 120 --ccEDSafe
+link "coachcal://profile" "" 20
+wait_for_text "Goal weight" 30 || bad "the profile did not open under ED-Safe"
+sleep 2
+tap_row_labeled "Goal weight" || { sleep 3; tap_row_labeled "Goal weight" || bad "the Goal weight row did not take the tap under ED-Safe"; }
+wait_for_text "Edit goal" 30 || bad "the edit goal sheet did not open under ED-Safe"
+sleep 2
+if ui_dump >/dev/null; then
+  if grep -qF "Increase daily target" "$DUMP_FILE"; then
+    bad "the kcal stepper is on the sheet under ED-Safe"
+  else
+    ok "the kcal section is collapsed under ED-Safe"
+  fi
+  if grep -qF "Save goal" "$DUMP_FILE"; then
+    ok "'Save goal' stays under ED-Safe"
+  else
+    bad "'Save goal' is missing under ED-Safe"
+  fi
+else
+  bad "ui_dump failed on the ED-Safe sheet"
+fi
+shot_u77e PR-03 "u77g-target-edit-edsafe-light" || true
+app_relaunch "Today" 90   # clears --ccEDSafe
+
 skip "a goal under the minimum (next to 71): the wheel's lowest item is 40, the engine's flat minimum (TargetEditSheet.tsx GOAL_WEIGHT_ITEMS), so no caution card is reachable from the UI; the frame's height-based floor is not built"
 
 # --- 10. put the Simulator back ----------------------------------------------------------------
