@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Flow ember-u-77e — the evidence of Profile, Settings, Billing and export on the Simulator
-# (parity PR-01 to PR-03 and PL-14, unit U-77e). Runs only in a dispatch on GitHub
-# (evidence-github: nothing of this unit runs on the machine).
+# (parity PR-01 to PR-03 and PL-14, unit U-77e). Captured on the machine under
+# /tmp/coachcal-rn-sim.lock (brief U-72m, "The machine"); the first dispatch (46249679069)
+# captured the no-data rows before its re-seed failed — this file carries the fix read from its
+# artifact.
 #
 # Rows (each next to its frame by scripts/rn/evidence/side-by-side.mjs, page
 # docs/rn-migration/evidence/ember/U-77e.md). Names: u77e-<frame>-<look>.png
@@ -140,21 +142,30 @@ shot_u77e PL-14 "u77e-44-export-no-data-dark" || true
 sim_appearance light; sleep 2
 
 # --- 2. re-seed the persona and the meals (the wipe emptied the diary) ---------------------------
+# The recipe of flow 03 (its runs end 0 failed): the debug link opens the Debug console, the
+# action gets two seconds, then a plain navigation to Today — never a dev-client reload. The
+# evidence of run 46249679069: the seed action answered ok ("Seeded A and C") while the wait for
+# "Overnight oats" failed — the meals can sit below the fold, so scroll before calling them
+# missing.
 
 step "re-seed the demo persona and the meals"
 link "coachcal:///?seed=1" "" 25 || true
 wait_for_text "Spaghetti Bolognese" 30 || bad "the demo persona did not seed"
-link "coachcal://debug?action=seed" "" 25 || true
-sleep 2
-app_open "Today" 60
-wait_for_text "Overnight oats" 30 || bad "the meal seed did not land on Today"
+link "coachcal://debug?action=seed" "Debug console" 25 || true
+sleep 2   # let the action finish
+link "coachcal:///" "Today" 20 || true
+ensure_on_screen "Chicken rice bowl" || bad "the seeded Chicken rice bowl is not on Today"
+ensure_on_screen "Overnight oats" || bad "the seeded Overnight oats is not on Today"
 
-# --- 3. the quota sheet (PR-02, frames 17, 56): the fixture answers FREE_LIMIT_REACHED ----------
+# --- 3. the quota sheet (PR-02, frames 17, 56): the scan route's 402 fixture ----------------------
+# Run 46249679069: a relaunch carrying --ccFixtureCapture --ccScanScenario 402 hung the gate (the
+# bundle served and the binding started, but no first render followed, both attempts). The route
+# itself takes scenario and capture query parameters under __DEV__
+# (apps/mobile/src/app/scan/index.tsx), so the deep link opens the scan flow on the 402 fixture
+# without touching the launch.
 
-step "the quota sheet via the scan fixture 402"
-app_open "Today" 120 --ccFixtureCapture --ccScanScenario 402
-tap_row "Scan food" || true
-sleep 2
+step "the quota sheet via the scan route deep link with the 402 fixture"
+link "coachcal://scan?scenario=402" "" 25 || true
 wait_for_text "Fit the whole plate in the frame" 30 || true
 tap_shutter || true
 if ! wait_for_text "used this week" 15; then
@@ -166,12 +177,11 @@ shot_u77e PR-02 "u77e-17-quota-light" || true
 sim_appearance dark; sleep 3
 shot_u77e PR-02 "u77e-56-quota-dark" || true
 sim_appearance light; sleep 2
-tap_row "Close" || true   # leave the sheet; the next phase relaunches without the scan flags
+tap_row "Close" || true   # the route's close hands the dismiss back (router.back)
 
 # --- 4. the profile (PR-01, frames 13, 81; ED-Safe derived) ---------------------------------------
 
 step "the profile in light and dark"
-app_relaunch "Today" 90   # clears --ccFixtureCapture/--ccScanScenario
 link "coachcal://profile" "" 20
 wait_for_text "Goal weight" 30 || bad "the profile did not open"
 sleep 2
