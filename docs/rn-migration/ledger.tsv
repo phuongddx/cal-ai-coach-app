@@ -567,10 +567,4 @@ ts	unit	state	branch	pr	head	by	evidence
 2026-11-30T23:02:03Z	U-95	CI green, evidence rerun building	rn/u-95-scan-frames-2	120	8dab1f7	Worker-S2	46517038781 in the build step at 06:02 ICT
 2026-11-30T23:02:03Z	U-98	CI green, CONFLICTING, evidence rerun in the seed	rn/u-98-qa01-recount	124	5e3def5	Worker-G2	46520052876 past the build; the pull request conflicts in parity.md since the merges of 121, 127 and 130: the owner merges it by the local-merge pattern once the evidence is green
 2026-11-30T23:02:03Z	U-102	CI green, evidence building	rn/u-102-edit-goal-sheet	129	46b7a52	Worker-G2	46529209133 building at 06:02 ICT
-2026-11-30T23:03:55Z							
-2026-11-30T23:03:55Z							
-2026-11-30T23:03:55Z							
-2026-11-30T23:03:55Z							
-2026-11-30T23:03:55Z							
-2026-11-30T23:03:55Z							
-2026-11-30T23:03:55Z							
+2026-11-30T23:04:15Z	U-100	CI green, tsc and Jest green locally, evidence building	rn/u-100-pl14-write-failed	126	7653eb2	Worker-S2	tsc clean on the four workspaces and Jest mobile 182 suites / 1549 tests on 7653eb2 with the lock free (report cda1e1b4); RN Evidence 46529538110 building; merge when green
