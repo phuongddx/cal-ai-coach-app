@@ -160,7 +160,7 @@ if [ "$HAS_HEALTHKIT" = "1" ]; then
 
   step "the sheet offset: AXFrames are sheet-relative, screen taps are screen points (owner 30/11)"
   sleep 2
-  screen_h="$(axe displays --udid "$UDID" 2>/dev/null | grep -oE '[0-9]+x[0-9]+|[0-9]+×[0-9]+' | head -1 | sed 's/[^0-9]*\([0-9]*\)$/\1/')"
+  screen_h="$(axe displays --udid "$UDID" 2>/dev/null | grep -oE '[0-9]+ ?[x×] ?[0-9]+' | head -1 | sed -E 's/[^0-9]*([0-9]+)[^0-9]*([0-9]+).*/\2/')"
   axe describe-ui --point 201,200 --udid "$UDID" > "$TMP_DIR/p-root.json" 2>/dev/null || true
   rframe="$(jq -r '.AXFrame // ""' "$TMP_DIR/p-root.json" 2>/dev/null | head -1)"
   read -r ry rh <<<"$(printf '%s' "$rframe" | awk '{ gsub(/[^0-9.]/, " "); print $2, $4 }')"
