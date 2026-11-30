@@ -46,6 +46,16 @@ run by `npm test` in `apps/mobile`.
   binding starts (never asking), and `notificationBinding.ts` runs it once per local-mutation signal
   (asking on a write). Foreground and offline-to-online, which Swift routes through the same
   `notifyLocalMutation()`, reach it only through the sync triggers' signals (findings U-90).
+- **Deliberate deviation (PL-10, decided by the owner 2026-11-30): when the permission is asked.**
+  Swift's refresh asks on every refresh, so it asks at the first foreground (`ForegroundTrigger`,
+  `AppEnvironment.swift` 210-212, started at 240) or at the first write (`notifyLocalMutation()`,
+  361-363) or the first offline-to-online change (460), whichever comes first, although the doc comment
+  of `NotificationScheduler.swift` (106-107) says "lazily, on first scheduling attempt — never at
+  launch" and `refresh()` (115) calls `requestAuthorization` unguarded. Swift's first-foreground ask is
+  reached through the wiring, not designed. RN follows the comment: the launch refresh never asks and
+  a fresh install stays quiet until its first write (`askPermission: true` only on a write signal).
+  Foreground and offline-to-online reach the refresh through the sync-run signal only (no seam in
+  `data/sync/`), so PL-10 stays partial.
 - `healthKitService.todayStepCount()` / `enableBackgroundDeliveryIfAuthorized()` — Swift's
   caller is `TodayModel.loadStepsIfNeeded()` (line 163). Binding steps into Today belongs to
   the unit that owns Today.
