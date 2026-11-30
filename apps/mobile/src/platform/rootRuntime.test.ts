@@ -30,6 +30,7 @@ import { createRepoFixture } from '../data/repos/testing/fixtures';
 import { resetDebugFlagsForTests, setDebugFlags } from '../debug/launchArgs';
 import { edSafeMode, setEdSafeMode } from '../design/edSafe';
 import { createRootController } from './rootController';
+import type { ManagedNotificationCenter, PermissionState } from './notifications/notificationRefresher';
 import { createRealRootDeps } from './rootRuntime';
 import { writeStoredEdSafe } from './storedFlags';
 
@@ -198,5 +199,108 @@ describe('the root gate over the app modules', () => {
     expect(environment.now().toISOString()).toBe('2026-03-01T08:30:00.000Z');
     resetDebugFlagsForTests();
     expect(environment.now().getFullYear()).toBeGreaterThanOrEqual(2026);
+  });
+});
+
+/** A notification center double: the permission, the pending requests and how often it was asked or cleared. */
+function makeCenter(initial: PermissionState) {
+  let permission = initial;
+  const pending = new Map<string, { hour: number; minute: number }>();
+  const center: ManagedNotificationCenter & { pending: typeof pending; asks: jest.Mock; cancels: jest.Mock } = {
+    getPermissionStateAsync: async () => permission,
+    asks: jest.fn(async () => {
+      permission = 'granted';
+      return { granted: true };
+    }),
+    cancels: jest.fn(async (identifiers: readonly string[]) => {
+      for (const identifier of identifiers) pending.delete(identifier);
+    }),
+    requestPermissionsAsync: async () => center.asks(),
+    cancelScheduledNotificationsAsync: async (identifiers) => center.cancels(identifiers),
+    scheduleNotificationAsync: async (request) => {
+      pending.set(request.identifier, { hour: request.trigger.hour, minute: request.trigger.minute });
+      return request.identifier;
+    },
+    listScheduledAsync: async () => [...pending.entries()].map(([identifier, time]) => ({ identifier, ...time })),
+    pending,
+  };
+  return center;
+}
+
+describe('the notification refresh over the app modules (PL-10)', () => {
+  async function launch(initial: PermissionState) {
+    const fake = await makeFake();
+    holder.current = fake;
+    const listeners = new Set<() => void>();
+    let lastResult = { status: 'ok', pushed: 0, pulled: 0 };
+    fake.runtime.subscribe = (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    };
+    (fake.runtime.engine as unknown as { lastResult: () => unknown }).lastResult = () => lastResult;
+    // The seed's clock is the app clock: its Spaghetti Bolognese is today's dinner, no lunch is logged.
+    await createSeedDataManager(fake.fixture.db, { now: fake.fixture.clock, newId: fake.fixture.newId }).ensureSeeded(true);
+    setDebugFlags({ fixedClock: fake.fixture.clock().getTime() });
+    const center = makeCenter(initial);
+    const controller = createRootController(createRealRootDeps({ notificationCenter: center }));
+    await controller.start();
+    await flush();
+    return {
+      controller,
+      center,
+      listeners,
+      /** A local write: the runtime signals and the engine's last result stays the same object. */
+      write: async () => {
+        listeners.forEach((listener) => listener());
+        await flush();
+      },
+      /** A sync run: the runtime signals with a new last result. */
+      syncRun: async () => {
+        lastResult = { status: 'ok', pushed: 0, pulled: 0 };
+        listeners.forEach((listener) => listener());
+        await flush();
+      },
+    };
+  }
+
+  it('refreshes at launch after the binding, without asking: a fresh install schedules nothing and shows no alert', async () => {
+    const { controller, center } = await launch('undetermined');
+    expect(center.asks).not.toHaveBeenCalled();
+    expect(center.pending.size).toBe(0);
+    controller.dispose();
+  });
+
+  it('with the permission already granted the launch schedules what the logged slots leave: lunch and the recap, not the logged dinner', async () => {
+    const { controller, center } = await launch('granted');
+    expect([...center.pending.keys()]).toEqual(['meal.lunch', 'eod.recap']);
+    expect(center.asks).not.toHaveBeenCalled();
+    controller.dispose();
+  });
+
+  it('the first local write asks for the permission once and schedules; a sync run refreshes without asking', async () => {
+    const { controller, center, write, syncRun } = await launch('undetermined');
+    await syncRun();
+    expect(center.asks).not.toHaveBeenCalled();
+    expect(center.pending.size).toBe(0);
+
+    await write();
+    expect(center.asks).toHaveBeenCalledTimes(1);
+    expect([...center.pending.keys()]).toEqual(['meal.lunch', 'eod.recap']);
+
+    await write();
+    expect(center.asks).toHaveBeenCalledTimes(1);
+    controller.dispose();
+  });
+
+  it('after the controller is disposed no listener is left on the runtime and a write refreshes nothing', async () => {
+    const { controller, center, listeners, write } = await launch('granted');
+    expect(listeners.size).toBeGreaterThan(0);
+    const cancelsBefore = center.cancels.mock.calls.length;
+    controller.dispose();
+    expect(listeners.size).toBe(0);
+    await write();
+    expect(center.cancels.mock.calls.length).toBe(cancelsBefore);
   });
 });

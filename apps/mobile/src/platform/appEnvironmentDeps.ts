@@ -14,6 +14,22 @@ import type { AppEnvironment } from './appEnvironment';
 import { getRootController } from './rootRuntime';
 import { createTelemetry } from './telemetry';
 
+/**
+ * Holds every scan answer, success or failure, back by `delayMs` (`--ccScanDelayMs`, U-93). It lives here, around
+ * the one seam the composition root chooses, so no feature reads a process argument (standing order 19).
+ */
+export function withScanDelay(api: CoachCalApi, delayMs: number): CoachCalApi {
+  return {
+    analyzeFood: async (request) => {
+      try {
+        return await api.analyzeFood(request);
+      } finally {
+        await new Promise<void>((resolve) => setTimeout(resolve, delayMs));
+      }
+    },
+  };
+}
+
 /** Which scan client the flags choose: the fixture one only under a named scenario, else the live one. */
 export type ScanClientKind = 'fixture' | 'live';
 
@@ -33,10 +49,11 @@ export function scanClientKind({ scenario }: { scenario: string | null }): ScanC
 export function createScanApi(): CoachCalApi {
   const flags = getDebugFlags();
   const scenario = scanClientKind({ scenario: flags.scanScenario }) === 'fixture' ? flags.scanScenario : null;
-  if (scenario !== null) {
-    return new FixtureScanApi(resolveFixtureScenario(['--ccScanScenario', scenario]));
-  }
-  return new LiveScanApi({ auth: getSessionStore().bearer, baseUrl: resolveBaseUrl() });
+  const api: CoachCalApi =
+    scenario !== null
+      ? new FixtureScanApi(resolveFixtureScenario(['--ccScanScenario', scenario]))
+      : new LiveScanApi({ auth: getSessionStore().bearer, baseUrl: resolveBaseUrl() });
+  return flags.scanDelayMs === null ? api : withScanDelay(api, flags.scanDelayMs);
 }
 
 /** `openScan` is the router's: the layout passes it in, because only a component can reach the router. */

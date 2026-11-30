@@ -50,6 +50,12 @@ jobs:
       LC_ALL: en_US.UTF-8
       METRO_PORT: '8081'
       BUNDLE_ID: com.nextlabs.coachcal
+      # The build has no entitlements (CODE_SIGNING_ALLOWED=NO), so expo-notifications logs a Keychain error as
+      # soon as the app touches it (U-90). LogBox shows it as a toast over the bottom of the screen: in run
+      # 46395653449 the toast covered the shutter, the flow's tap opened the full-screen "Console Error" over
+      # the app and the scan never started. Metro inlines the value at bundle time;
+      # apps/mobile/src/debug/logBox.ts hides the overlay only, the Metro log keeps the line.
+      EXPO_PUBLIC_CC_LOG_BOX: 'off'
 
     steps:
       - name: Checkout
@@ -297,6 +303,22 @@ jobs:
             else
               EMPTY_FIRST=""
               EMPTY_N=0
+            fi
+            # The notification alert (U-90: the seed link is a write, so the refresher asks) stands
+            # over Today and hides the persona. Same recognition as answer_notification_alert in
+            # scripts/rn/evidence/lib.sh: an "Allow" and a "Don't Allow" (or "Don’t Allow") element
+            # in the dump (the apostrophe as an alternation, not a bracket: a bracket splits the 3-byte "’" in a
+            # C locale). Tap Allow and print the labels the system drew. The dump then has labels,
+            # so tree_is_empty is false and the empty-tree trigger does not count it; the streak is
+            # reset here as well, so an alert never counts toward a relaunch.
+            if grep -qF '"Allow"' "$SEED_DUMP" 2>/dev/null && grep -qE "\"Don('|’)t Allow\"" "$SEED_DUMP" 2>/dev/null; then
+              echo "seed: notification alert in the dump; labels:"
+              grep -o '"AXLabel" : "[^"]*"' "$SEED_DUMP" | head -12 | sed 's/^/    /'
+              limited 15 axe tap --label Allow --udid "$SIM_UDID" >/dev/null 2>&1 || true
+              EMPTY_FIRST=""
+              EMPTY_N=0
+              sleep 1.5
+              continue
             fi
             # A fresh process needs room: at most 3 launches, and 60 s of the step left.
             if [ "$LAUNCHES" -lt 3 ] && [ "$(left)" -ge 60 ]; then

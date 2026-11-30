@@ -35,6 +35,7 @@ run by `npm test` in `apps/mobile`.
 | PL-10 | The three reminders (`meal.lunch` 12:30, `meal.dinner` 18:30, `eod.recap` 21:00, repeating), suppressed per logged slot, ED-Safe recap without digits | NotificationScheduler.swift `refresh()` | notificationScheduler.ts (decision: `@coachcal/core` `NotificationScheduler.pendingRequests`, ported in U-10) | `notificationScheduler.test.ts` — "asks for permission, cancels every identifier, then schedules the three reminders", "schedules the three reminders with their copy and repeating calendar times", "suppresses the lunch reminder on a day with lunch logged and dinner not" |
 | PL-10 | Idempotent replace: lazy permission ask, all three identifiers removed before re-adding, at most 3 pending, never additive, never throws | NotificationScheduler.swift `refresh()` (T-P44-02) | notificationScheduler.ts `refreshNotifications` | `notificationScheduler.test.ts` — "a second refresh does not duplicate a pending request", "never throws when the center refuses the permission or a schedule" |
 | PL-10 | The calendar-trigger mapping to expo-notifications | NotificationScheduler.swift `UNCalendarNotificationTrigger(dateMatching:repeats: true)` | notificationScheduler.ts `expoNotificationCenter` | `notificationScheduler.test.ts` — "the expo port schedules a repeating calendar trigger at the requested hour and minute" (over the library's manual mock) |
+| PL-10 | Callers: the launch step and the local-mutation seam; the logged slots of today; the permission asked once, a denial respected | AppEnvironment.swift `notifyLocalMutation()` (361-363), `mealsLoggedToday` closure (241-259), NotificationScheduler.swift `refresh()` (108-120) | launchSequence.ts `refreshNotifications` step; notificationBinding.ts; notificationRefresher.ts; loggedMealSlots.ts; rootRuntime.ts | `launchSequence.test.ts`, `notificationBinding.test.ts`, `notificationRefresher.test.ts`, `loggedMealSlots.test.ts`, `rootRuntime.test.ts` ("the notification refresh over the app modules"); flow `ember-u-90.sh` |
 | PL-14 | The generator's output becomes the cache file `CoachCal Data.csv` | SettingsDetailView.swift `CSVDocument(data:)` (the `.task` pre-compute) | csvExportFile.ts `prepareCsvExport` / `exportCsvAndShare` | `csvExportFile.test.ts` — "prepareCsvExport returns the generator output the view shares and writes the same file", "rewrites the same cache file on a second export" |
 | PL-14 | The file URL goes to the share sheet | SettingsDetailView.swift `ShareLink(item: CSVDocument…)` | csvExportFile.ts `exportCsvAndShare` (expo-sharing, `text/csv`) | `csvExportFile.test.ts` — "exportCsvAndShare writes the generator output to the file and the share port receives its URL" |
 | OB-03 | The privacy step's button runs the real JIT ask; granted advances, denied shows the footnote | PrivacyHealthView.swift | features/onboarding (unchanged screen/model) | `PrivacyHealthScreen.test.tsx` (U-31, untouched — the injected ask keeps its `'granted' \| 'denied'` shape), plus the narrowing cases of `healthAccess.test.ts` |
@@ -44,9 +45,20 @@ run by `npm test` in `apps/mobile`.
 State after U-91 (2026-11-30). The caller list of U-42, corrected line by line against
 `archive/swiftui-final`:
 
-- `refreshNotifications()` — Swift's caller is `AppEnvironment.notifyLocalMutation()` (the
-  write/foreground seam). The RN write seam is a later unit; nothing calls it yet. Listed in
-  findings U-10 §4 as this unit's hand-off; the wiring contract (deps + port) is final.
+- ~~`refreshNotifications()`~~ — wired in U-90 (PL-10): the launch sequence runs it after the data
+  binding starts (never asking), and `notificationBinding.ts` runs it once per local-mutation signal
+  (asking on a write). Foreground and offline-to-online, which Swift routes through the same
+  `notifyLocalMutation()`, reach it only through the sync triggers' signals (findings U-90).
+- **Deliberate deviation (PL-10, decided by the owner 2026-11-30): when the permission is asked.**
+  Swift's refresh asks on every refresh, so it asks at the first foreground (`ForegroundTrigger`,
+  `AppEnvironment.swift` 210-212, started at 240) or at the first write (`notifyLocalMutation()`,
+  361-363) or the first offline-to-online change (460), whichever comes first, although the doc comment
+  of `NotificationScheduler.swift` (106-107) says "lazily, on first scheduling attempt — never at
+  launch" and `refresh()` (115) calls `requestAuthorization` unguarded. Swift's first-foreground ask is
+  reached through the wiring, not designed. RN follows the comment: the launch refresh never asks and
+  a fresh install stays quiet until its first write (`askPermission: true` only on a write signal).
+  Foreground and offline-to-online reach the refresh through the sync-run signal only (no seam in
+  `data/sync/`), so PL-10 stays partial.
 - `todayStepCount()` / `enableBackgroundDeliveryIfAuthorized()` — **bound (U-91).** Swift's
   caller is `TodayModel.loadStepsIfNeeded()` (TodayModel.swift 156-164: ask, then
   `enableBackgroundDeliveryIfAuthorized` at 162, then the read). The RN route binds the same
@@ -85,6 +97,42 @@ State after U-91 (2026-11-30). The caller list of U-42, corrected line by line a
 - `exportCsvAndShare()` — **bound since U-77; the U-42 note was stale.** The Settings route
   binds the tap to the file share (`app/settings.tsx` 68-79, `shareExport` over
   `exportCsvAndShare`); opening the screen still only prepares the file (83-84).
+
+## Deliberate deviation from Swift — a read-only type decides by the request status (U-91c)
+
+Apple's `HKHealthStore.authorizationStatus(for:)` reports **sharing (write)** permission
+and, per Apple's documentation, never returns `.sharingAuthorized` for a read-only type:
+whether the user allowed a read is deliberately unknowable. The Swift app at
+`archive/swiftui-final` checked it anyway (`HealthKitService.swift` 65–77: after
+`requestAuthorization(toShare: [], read: [stepType])` it tests
+`authorizationStatus(for: stepType) == .sharingAuthorized`) — so Swift's
+`requestAuthorizationIfNeeded` returned false right after a user tapped Allow, steps never
+read, and the background delivery never enabled. The RN port carried the same check until
+U-91c.
+
+The RN service now decides by `getRequestStatusForAuthorization` (the library ships it,
+`healthkit.ios.d.ts` 60): `shouldRequest` → ask once and treat the completed ask as success
+(a denial shows empty reads, never an error); `unnecessary` → the user decided, reads
+simply happen. `todayStepCount()` queries unguarded (an authorization error — HKError.Code
+6–8 — counts 0); `enableBackgroundDeliveryIfAuthorized()` enables unguarded (`try?`).
+Machine proof (U-91c attempt 6, 12/01 02:04–02:13): after the sheet's Allow was driven with
+the offset method, the console reads `determined · steps 0 · burn add-back off` — the
+decision reported, steps 0 because a fresh simulator records none. The simulator's Health
+store holds two status-103 rows (30/11 17:23:29, 12/01 01:54:45) from two Allow presses
+whose grants the old read path could never see.
+
+## The sheet-offset rule (U-91c, 2026-11-30/12-01)
+
+`axe describe-ui --point` returns AXFrames **relative to the system sheet's own window**,
+while `axe tap -x/-y` takes **screen points**. The Health Access sheet's root reads
+`{{0, 0}, {402, 812}}` on an 874 pt screen: the sheet starts at screen
+y = height − (root.y + root.height) = **62**. Every AXFrame must get +62 before it becomes a
+tap point. Verified element by element on the Health Access sheet (Turn On All 367–421 →
+429–483; Steps 476–530 → 538–592; the App Explanation 530–720 → 592–782; Allow 660–712 →
+722–774; Don't Allow 722–774 → 784–836): each probe point the flow used landed inside the
+screen-span of exactly the element it read. The rule holds for every system sheet read with
+`describe-ui --point`. Compute the offset in-run: screen height from `axe displays`, the root
+frame from a probe of an empty sheet area; do not hard-code 62.
 
 ## Machine evidence and the system-sheet exception (U-91b, 2026-11-30)
 

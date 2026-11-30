@@ -1,5 +1,5 @@
-run-all start: 2026-11-30 17:11:22
-worktree: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91
+run-all start: 2026-12-01 02:10:33
+worktree: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91c
 simulator: 7E987314-1960-4C46-A7DF-867FCB8D1424 / app: com.nextlabs.coachcal
 
 ########## flow ember-u-91 ##########
@@ -42,9 +42,7 @@ PASS  entitlement com.apple.developer.applesignin
 
 === step 1 to 7 (Get started, then Continue over the five fields) ===
   ok: tap /^Get started$/ at (201, 814)
-  'What's your goal?' did not come — one retap of 'Get started'
-  ok: tap /^Get started$/ at (201, 814)
-  ok: found text: What's your goal?
+  ok: the screen 'What's your goal?' is up
   ok: tap /^Continue$/ at (201, 814)
   ok: the screen 'About you' is up
   ok: tap /^Continue$/ at (201, 814)
@@ -91,13 +89,13 @@ PASS  entitlement com.apple.developer.applesignin
     [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
     [GenericElement] "88 percent complete" x=16 y=89 w=370 h=4 value=
     [Button] "Skip for now" x=16 y=786 w=370 h=56 value=
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/PL-13/u-91-step7-before-ask.png (260 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/tmp/PL-13-u-91-step7-before-ask.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91c/docs/rn-migration/evidence/PL-13/u-91-step7-before-ask.png (260 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91c/docs/rn-migration/evidence/tmp/PL-13-u-91-step7-before-ask.png
 
 === the real JIT ask: Connect Apple Health brings the system HealthKit sheet ===
   ok: tap /^Connect Apple Health$/ at (201, 678)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/PL-13/u-91-healthkit-sheet.png (248 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/tmp/PL-13-u-91-healthkit-sheet.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91c/docs/rn-migration/evidence/PL-13/u-91-healthkit-sheet.png (249 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91c/docs/rn-migration/evidence/tmp/PL-13-u-91-healthkit-sheet.png
   tree of after the connect tap (the app's own tree — the sheet is another process):
     [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
     [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
@@ -135,37 +133,70 @@ PASS  entitlement com.apple.developer.applesignin
     [GenericElement] "88 percent complete" x=16 y=89 w=370 h=4 value=
     [Button] "Skip for now" x=16 y=786 w=370 h=56 value=
 
-=== drive the sheet by AXFrame centres: probe with describe-ui --point down the vertical centre, tap what it reads ===
-  probe pass 1: the sheet as it stands
-  probe (201,394): AXLabel=[(no label)] AXFrame=[{{0, 0}, {402, 812}}] pid=[24746] proc=[HealthPrivacyService]
-  probe (201,455): AXLabel=[Turn On All] AXFrame=[{{22, 367}, {358, 54}}] pid=[24746] proc=[HealthPrivacyService]
-  probe (201,565): AXLabel=[Steps] AXFrame=[{{22, 476.33333333333331}, {358, 53.999999999999943}}] pid=[24746] proc=[HealthPrivacyService]
-  probe (201,650): AXLabel=[App Explanation: CoachCal reads your step count from Apple Health to show it on the Today screen and keep calorie estimates accurate.] AXFrame=[{{22, 530.33333396911621}, {358, 190}}] pid=[24746] proc=[HealthPrivacyService]
-  probe (201,750): AXLabel=[Allow] AXFrame=[{{38, 660}, {326, 52}}] pid=[24746] proc=[HealthPrivacyService]
-  probe (201,827): AXLabel=[Don’t Allow] AXFrame=[{{38, 722}, {326, 52}}] pid=[24746] proc=[HealthPrivacyService]
+=== the sheet offset: AXFrames are sheet-relative, screen taps are screen points (owner 30/11) ===
+  screen height [874]; root AXFrame [{{0, 0}, {402, 812}}]; OFFSET=[62] (expected 62 — the sheet starts at screen y=offset)
 
-=== sheet tap 1: Turn On All (its own AXFrame centre) ===
-  ok: tapped at (201 394) — the centre of the frame just read
+=== sheet tap 1: probe (201,456) — only Turn On All, then tap (201,456) ===
+  probe (201,456): AXLabel=[Turn On All] AXFrame=[{{22, 367}, {358, 54}}]
+  ok: tapped Turn On All at (201,456)
 
-=== sheet tap 2: the Steps switch, only if it still reads off ===
-  the element at (201,650): AXLabel=[] AXValue=[?]
-  the switch still reads off — tapping the Steps row's frame centre
-  ok: tapped at (201 406) — the centre of the frame just read
+=== sheet tap 2: probe (201,750) up to 5x1s until Allow reads enabled — only then tap (201,750) ===
+  allow probe 1 at (201,750): AXLabel=[Allow] enabled=[true]
+  ok: tapped Allow at (201,750) on poll 1
+  ok: the app tree reads Privacy & Health again
 
-=== sheet tap 3: Allow (only when its element reads enabled), at its own AXFrame centre ===
-  the element at (201,686): AXLabel=[App Explanation: CoachCal reads your step count from Apple Health to show it on the Today screen and keep calorie estimates accurate.] enabled=[true]
-  Allow is not enabled (or not the element at (201,750)) — tapping it anyway would be a guess; not tapping
-  probe pass 2: the sheet after the taps
-  probe (201,394): AXLabel=[(no label)] AXFrame=[{{0, 0}, {402, 812}}] pid=[24746] proc=[HealthPrivacyService]
-  probe (201,650): AXLabel=[App Explanation: CoachCal reads your step count from Apple Health to show it on the Today screen and keep calorie estimates accurate.] AXFrame=[{{22, 530.33333396911621}, {358, 190}}] pid=[24746] proc=[HealthPrivacyService]
-  probe (201,750): AXLabel=[Allow] AXFrame=[{{38, 660}, {326, 52}}] pid=[24746] proc=[HealthPrivacyService]
-  FAIL: the sheet was not driven — the probes and taps above are the evidence
-  note: the sheet is left untouched — no further taps, so nothing can dismiss it
+=== step 7 to 8 (Skip for now) ===
+  ok: tap /^Skip for now$/ at (201, 814)
+  ok: the screen 'Creating your plan' is up
+  tree of step 8 (after the ask — granted when the sheet allowed, skipped otherwise):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 8 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 8 of 9" x=16 y=66 w=370 h=15 value=
+    [GenericElement] "100 percent complete" x=16 y=89 w=370 h=4 value=
+    [GenericElement] "Generating your plan" x=141 y=133 w=120 h=120 value=
+    [Image] "sparkle" x=190 y=182 w=22 h=22 value=
+    [StaticText] "Creating your plan" x=56 y=277 w=289 h=40 value=
+    [StaticText] "Creating your plan" x=56 y=277 w=289 h=40 value=
+    [StaticText] "Personalizing based on your goals" x=56 y=322 w=289 h=18 value=
+    [StaticText] "Personalizing based on your goals" x=56 y=322 w=289 h=18 value=
+    [StaticText] "Resting energy (Mifflin-St Jeor)" x=33 y=381 w=284 h=15 value=
+    [StaticText] "Resting energy (Mifflin-St Jeor)" x=33 y=381 w=284 h=15 value=
+    [StaticText] "1,415" x=329 y=381 w=39 h=15 value=
+    [StaticText] "1,415" x=329 y=381 w=39 h=15 value=
+    [StaticText] "× Moderately active 1.55" x=33 y=408 w=284 h=15 value=
+    [StaticText] "× Moderately active 1.55" x=33 y=408 w=284 h=15 value=
+    [StaticText] "2,193" x=329 y=408 w=39 h=15 value=
+    [StaticText] "2,193" x=329 y=408 w=39 h=15 value=
+    [StaticText] "− Pace 0.45 kg/week" x=33 y=436 w=289 h=15 value=
+    [StaticText] "− Pace 0.45 kg/week" x=33 y=436 w=289 h=15 value=
+    [StaticText] "−500" x=334 y=436 w=34 h=15 value=
+    [StaticText] "−500" x=334 y=436 w=34 h=15 value=
+    [StaticText] "Daily target" x=33 y=476 w=255 h=15 value=
+    [StaticText] "Daily target" x=33 y=476 w=255 h=15 value=
+    [StaticText] "1,693 kcal" x=300 y=476 w=68 h=15 value=
+    [StaticText] "1,693 kcal" x=300 y=476 w=68 h=15 value=
+    [Button] "See your plan" x=16 y=786 w=370 h=56 value=
+    [StaticText] "See your plan" x=16 y=803 w=370 h=20 value=
+    [StaticText] "See your plan" x=16 y=803 w=370 h=20 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91c/docs/rn-migration/evidence/PL-13/u-91-step8-after-allow.png (173 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91c/docs/rn-migration/evidence/tmp/PL-13-u-91-step8-after-allow.png
+
+=== the console's Health line reads determined and a step count ===
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  Health line: determined · steps 0 · burn add-back off
+  ok: the Health line reads determined with a step count (steps 0 on a fresh simulator is normal)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91c/docs/rn-migration/evidence/PL-13/u-91-debug-health-line.png (344 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91c/docs/rn-migration/evidence/tmp/PL-13-u-91-debug-health-line.png
+
+=== the Profile Apple Health row (OB-03's settings-row proof, entitlement-independent) ===
+  note: Today did not come back — no Profile picture this run
 
 === put the Simulator back: light ===
   ok: appearance light
 
-=== flow done — 1 failed ===
-########## flow ember-u-91: 1 failed ##########
+=== flow done — 0 failed ===
+########## flow ember-u-91: 0 failed ##########
 
-run-all done: 1 failed (transcripts: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/transcripts)
+run-all done: 0 failed (transcripts: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91c/docs/rn-migration/evidence/transcripts)

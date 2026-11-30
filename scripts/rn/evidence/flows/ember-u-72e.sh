@@ -26,15 +26,15 @@
 # Rows (pictures under docs/rn-migration/evidence/SC-01/ … SC-07/):
 #   SC-01  u72e-viewfinder                  frame 01  the viewfinder on the fixture capture
 #   SC-02  u72e-viewfinder-describe-chip    next to 01  the four mode chips (Describe is the fourth)
-#   SC-03  u72e-analyzing                   frame 02  shot right after the shutter; the fixture
-#                                            answers at once, so a missed phase means a derived row
+#   SC-03  u72e-analyzing / -dark           frame 02  Analyzing held up by --ccScanDelayMs (U-93:
+#                                            the debug flag waits at the API seam before the answer)
 #   SC-04  u72e-review-light                frame 03
 #   SC-04  u72e-review-dark-unresolved      frame 04  scenario 200-unresolved, appearance dark
 #   SC-04  u72e-review-ed-safe              frame 05  --ccEDSafe: the kcal framing is hidden
 #   SC-04  u72e-review-high-contrast        next to 03 (derived)  increase_contrast enabled
 #   SC-06  u72e-kcal-508                    proof (no frame)  464 -> 508 by three plus taps
 #   SC-05  u72e-describe-typing-light/-dark frames 72/73  the Describe sheet, text pasted in
-#   SC-05  u72e-describe-estimating         frame 74  after "Estimate" (racy: derived when missed)
+#   SC-05  u72e-describe-estimating         frame 74  after "Estimate", held by --ccScanDelayMs
 #   SC-06  u72e-report-sheet / -dark        frames 75/76  "Report a problem" over the item
 #   SC-06  u72e-report-saved                frame 77  after "Save report"
 #   SC-07  u72e-saved                       frame 06  "Saved to <meal>" with Undo
@@ -83,6 +83,27 @@ screen_size() {
   mkdir -p "$EV_DIR/SC-01"
   cp "$DUMP_FILE" "$EV_DIR/SC-01/ui-dump.json" 2>/dev/null || true
   ui_labels | awk -F'\t' '{r = $3 + $5; b = $4 + $6; if (r > mw) mw = r; if (b > mb) mb = b} END {if (mw > 0 && mb > 0) print mw, mb; else exit 1}'
+}
+
+# One line of the transcript per dump after the shutter (U-93b): the second since the tap, the phase the
+# tree shows, how many labelled elements it holds and the first of them. TRACE_PHASE is "analyzing" (the text
+# "Reading your plate"), "review" (the item line "464 kcal" or "Review needed"), "viewfinder" (the guidance
+# text), "other" (none of the three) or "nodump" (axe returned nothing).
+TRACE_PHASE=""
+trace_dump() {
+  local t="$1" n first
+  if ! ui_dump >/dev/null; then
+    TRACE_PHASE="nodump"
+    echo "  trace +${t}s: phase=nodump (axe describe-ui returned nothing)"
+    return 0
+  fi
+  if grep -qF -- "Reading your plate" "$DUMP_FILE"; then TRACE_PHASE="analyzing"
+  elif grep -qF -- "464 kcal" "$DUMP_FILE" || grep -qF -- "Review needed" "$DUMP_FILE"; then TRACE_PHASE="review"
+  elif grep -qF -- "Fit the whole plate in the frame" "$DUMP_FILE"; then TRACE_PHASE="viewfinder"
+  else TRACE_PHASE="other"; fi
+  n="$(ui_labels | wc -l | tr -d ' ')"
+  first="$(ui_labels | cut -f1 | awk '!seen[$0]++' | head -12 | paste -sd'|' - | cut -c1-230)"
+  echo "  trace +${t}s: phase=$TRACE_PHASE labels=$n: $first"
 }
 
 # The shutter: label, then the frame of the label, then the midpoint of its two
@@ -156,7 +177,10 @@ tap_describe_chip() {
 open_scan_flow() {
   tap_label "Scan food" || tap_label_xy "Scan food" || return 1
   sleep 2
-  if ! wait_for_text "Fit the whole plate in the frame" 30; then
+  # A quiet look: a lost first tap is recovered below, and only the retry's miss reddens the flow.
+  if peek_text "Fit the whole plate in the frame" 30; then
+    ok "found text: Fit the whole plate in the frame"
+  else
     echo "  note: the capture screen did not mount after the first tap — tapping 'Scan food' again"
     tap_label_xy "Scan food" || true
     wait_for_text "Fit the whole plate in the frame" 30 || return 1
@@ -222,8 +246,15 @@ keyboard_shows() {
 # Paste the describe text into the sheet's field; the character counter
 # ("<n>/500") is the proof the paste landed (the field's label is its
 # placeholder constant, so the value never shows in AXLabel).
+# Return codes: 0 pasted, 1 failed (a FAIL was printed), 2 no pasteboard on this device (a note, not a
+# FAIL: the GitHub macOS runner has none, `axe clipboard copy` exits 64 there; frames 72/73 come from the machine).
 paste_describe() {
-  printf '%s' "$DESCRIBE_TEXT" | axe clipboard copy --stdin --udid "$UDID" || { bad "clipboard copy failed"; return 1; }
+  local clip_err
+  if ! clip_err="$(printf '%s' "$DESCRIBE_TEXT" | axe clipboard copy --stdin --udid "$UDID" 2>&1)"; then
+    echo "  axe clipboard copy said: $(printf '%s' "$clip_err" | tr '\n' ' ' | cut -c1-200)"
+    echo "  note: no pasteboard on this runner; frames 72/73 come from the machine"
+    return 2
+  fi
   local c
   c="$(describe_field_xy)" || { bad "the describe field (TextArea) is not in the tree"; return 1; }
   axe tap -x "${c% *}" -y "${c#* }" --udid "$UDID" >/dev/null 2>&1 || { bad "the describe field did not tap"; return 1; }
@@ -274,12 +305,8 @@ fi
 shot_u72e SC-01 u72e-viewfinder
 shot_u72e SC-02 u72e-viewfinder-describe-chip
 
-step "SC-03: the analyzing phase — shot right after the shutter (frame 02)"
+step "SC-04: the shutter on the fixture, straight to the review (Analyzing is Phase F, held by the delay)"
 tap_shutter || bad "the shutter did not tap"
-if peek_text "Reading your description" 3; then ok "a waiting phase rendered after the shutter"
-elif peek_text "464 kcal" 3; then ok "the fixture answered before a waiting phase rendered (derived row)"
-fi
-shot_u72e SC-03 u72e-analyzing
 if ! wait_for_text "464 kcal" 15; then
   tap_shutter || true
   require_text "464 kcal" 25
@@ -386,23 +413,22 @@ app_open "Today" 120 --ccFixtureCapture --ccScanScenario 200
 open_scan_flow || bad "the capture screen did not mount (describe phase)"
 tap_describe_chip || bad "the Describe chip did not tap"
 require_text "$DESCRIBE_FIELD_LABEL" 15
-paste_describe || bad "the paste into the describe field failed"
-sleep 1
-shot_u72e SC-05 u72e-describe-typing-light
-sim_appearance dark
-sleep 3
-shot_u72e SC-05 u72e-describe-typing-dark
-sim_appearance light
-sleep 2
-
-step "SC-05: Describe estimating — after the send (frame 74; derived when the fixture answers first)"
-tap_label_xy "Estimate" || bad "Estimate did not tap"
-if peek_text "Reading your description" 3; then
-  ok "the estimating stage rendered"
+paste_describe
+paste_rc=$?
+if [ "$paste_rc" -eq 0 ]; then
+  sleep 1
+  shot_u72e SC-05 u72e-describe-typing-light
+  sim_appearance dark
+  sleep 3
+  shot_u72e SC-05 u72e-describe-typing-dark
+  sim_appearance light
+  sleep 2
+elif [ "$paste_rc" -eq 2 ]; then
+  # No pasteboard: the typing pictures are not taken here (the committed ones are the machine's).
+  echo "  note: frames 72/73 not taken on this device; going on to the estimating frame 74 (the chips, no clipboard)"
 else
-  echo "  note: the fixture answered before the estimating stage rendered — derived row"
+  bad "the paste into the describe field failed"
 fi
-shot_u72e SC-05 u72e-describe-estimating
 
 # ---- Phase E: High Contrast over the review (derived, next to 03) ---------------------------
 
@@ -415,6 +441,81 @@ tap_shutter || bad "the shutter did not tap (high contrast phase)"
 require_text "464 kcal" 25
 sleep 2
 shot_u72e SC-04 u72e-review-high-contrast
+
+# ---- Phase F: the screens the fixture answered before they could be shot (U-93) ------------
+# --ccScanDelayMs holds the scan answer at the API seam (appEnvironmentDeps.ts), so the app stays on
+# Analyzing / the estimating stage for the delay. 40 s covers the appearance switch and the shots.
+
+step "SC-03: Analyzing in light (frame 02) and dark, held by --ccScanDelayMs 40000"
+sim_appearance light
+sleep 2
+app_open "Today" 120 --ccFixtureCapture --ccScanScenario 200 --ccScanDelayMs 40000
+open_scan_flow || bad "the capture screen did not mount (analyzing phase)"
+# One tap on the shutter, then only reads: the tree is dumped every second and printed, and nothing is tapped
+# on a screen nobody has read. The only second tap is the guarded one below: it happens only while the last
+# dump still shows the viewfinder's own guidance text (the first tap was lost), never on any other screen.
+sc03_t0=$SECONDS
+tap_shutter || bad "the shutter did not tap (analyzing phase)"
+sc03_light=0; sc03_dark=0; sc03_retried=0; sc03_first=""; sc03_first_t=""; sc03_review_t=""
+while (( SECONDS - sc03_t0 < 55 )); do
+  sc03_t=$(( SECONDS - sc03_t0 ))
+  trace_dump "$sc03_t"
+  if [ -z "$sc03_first" ] && [ "$TRACE_PHASE" != "viewfinder" ] && [ "$TRACE_PHASE" != "nodump" ]; then
+    sc03_first="$TRACE_PHASE"; sc03_first_t="$sc03_t"
+    echo "  first screen after the shutter: $sc03_first at +${sc03_first_t}s"
+  fi
+  if [ "$TRACE_PHASE" = "analyzing" ]; then
+    if [ "$sc03_light" -eq 0 ]; then
+      sleep 1
+      shot_u72e SC-03 u72e-analyzing
+      sc03_light=1
+      sim_appearance dark
+      sleep 3
+      continue
+    elif [ "$sc03_dark" -eq 0 ]; then
+      shot_u72e SC-03 u72e-analyzing-dark
+      sc03_dark=1
+    fi
+  elif [ "$TRACE_PHASE" = "review" ]; then
+    sc03_review_t="$sc03_t"
+    echo "  the review came at +${sc03_review_t}s (the answer left the seam)"
+    break
+  elif [ "$TRACE_PHASE" = "viewfinder" ] && [ "$sc03_retried" -eq 0 ] && (( sc03_t >= 6 )); then
+    sc03_retried=1
+    echo "  note: the viewfinder is still on screen after 6 s (the dump above shows its guidance text): tapping the shutter once more"
+    tap_shutter || true
+  fi
+  sleep 1
+done
+sim_appearance light
+sleep 2
+if [ "$sc03_light" -eq 1 ] && [ "$sc03_dark" -eq 1 ]; then
+  ok "Analyzing was on screen (first screen after the shutter: $sc03_first at +${sc03_first_t}s); light and dark taken"
+  if [ -n "$sc03_review_t" ]; then ok "the held answer arrived at +${sc03_review_t}s after the shutter (delay 40 s)"; fi
+else
+  bad "SC-03 incomplete: first screen after the shutter was '${sc03_first:-none}'; light=$sc03_light dark=$sc03_dark (see the trace lines above)"
+fi
+
+step "SC-05: Describe estimating (frame 74), held by --ccScanDelayMs 40000"
+app_open "Today" 120 --ccFixtureCapture --ccScanScenario 200 --ccScanDelayMs 40000
+open_scan_flow || bad "the capture screen did not mount (estimating phase)"
+tap_describe_chip || bad "the Describe chip did not tap"
+require_text "$DESCRIBE_FIELD_LABEL" 15
+# The three suggestion chips append words to the field (no clipboard needed: the GitHub runner has
+# none), so the text is typed by the chip itself and Estimate is enabled.
+tap_label_xy "+ Amount" || bad "the '+ Amount' chip did not tap"
+sleep 1
+tap_label_xy "+ Brand" || bad "the '+ Brand' chip did not tap"
+sleep 1
+shot_u72e SC-05 u72e-describe-chips
+tap_label_xy "Estimate" || bad "Estimate did not tap"
+if ! peek_text "Reading your description" 8; then
+  tap_label_xy "Estimate" || true
+  require_text "Reading your description" 15
+fi
+ok "the estimating stage is on screen"
+sleep 1
+shot_u72e SC-05 u72e-describe-estimating
 
 step "put the Simulator back: terminate the app, light, contrast off"
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
