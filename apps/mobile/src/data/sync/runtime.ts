@@ -21,6 +21,7 @@ import Constants from 'expo-constants';
 
 import { createFetchSyncTransport } from '../api/syncClient';
 import { getSessionStore } from '../auth';
+import { applyLaunchArguments, getDebugFlags, loadLaunchArguments } from '../../debug/launchArgs';
 import { openLocalDb } from '../db/client';
 import { createMealRepository, type MealRepository } from './repository';
 import { createSqliteSyncStore, LOCAL_OWNER_ID } from './store.sqlite';
@@ -57,6 +58,13 @@ function debugApiToken(): string | null {
 
 export function getSyncRuntime(): Promise<SyncRuntime> {
   runtimePromise ??= (async () => {
+    // The launch sequence applies the process arguments at its step 0, but the runtime can open
+    // before `applyForcedOffline` resolves (rootRuntime starts the binding only once the flag has
+    // landed, while the session bind below fires its first sync from inside THIS open — the run of
+    // 03:15 pushed a pending op across a --ccForceOffline relaunch, cursor 3 -> 4, while the card
+    // already read "forced offline"). Re-applying the arguments here is idempotent and makes the
+    // flag read at engine creation truthful no matter which caller opened the runtime first.
+    await loadLaunchArguments().then(applyLaunchArguments).catch(() => undefined);
     const { db } = await openLocalDb();
     const session = getSessionStore();
     // The keychain is read once at launch; a stored value that fails the contract is discarded.
@@ -83,6 +91,11 @@ export function getSyncRuntime(): Promise<SyncRuntime> {
       isOnline: () => netConnected,
       onChange: notify,
     });
+
+    // The flag lands on the engine at creation, before the session bind can fire anything: no
+    // dispatch (bind, triggers, console, retry) can make a request while --ccForceOffline holds.
+    // The console's flips keep working through `subscribeDebugFlags` in rootRuntime.
+    engine.setForcedOffline(getDebugFlags().forceOffline);
 
     // Bind or stop the engine so its owner always equals the principal. Serialized: a stop drains
     // the in-flight dispatch before the next owner can bind.
