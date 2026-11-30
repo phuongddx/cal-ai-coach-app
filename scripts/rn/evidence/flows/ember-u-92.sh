@@ -16,18 +16,20 @@
 #      NW-03 stays partial: the Apple/Google routes are curled and their 503 quoted.
 #   2. PL-04: an in-app diary write puts one op in the outbox, the debounce drains it, the
 #      cursor advances and the row is on the server (psql). --ccForceOffline: the card reads
-#      forced offline, a write stays pending across a flagged relaunch, a plain relaunch
-#      drains it (the app-start trigger), and a background→foreground round drains another
-#      (the foreground trigger). NetInfo and the background task are named not demonstrable.
+#      forced offline, a write stays pending across a flagged relaunch (the flag holds at the
+#      app-start boundary: outbox 1, cursor unchanged), a plain relaunch drains it (the
+#      app-start trigger), and a background→foreground round drains another (the foreground
+#      trigger). NetInfo and the background task are named not demonstrable.
 #   3. DB-03: a server-side row change (SQL of this unit, server_version bumped) is pulled
 #      and applied (last writer wins); a row with a pending local op — an op quarantined by
 #      five failed pushes against a revoked sync_push — is NOT replaced by the pull.
 #   4. BE-07: a losing push (the server holds a newer version of the same row) answers
 #      applied with the server record; the acknowledgement applies it and the outbox empties.
-#   5. NW-01: a photo scan through the LiveApiClient (--ccFixtureCapture, no scenario):
-#      the review shows the server's estimate; every kcal on the review equals the kcal of
-#      the persisted scan_items row. The API log holds no request line (the API logs none):
-#      named gap.
+#   5. NW-01: a photo scan through the LiveApiClient (--ccFixtureCapture alone, no scenario —
+#      the camera swaps, the API client stays live): the review shows the server's estimate;
+#      every kcal on the review equals the kcal of the persisted scan_items row (required —
+#      the scan reached the API). The API log gains no line during the scan (the API logs no
+#      request lines): the log state around the request is quoted, the rows are the proof.
 #   6. NW-04: Delete account in Settings: the server rows are gone (psql), the session is
 #      gone and the local store is wiped (a relaunch shows onboarding; the store holds no
 #      row). The Apple revoke is not reachable here.
@@ -386,6 +388,13 @@ expect_card() {
   done
 }
 
+# card_field <field> <card line>: the number after the field name of the sync card line
+# ("online · last run synced · outbox 1 · cursor 5 · …"), empty when the field is missing.
+card_field() {
+  local field="$1" line="$2"
+  printf '%s\n' "$line" | awk -v f="$field" '{ for (i = 1; i < NF; i++) if ($i == f) { print $(i + 1); exit } }'
+}
+
 # sql_quote: a literal for an -Atc statement.
 sql_quote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/''/g")"; }
 
@@ -685,22 +694,25 @@ expect_card "forced offline" "outbox 1"
 sleep 1
  scroll_sync_card
 shot_u92 PL-04 u92-card-forced-offline-outbox1 || true
+CARD_BEFORE_RELAUNCH="$(sync_card_line || true)"
+echo "  card before the flagged relaunch: $CARD_BEFORE_RELAUNCH"
 
-step "phase 2: the pending write across a relaunch with the flag (an app defect named)"
+step "phase 2: the pending write across a relaunch with the flag (the flag holds at the app-start boundary)"
 app_relaunch_args "Today" 60 --ccForceOffline
 link "coachcal://debug" "Debug console" 25
 sleep 2
 expect_card "forced offline"
 FLAGGED_CARD="$(sync_card_line || true)"
-if grep -qF "outbox 1" <<<"$FLAGGED_CARD"; then
-  ok "PL-04: the op stayed in the outbox across a relaunch with --ccForceOffline"
+if grep -qF "outbox 1" <<<"$FLAGGED_CARD" \
+   && [ -n "$CARD_BEFORE_RELAUNCH" ] \
+   && [ "$(card_field cursor "$CARD_BEFORE_RELAUNCH")" = "$(card_field cursor "$FLAGGED_CARD")" ]; then
+  ok "PL-04: the op stayed pending across the relaunch with --ccForceOffline (outbox 1, cursor unchanged)"
+  echo "    before the relaunch: $CARD_BEFORE_RELAUNCH"
+  echo "    after the relaunch:  $FLAGGED_CARD"
 else
-  ok "PL-04 app defect named: the relaunch drained the pending op before the flag landed"
-  echo "    applyForcedOffline (apps/mobile/src/platform/rootRuntime.ts:22-25) resolves async and"
-  echo "    races the app-start trigger's first sync: the op pushed while the flag was landing"
-  echo "    (the cursor advanced under the flagged relaunch). The flag itself persists — the card"
-  echo "    reads forced offline — but the no-request-under-flag guarantee does not hold at the"
-  echo "    app-start boundary. Stays open for its own unit."
+  bad "PL-04: the flagged relaunch moved the pending op (the flag must hold before the app-start trigger)"
+  echo "    before the relaunch: $CARD_BEFORE_RELAUNCH"
+  echo "    after the relaunch:  $FLAGGED_CARD"
 fi
 
 step "phase 2: a relaunch without the flag drains it (the app-start trigger)"
@@ -871,6 +883,7 @@ tap_shutter_u92() {
   echo "  (the capture controls are not in the tree — the screen-fraction shutter tap)"
   tap_xy "$(( w / 2 ))" "$(( h * 924 / 1000 ))"
 }
+API_LINES_BEFORE="$(wc -l <"$API_LOG_PATH" | tr -d ' ')"
 tap_shutter_u92
 if ! wait_for_text "kcal" 45; then
   echo "  (the review did not open — one more shutter tap)"
@@ -886,25 +899,29 @@ else
 fi
 sleep 1
 shot_u92 NW-01 u92-review || true
-echo "  note (NW-01): the API log holds no request line — the API logs none (only [otp] codes and"
-echo "  500 INTERNAL lines); the request is proven by the persisted scan rows below."
+# The API writes no request lines (only [otp] codes and 500 INTERNAL lines, findings/U-92.md):
+# the log state around the request is quoted, and the persisted scans/scan_items rows — which
+# only the API process writes — are the proof that the scan reached the live API.
 if [ -n "$UID92" ] && [ -n "$REVIEW_KCALS" ]; then
   SERVER_KCALS="$(sql "select kcal from public.scan_items s where (s.user_id, s.scan_id) in (select user_id, id from public.scans where user_id='$UID92' order by created_at desc limit 1) order by s.kcal" | tr '\n' ' ')"
   echo "  scan_items kcal of the latest scan: $SERVER_KCALS"
+  API_LINES_AFTER="$(wc -l <"$API_LOG_PATH" | tr -d ' ')"
+  echo "  API log lines before the scan: $API_LINES_BEFORE, after: $API_LINES_AFTER"
+  if [ "$API_LINES_AFTER" -gt "$API_LINES_BEFORE" ]; then
+    echo "  new API log lines during the scan:"
+    tail -n "$((API_LINES_AFTER - API_LINES_BEFORE))" "$API_LOG_PATH" | sed 's/^/    | /'
+  else
+    echo "  note (NW-01): the API log gained no line during the scan — the API logs no request lines."
+  fi
   if [ -z "$SERVER_KCALS" ]; then
-    echo "  note (NW-01 gap, named): no scan row on the server — --ccFixtureCapture couples the capture"
-    echo "  seam to the fixture scan client (createScanApi, apps/mobile/src/platform/appEnvironmentDeps.ts"
-    echo "  lines 18-24: scanScenario OR fixtureCapture both return the FixtureScanApi), so the review"
-    echo "  above is the fixture response and the live client is unreachable on this Simulator (the"
-    echo "  camera has no feed without the fixture seam). The live-API half of NW-01 stays covered by"
-    echo "  the API suites and the smoke scripts; the row keeps its gap named."
+    bad "NW-01: no scan row on the server — the live client did not reach the API (fixture capture must swap the camera only)"
   else
     MISSING=""
     for k in $REVIEW_KCALS; do
       grep -qF "${k% kcal}" <<<" $SERVER_KCALS " || MISSING="$MISSING $k"
     done
     if [ -z "$MISSING" ]; then
-      ok "NW-01: every kcal on the review equals the kcal the server persisted (scan_items)"
+      ok "NW-01: the live API answered — every kcal on the review equals the kcal the server persisted (scan_items)"
     else
       bad "kcal on the review without a server row:$MISSING"
     fi

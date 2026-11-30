@@ -14,11 +14,27 @@ import type { AppEnvironment } from './appEnvironment';
 import { getRootController } from './rootRuntime';
 import { createTelemetry } from './telemetry';
 
-/** The scan API of the current flags: the fixture when a scenario or fixture capture is on, else the live one. */
+/** Which scan client the flags choose: the fixture one only under a named scenario, else the live one. */
+export type ScanClientKind = 'fixture' | 'live';
+
+/**
+ * The one rule of the scan client choice, shared by `createScanApi()` and the scan route (which builds
+ * its own client): `--ccFixtureCapture` swaps the camera only — the API client is chosen apart from it
+ * (Swift: the fixture capture service replaces the camera; the client follows the scenario).
+ */
+export function scanClientKind({ scenario }: { scenario: string | null }): ScanClientKind {
+  return scenario !== null ? 'fixture' : 'live';
+}
+
+/**
+ * The scan API of the current flags: the fixture when `--ccScanScenario` names a scenario, else the
+ * live one (`scanClientKind` is the rule; the scan route applies it to the client it builds itself).
+ */
 export function createScanApi(): CoachCalApi {
   const flags = getDebugFlags();
-  if (flags.scanScenario !== null || flags.fixtureCapture) {
-    return new FixtureScanApi(resolveFixtureScenario(flags.scanScenario === null ? [] : ['--ccScanScenario', flags.scanScenario]));
+  const scenario = scanClientKind({ scenario: flags.scanScenario }) === 'fixture' ? flags.scanScenario : null;
+  if (scenario !== null) {
+    return new FixtureScanApi(resolveFixtureScenario(['--ccScanScenario', scenario]));
   }
   return new LiveScanApi({ auth: getSessionStore().bearer, baseUrl: resolveBaseUrl() });
 }

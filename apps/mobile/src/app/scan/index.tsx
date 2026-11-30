@@ -4,9 +4,12 @@
  * model's dependencies and hands them to `features/scan`; nothing under that folder opens the database or reads
  * process arguments (standing-order rule 19).
  *
- * Fixture mode is on when the `scanScenario` or `fixtureCapture` flag is set. Launch arguments cannot be read on a
- * device until U-51, so under `__DEV__` the route also takes `scenario` and `capture` query parameters with the same
- * meaning (`coachcal://scan?scenario=402`). U-51 replaces them. `mode` and `meal` choose the opening mode and slot.
+ * The fixture camera is on when the `scanScenario` or `fixtureCapture` flag is set. The scan client is
+ * the fixture one only under a named scenario — `scanClientKind` in `platform/appEnvironmentDeps.ts`
+ * holds the rule, `--ccFixtureCapture` swaps the camera alone. Launch arguments cannot be read on a
+ * device until U-51, so under `__DEV__` the route also takes `scenario` and `capture` query parameters
+ * with the same meaning (`coachcal://scan?scenario=402`). U-51 replaces them. `mode` and `meal` choose
+ * the opening mode and slot.
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -29,6 +32,7 @@ import { createDeviceCaptureService, createFixtureCaptureService, type ScanCaptu
 import { createScanModel, type ScanModel } from '../../features/scan/scanModel';
 import { createScanPersistence } from '../../features/scan/scanPersistence';
 import { MEAL_SLOTS, type MealSlot, type ScanMode } from '../../features/scan/scanTypes';
+import { scanClientKind } from '../../platform/appEnvironmentDeps';
 import { FixtureScanApi, resolveFixtureScenario } from '../../testing';
 
 const MODES: readonly ScanMode[] = ['photo', 'barcode', 'label', 'text'];
@@ -56,10 +60,13 @@ async function buildModel(mealSlot: MealSlot, scenarioParam: string | undefined,
   const store = getSessionStore();
   const ownerId = store.getSession()?.user.id ?? DEMO_USER_ID;
   const scenario = flags.scanScenario ?? scenarioParam ?? null;
+  // `fixtureMode` is the camera seam (the capture service below); the scan client follows the
+  // scenario alone — the rule lives in `scanClientKind`, shared with the composition root.
   const fixtureMode = scenario !== null || flags.fixtureCapture || forceFixture;
-  const api: CoachCalApi = fixtureMode
-    ? new FixtureScanApi(resolveFixtureScenario(scenario === null ? [] : ['--ccScanScenario', scenario]))
-    : new LiveScanApi({ auth: store.bearer, baseUrl: resolveBaseUrl() });
+  const api: CoachCalApi =
+    scanClientKind({ scenario }) === 'fixture'
+      ? new FixtureScanApi(resolveFixtureScenario(scenario === null ? [] : ['--ccScanScenario', scenario]))
+      : new LiveScanApi({ auth: store.bearer, baseUrl: resolveBaseUrl() });
   const diaryDetails = createDiaryDetailRepository(env.db);
   const persistence = createScanPersistence({
     entries: env.diaryEntries,
