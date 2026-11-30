@@ -62,6 +62,8 @@ export function ReviewSheetView({ model, onClose, renderPicker }: ReviewSheetVie
   const [correctionItemId, setCorrectionItemId] = useState<number | null>(null);
   const [touchedId, setTouchedId] = useState<number | null>(null);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
+  // Set by "Fix it now: search for the right food": the picked row then replaces this item instead of joining the list.
+  const [replacingId, setReplacingId] = useState<number | null>(null);
   const items = state.result?.items ?? [];
   const correctionItem = items.find((item) => item.id === correctionItemId) ?? null;
   const expandedId = items.some((item) => item.id === touchedId) ? touchedId : (items[0]?.id ?? null);
@@ -158,7 +160,10 @@ export function ReviewSheetView({ model, onClose, renderPicker }: ReviewSheetVie
             accessibilityRole="button"
             accessibilityLabel="Add a missing item"
             testID="scan.addItem"
-            onPress={() => setIsPickerOpen(true)}
+            onPress={() => {
+              setReplacingId(null);
+              setIsPickerOpen(true);
+            }}
             style={[styles.ghost, { borderColor: colors.border }]}
           >
             <Icon name="plus" size={16} color={colors.text2} />
@@ -190,11 +195,15 @@ export function ReviewSheetView({ model, onClose, renderPicker }: ReviewSheetVie
         {isPickerOpen && renderPicker
           ? renderPicker({
               onPick: (row) => {
-                const id = model.addItem(row);
+                const id = replacingId === null ? model.addItem(row) : model.replaceItem(replacingId, row);
                 if (id !== null) setTouchedId(id);
+                setReplacingId(null);
                 setIsPickerOpen(false);
               },
-              onDismiss: () => setIsPickerOpen(false),
+              onDismiss: () => {
+                setReplacingId(null);
+                setIsPickerOpen(false);
+              },
             })
           : null}
       </Modal>
@@ -206,6 +215,14 @@ export function ReviewSheetView({ model, onClose, renderPicker }: ReviewSheetVie
               itemId={correctionItem.id}
               onDismiss={() => setCorrectionItemId(null)}
               onEditGrams={setTouchedId}
+              onSearchForFood={
+                renderPicker
+                  ? (itemId) => {
+                      setReplacingId(itemId);
+                      setIsPickerOpen(true);
+                    }
+                  : undefined
+              }
             /> : null}
         </View>
       </Modal>

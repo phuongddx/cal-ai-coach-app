@@ -1,10 +1,11 @@
 /**
  * Analyzing (Ember frame 02): a 200 pt thumb with a 3 pt accent ring and a soft glow, "Reading your plate",
- * "Usually under 5 seconds" and a pinned Cancel. The model reports no stages (the scan API answers in one
+ * "Usually under 5 seconds" and a pinned Cancel, over the blurred capture (`BACKDROP_BLUR` with the `mediaScrimStrong`
+ * token over it; no capture, no backdrop: the flat dark surface stays). The model reports no stages (the scan API answers in one
  * request), so there is no checklist and no timer: only observed facts are shown.
  */
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { darkColors, radius, size, space, useTokens, withAlpha } from '../../design';
 import { ScanThumb } from './ScanThumb';
@@ -14,6 +15,8 @@ import { useScanState } from './useScanModel';
 const THUMB = 200;
 const RING = 3;
 const THUMB_RADIUS = 32;
+/** `Image.blurRadius` of the backdrop (U-95: 24, tried against frame 02 on the Simulator). */
+export const BACKDROP_BLUR = 24;
 
 export type AnalyzingViewProps = {
   model: ScanModel;
@@ -40,6 +43,12 @@ export function AnalyzingView({ model, animationsDisabled = false }: AnalyzingVi
 
   return (
     <View style={[styles.root, { backgroundColor: darkColors.bg }]}>
+      {state.captureThumb !== null ? (
+        <View testID="scan.analyzing.backdrop" pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
+          <Image source={state.captureThumb} blurRadius={BACKDROP_BLUR} resizeMode="cover" style={StyleSheet.absoluteFill} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: darkColors.mediaScrimStrong }]} />
+        </View>
+      ) : null}
       <View style={styles.column}>
         <View style={styles.spacer} />
         <View testID="scan.analyzing.thumb" style={styles.thumbWrap}>

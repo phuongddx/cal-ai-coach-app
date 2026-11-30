@@ -19,7 +19,20 @@ export type CorrectionCaptureViewProps = {
   onDismiss: () => void;
   /** "Fix it now: edit the grams": the review expands that item's editor. */
   onEditGrams?: (itemId: number) => void;
+  /**
+   * "Fix it now: search for the right food": the review opens the food search to replace the item. Absent (no picker
+   * wired): the link is not drawn. Frame 76 says "rename the item"; renaming would leave the old food's nutrition under
+   * the new name, so the app replaces the food instead (findings/U-95.md).
+   */
+  onSearchForFood?: (itemId: number) => void;
 };
+
+/** The "Fix it now" link of each reason that has a direct fix. */
+const FIX_NOW_TITLE = {
+  wrongFood: 'Fix it now: search for the right food',
+  portionOff: 'Fix it now: edit the grams',
+  notEaten: 'Fix it now: remove the item',
+} as const;
 
 /** The one-line hint under each reason; `wrongFood` names the item, "Something else" has none. */
 export function correctionKindHint(kind: CorrectionKind, label: string): string | null {
@@ -37,7 +50,7 @@ export function correctionKindHint(kind: CorrectionKind, label: string): string 
   }
 }
 
-export function CorrectionCaptureView({ model, itemId, onDismiss, onEditGrams }: CorrectionCaptureViewProps) {
+export function CorrectionCaptureView({ model, itemId, onDismiss, onEditGrams, onSearchForFood }: CorrectionCaptureViewProps) {
   const { colors } = useTokens();
   const state = useScanState(model);
   const items = state.result?.items ?? [];
@@ -46,11 +59,14 @@ export function CorrectionCaptureView({ model, itemId, onDismiss, onEditGrams }:
   const [note, setNote] = useState('');
   const [sent, setSent] = useState(false);
   const label = items.find((item) => item.id === selectedId)?.source.label ?? '';
-  // The direct fix that fits the reason. Renaming an item is not built (it would leave the grounded nutrition behind).
-  const fixKind = kind === 'portionOff' || kind === 'notEaten' ? kind : null;
+  // The direct fix that fits the reason. A wrong food is replaced through the food search, never renamed (a rename
+  // would leave the old food's grounded nutrition under the new name).
+  const fixKind: 'wrongFood' | 'portionOff' | 'notEaten' | null =
+    kind === 'portionOff' || kind === 'notEaten' || (kind === 'wrongFood' && onSearchForFood !== undefined) ? kind : null;
 
   function fixNow(): void {
     if (fixKind === 'notEaten') model.removeItem(selectedId);
+    else if (fixKind === 'wrongFood') onSearchForFood?.(selectedId);
     else onEditGrams?.(selectedId);
     onDismiss();
   }
@@ -77,9 +93,9 @@ export function CorrectionCaptureView({ model, itemId, onDismiss, onEditGrams }:
           <PrimaryButton title="Back to review" testID="scan.correction.back" action={onDismiss} />
           {fixKind !== null ? (
             <SecondaryButton
-              title={fixKind === 'notEaten' ? `Remove ${label}` : `Edit grams of ${label}`}
+              title={fixKind === 'notEaten' ? `Remove ${label}` : fixKind === 'wrongFood' ? `Search for the right food` : `Edit grams of ${label}`}
               testID="scan.correction.fixNow"
-              leading={fixKind === 'notEaten' ? undefined : 'pencil'}
+              leading={fixKind === 'notEaten' ? undefined : fixKind === 'wrongFood' ? 'search' : 'pencil'}
               action={fixNow}
             />
           ) : null}
@@ -144,10 +160,8 @@ export function CorrectionCaptureView({ model, itemId, onDismiss, onEditGrams }:
 
         {fixKind !== null ? (
           <Pressable accessibilityRole="button" testID="scan.correction.fixNow" onPress={fixNow} style={styles.fixNow}>
-            <Icon name="pencil" size={20} color={colors.accentInk} />
-            <Text style={[typography.headline, { color: colors.accentInk }]}>
-              {fixKind === 'notEaten' ? 'Fix it now: remove the item' : 'Fix it now: edit the grams'}
-            </Text>
+            <Icon name={fixKind === 'wrongFood' ? 'search' : 'pencil'} size={20} color={colors.accentInk} />
+            <Text style={[typography.headline, { color: colors.accentInk }]}>{FIX_NOW_TITLE[fixKind]}</Text>
           </Pressable>
         ) : null}
 
