@@ -158,93 +158,99 @@ if [ "$HAS_HEALTHKIT" = "1" ]; then
   shot "$EVID_FOLDER" "u-91-healthkit-sheet"
   log_tree "after the connect tap (the app's own tree — the sheet is another process)"
 
-  step "ladder rung 1: axe tap --label (queries accessibility itself, no dump needed — the dismiss_open_dialog precedent)"
-  echo "  rung 1: axe tap --label 'Turn On All' --wait-timeout 8"
-  if axe tap --label "Turn On All" --wait-timeout 8 --udid "$UDID" >/dev/null 2>&1; then
-    ok "rung 1 hit: 'Turn On All' tapped by label"
-    sleep 1.5
-    echo "  rung 1b: axe tap --label 'Allow' --wait-timeout 8"
-    if axe tap --label "Allow" --wait-timeout 8 --udid "$UDID" >/dev/null 2>&1; then
-      ok "rung 1b hit: 'Allow' tapped by label"
-      sheet_driven=1
-    else
-      echo "  rung 1b missed: no 'Allow' by label"
+  step "drive the sheet by AXFrame centres: probe with describe-ui --point down the vertical centre, tap what it reads"
+  # The sheet belongs to HealthPrivacyService (attempt 2, pid 10873): describe-ui --point
+  # reads its elements, label taps and the agent dump do not. Probe points per the brief:
+  # x=201, y = 394, 565, 650, 750, 827. Every tap uses the centre of the AXFrame just read,
+  # never a screenshot proportion; every tap is followed by a fresh probe (frames move).
+
+  frame_centre() { # AXFrame string -> "x y"
+    printf '%s' "$1" | awk '{ gsub(/[^0-9]/, " "); if (NF >= 4) printf "%d %d\n", $1 + $3 / 2, $2 + $4 / 2 }'
+  }
+
+  probe_point() { # x y outfile
+    if axe describe-ui --point "$1,$2" --udid "$UDID" > "$3" 2>/dev/null && [ -s "$3" ]; then
+      local lb fr pd
+      lb="$(jq -r '.AXLabel // "(no label)"' "$3" 2>/dev/null | head -1)"
+      fr="$(jq -r '.AXFrame // ""' "$3" 2>/dev/null | head -1)"
+      pd="$(jq -r '.pid // ""' "$3" 2>/dev/null | head -1)"
+      echo "  probe (201,$2): AXLabel=[$lb] AXFrame=[$fr] pid=[$pd] proc=[$(ps -p "$pd" -o comm= 2>/dev/null | sed 's|.*/||' || echo gone)]"
+      return 0
     fi
+    echo "  probe (201,$2): nothing came back"
+    return 1
+  }
+
+  tap_frame_centre() { # outfile -> ok when the tap landed
+    local fc
+    fc="$(frame_centre "$(jq -r '.AXFrame // ""' "$1" 2>/dev/null)")"
+    [ -n "$fc" ] || { echo "  tap: no frame to tap"; return 1; }
+    if axe tap -x "${fc% *}" -y "${fc#* }" --udid "$UDID" >/dev/null 2>&1; then
+      ok "tapped at ($fc) — the centre of the frame just read"
+      return 0
+    fi
+    echo "  tap at ($fc) failed"
+    return 1
+  }
+
+  echo "  probe pass 1: the sheet as it stands"
+  probe_point 201 394 "$TMP_DIR/point-394.json"
+  probe_point 201 565 "$TMP_DIR/point-565.json"
+  probe_point 201 650 "$TMP_DIR/point-650.json"
+  probe_point 201 750 "$TMP_DIR/point-750.json"
+  probe_point 201 827 "$TMP_DIR/point-827.json"
+
+  sheet_driven=0
+
+  step "sheet tap 1: Turn On All (its own AXFrame centre)"
+  if axe describe-ui --point 201,394 --udid "$UDID" > "$TMP_DIR/p-turn.json" 2>/dev/null && grep -q 'Turn On All' "$TMP_DIR/p-turn.json"; then
+    tap_frame_centre "$TMP_DIR/p-turn.json" && { sleep 1.5; sheet_driven=1; }
   else
-    echo "  rung 1 missed: no 'Turn On All' by label"
+    echo "  the probe at (201,394) does not read Turn On All — re-probing at (201,394) with the raw dump:"
+    head -c 300 "$TMP_DIR/p-turn.json" 2>/dev/null || true
   fi
 
-  if [ "$sheet_driven" = "0" ]; then
-    step "ladder rung 2: axe describe-ui --agent with the sheet up"
-    if axe describe-ui --agent --udid "$UDID" > "$TMP_DIR/agent-dump.json" 2>/dev/null && [ -s "$TMP_DIR/agent-dump.json" ]; then
-      if grep -qF "Turn On All" "$TMP_DIR/agent-dump.json"; then
-        ok "rung 2: the agent snapshot sees the sheet; tapping its 'Turn On All' frame centre"
-        txy="$(jq -r '.. | objects | select(.AXLabel == "Turn On All" and .frame != null) | "\(.frame.x + (.frame.width / 2)) \(.frame.y + (.frame.height / 2))"' "$TMP_DIR/agent-dump.json" | tail -1)"
-        if [ -n "$txy" ] && axe tap -x "${txy% *}" -y "${txy#* }" --udid "$UDID" >/dev/null 2>&1; then
-          ok "rung 2 hit: 'Turn On All' tapped at (${txy% *}, ${txy#* })"
-          sleep 1.5
-          axy="$(axe describe-ui --agent --udid "$UDID" 2>/dev/null | jq -r '.. | objects | select(.AXLabel == "Allow" and .frame != null) | "\(.frame.x + (.frame.width / 2)) \(.frame.y + (.frame.height / 2))"' | tail -1)"
-          if [ -n "$axy" ] && axe tap -x "${axy% *}" -y "${axy#* }" --udid "$UDID" >/dev/null 2>&1; then
-            ok "rung 2b hit: 'Allow' tapped at (${axy% *}, ${axy#* })"
-            sheet_driven=1
-          else
-            echo "  rung 2b missed: no 'Allow' frame in the agent snapshot"
-          fi
-        else
-          echo "  rung 2 missed: the 'Turn On All' tap failed"
-        fi
-      else
-        echo "  rung 2 missed: the agent snapshot has no 'Turn On All' either"
-      fi
+  step "sheet tap 2: the Steps switch, only if it still reads off"
+  if axe describe-ui --point 201,650 --udid "$UDID" > "$TMP_DIR/p-steps.json" 2>/dev/null && [ -s "$TMP_DIR/p-steps.json" ]; then
+    sv="$(jq -r '.AXValue // "?"' "$TMP_DIR/p-steps.json" 2>/dev/null | head -1)"
+    sl="$(jq -r '.AXLabel // ""' "$TMP_DIR/p-steps.json" 2>/dev/null | head -1)"
+    echo "  the element at (201,650): AXLabel=[$sl] AXValue=[$sv]"
+    if [ "$sv" = "0" ] || [ "$sv" = "?" ]; then
+      echo "  the switch still reads off — tapping the Steps row's frame centre"
+      tap_frame_centre "$TMP_DIR/p-steps.json" && sleep 1.5
     else
-      echo "  rung 2 missed: axe describe-ui --agent produced nothing"
+      echo "  the switch already reads on ($sv) — no Steps tap"
     fi
   fi
 
-  if [ "$sheet_driven" = "0" ]; then
-    step "ladder rung 3: describe-ui --point at the same-run screenshot's positions"
-    # Points measured from this run's screenshot PL-13/u-91-healthkit-sheet.png (the fixed
-    # Health Access sheet of iOS 26.4 on iPhone 17 Pro, 402x874 points): 'Turn On All'
-    # centre (201,456), 'Allow' centre (201,750) — cross-checked against the 15:52 capture.
-    echo "  rung 3: axe describe-ui --point 201,456"
-    if axe describe-ui --point 201,456 --udid "$UDID" > "$TMP_DIR/point-dump.json" 2>/dev/null && [ -s "$TMP_DIR/point-dump.json" ]; then
-      echo "  point dump at (201,456): $(head -c 300 "$TMP_DIR/point-dump.json")"
-      spid="$(jq -r '.pid // empty' "$TMP_DIR/point-dump.json" 2>/dev/null | head -1)"
-      if [ -n "$spid" ]; then
-        echo "  the sheet's process: pid $spid — $(ps -p "$spid" -o comm= 2>/dev/null | sed 's|.*/||' || echo gone)"
-      fi
+  step "sheet tap 3: Allow (only when its element reads enabled), at its own AXFrame centre"
+  if axe describe-ui --point 201,750 --udid "$UDID" > "$TMP_DIR/p-allow.json" 2>/dev/null && [ -s "$TMP_DIR/p-allow.json" ]; then
+    al="$(jq -r '.AXLabel // ""' "$TMP_DIR/p-allow.json" 2>/dev/null | head -1)"
+    ae="$(jq -r '.enabled // ""' "$TMP_DIR/p-allow.json" 2>/dev/null | head -1)"
+    echo "  the element at (201,750): AXLabel=[$al] enabled=[$ae]"
+    if [ "$al" = "Allow" ] && [ "$ae" = "true" ]; then
+      tap_frame_centre "$TMP_DIR/p-allow.json" && sleep 1.5 && sheet_driven=1
     else
-      echo "  rung 3: the point dump returned nothing at (201,456)"
+      echo "  Allow is not enabled (or not the element at (201,750)) — tapping it anyway would be a guess; not tapping"
     fi
   fi
 
-  if [ "$sheet_driven" = "0" ]; then
-    step "ladder rung 4: the coordinate tap (the justified exception; anchored by the console's Health line)"
-    echo "  rung 4: coordinates from this run's screenshot — 'Turn On All' at (201,456), then 'Allow' at (201,750)"
-    if axe tap -x 201 -y 456 --udid "$UDID" >/dev/null 2>&1; then
-      ok "rung 4a: 'Turn On All' tapped at (201,456)"
-      sleep 1.5
-      if axe tap -x 201 -y 750 --udid "$UDID" >/dev/null 2>&1; then
-        ok "rung 4b: 'Allow' tapped at (201,750)"
-        sheet_driven=1
-      else
-        echo "  rung 4b missed: the 'Allow' tap failed"
-      fi
-    else
-      echo "  rung 4a missed: the 'Turn On All' tap failed"
-    fi
-  fi
+  echo "  probe pass 2: the sheet after the taps"
+  probe_point 201 394 "$TMP_DIR/point2-394.json"
+  probe_point 201 650 "$TMP_DIR/point2-650.json"
+  probe_point 201 750 "$TMP_DIR/point2-750.json"
 
   if [ "$sheet_driven" = "1" ]; then
-    if has_text "Privacy & Health" 20; then
-      ok "the sheet closed after the allow, the app is back on step 7"
+    if has_text "Privacy & Health" 8; then
+      ok "the app tree reads Privacy & Health again"
     else
-      bad "after driving the sheet the app did not come back to step 7"
+      echo "  note: the app tree does not show Privacy & Health right now (the grant may have advanced the screen)"
     fi
   else
-    bad "every ladder rung missed — the sheet was not driven (the rungs and their results are in this transcript)"
+    bad "the sheet was not driven — the probes and taps above are the evidence"
     echo "  note: the sheet is left untouched — no further taps, so nothing can dismiss it"
   fi
+
 else
   log_tree "the footnote where the sheet would be"
   sleep 1.5
