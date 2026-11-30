@@ -45,7 +45,7 @@ export function AnalyzingView({ model, animationsDisabled = false }: AnalyzingVi
     <View style={[styles.root, { backgroundColor: darkColors.bg }]}>
       {state.captureThumb !== null ? (
         <View testID="scan.analyzing.backdrop" pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
-          <Image source={state.captureThumb} blurRadius={BACKDROP_BLUR} resizeMode="cover" style={StyleSheet.absoluteFill} />
+          <Image testID="scan.analyzing.backdropImage" source={state.captureThumb} blurRadius={BACKDROP_BLUR} resizeMode="cover" style={styles.backdropImage} />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: darkColors.mediaScrimStrong }]} />
         </View>
       ) : null}
@@ -87,6 +87,8 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   column: { flex: 1, alignItems: 'center', gap: space.xl2, paddingHorizontal: space.xl2, paddingBottom: space.xl3 },
   spacer: { flex: 1 },
+  // Explicit size: the Simulator drew a blurred Image at its own height (600 pt) when only absoluteFill was set.
+  backdropImage: { width: '100%', height: '100%' },
   thumbWrap: { width: THUMB + RING * 2, height: THUMB + RING * 2, alignItems: 'center', justifyContent: 'center' },
   glow: {
     position: 'absolute',
