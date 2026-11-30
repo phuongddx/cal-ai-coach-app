@@ -37,6 +37,11 @@ sim_boot || {
   exit "$FATAL"
 }
 
+# U-101: the software keyboard. The exit trap restores the hardware-keyboard value and stops Metro
+# (it replaces the trap of metro_start; both are idempotent). hwkbd_* never fail the run.
+trap 'hwkbd_restore 2>&1 | tee -a "$RUN_LOG" || true; metro_stop >/dev/null 2>&1 || true' EXIT
+hwkbd_disconnect 2>&1 | tee -a "$RUN_LOG" || true
+
 TOTAL=0
 flows=()
 if [ -n "${FLOWS:-}" ]; then

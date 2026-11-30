@@ -94,6 +94,80 @@ sim_appearance() {
   ok "appearance $mode"
 }
 
+# --- Hardware keyboard (U-101) -------------------------------------------------------------------
+# Simulator.app's "Connect Hardware Keyboard" (the preference ConnectHardwareKeyboard of
+# com.apple.iphonesimulator; a missing key means connected) parks the software keyboard below the
+# screen, so a focused field never shows it (SC-05 of ember-u-72e). The harness owns the setting:
+# hwkbd_disconnect before the first flow, hwkbd_restore in the exit trap of run-all.sh. The value
+# before the run is kept in a file, so the restore works from another shell and after a crash.
+# Neither function ever fails a run (rc 0, errors become a note).
+HWKBD_DOMAIN="${HWKBD_DOMAIN:-com.apple.iphonesimulator}"
+HWKBD_KEY="ConnectHardwareKeyboard"
+HWKBD_PREV_FILE="${HWKBD_PREV_FILE:-$TMP_DIR/hwkbd-previous}"   # "1", "0" or "missing"
+
+# Simulator.app is read at launch only: quit it (the booted devices keep running), write the value,
+# open it again on the run's device and wait until the device is booted. Returns 1 on a timeout.
+_hwkbd_restart_simulator() {
+  local waited
+  osascript -e 'quit app "Simulator"' >/dev/null 2>&1 || true
+  for waited in $(seq 1 30); do
+    pgrep -x Simulator >/dev/null 2>&1 || break
+    sleep 1
+  done
+  if pgrep -x Simulator >/dev/null 2>&1; then
+    echo "  note: Simulator.app did not quit within 30 s; the value takes effect at its next launch"
+    return 1
+  fi
+  return 0
+}
+
+hwkbd_disconnect() {
+  local cur waited
+  cur="$(defaults read "$HWKBD_DOMAIN" "$HWKBD_KEY" 2>/dev/null)" || cur="missing"
+  if [ -f "$HWKBD_PREV_FILE" ]; then
+    # A run that was killed left its value here: that is the user's setting, not the current 0.
+    echo "  note: a previous run left the hardware keyboard value $(cat "$HWKBD_PREV_FILE") unrestored; this run restores it"
+  elif [ "$cur" = "0" ]; then
+    echo "note: hardware keyboard already disconnected"
+    return 0
+  else
+    printf '%s\n' "$cur" >"$HWKBD_PREV_FILE" 2>/dev/null || true
+  fi
+  [ "$cur" = "0" ] && return 0
+  if pgrep -x Simulator >/dev/null 2>&1; then
+    _hwkbd_restart_simulator || true
+    defaults write "$HWKBD_DOMAIN" "$HWKBD_KEY" -bool false 2>/dev/null || echo "  note: could not write the hardware keyboard preference"
+    open -a Simulator --args -CurrentDeviceUDID "$UDID" >/dev/null 2>&1 || echo "  note: Simulator.app did not open again"
+    for waited in $(seq 1 30); do pgrep -x Simulator >/dev/null 2>&1 && break; sleep 1; done
+    _bounded 120 xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1 || echo "  note: bootstatus of $UDID did not finish in 120 s"
+  else
+    # No Simulator.app (a GitHub runner: the device is booted by simctl): the value is for its next launch.
+    defaults write "$HWKBD_DOMAIN" "$HWKBD_KEY" -bool false 2>/dev/null || echo "  note: could not write the hardware keyboard preference"
+  fi
+  echo "note: hardware keyboard connected: disconnected for this run (the value is restored at the end)"
+  return 0
+}
+
+# Put the value of before the run back (delete the key when it was missing). Simulator.app stays
+# running as it is. Does nothing when hwkbd_disconnect changed nothing.
+hwkbd_restore() {
+  local prev
+  [ -f "$HWKBD_PREV_FILE" ] || return 0
+  prev="$(cat "$HWKBD_PREV_FILE" 2>/dev/null)"
+  case "$prev" in
+    1) defaults write "$HWKBD_DOMAIN" "$HWKBD_KEY" -bool true 2>/dev/null ;;
+    0) defaults write "$HWKBD_DOMAIN" "$HWKBD_KEY" -bool false 2>/dev/null ;;
+    *) defaults delete "$HWKBD_DOMAIN" "$HWKBD_KEY" >/dev/null 2>&1 ;;
+  esac
+  case "$prev" in
+    1) echo "note: hardware keyboard restored to connected" ;;
+    0) echo "note: hardware keyboard restored to disconnected" ;;
+    *) echo "note: hardware keyboard restored to its default (the key was missing; deleted)" ;;
+  esac
+  rm -f "$HWKBD_PREV_FILE" 2>/dev/null || true
+  return 0
+}
+
 # --- Metro marker (U-94) -------------------------------------------------------------------------
 # The app logs `"event":"binding-started"` when its JavaScript runs and `"event":"first-render"`
 # when the first screen commits (spikeLog lines in METRO_LOG). A wait that knows where the log stood
