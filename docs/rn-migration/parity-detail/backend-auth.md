@@ -56,6 +56,18 @@ Two notes. (1) `supabaseUserId` (contract field) becomes `userId` in exactly one
 
 Known difference from the spike: `serverVersion` is one global counter per user, not per record (see findings).
 
+## U-92 — BE-07 with the client (2026-11-30)
+
+The losing push is proven with the app on the Simulator (`scripts/rn/evidence/flows/ember-u-92.sh`,
+phase 4): the app offline-edits A, the unit's own SQL write (`sql_bump_meal`) gives the server a
+newer A, the next dispatch loses — the server answers `applied` with its current record — and the
+acknowledgement applies that record: the local row reads the server's content, the outbox empties,
+the server row still holds the SQL write. The curl half is the
+`e2e-sync-u92.txt` transcript (fresh cluster, exit 0: applied/duplicate/paging/isolation/401/400).
+Note for the next writer of this area: a dead letter on the same record blocks the
+acknowledgement's record too (the pending-intent skip reads `pending_ops`, quarantined rows
+included) — the losing-push phase must run on a record without one.
+
 ## BE-11 Schema and privileges (rest)
 
 Migration `apps/api/migrations/20260920000000_auth_accounts.sql`; tests `auth/authPrivileges.test.ts` (direct SELECT and writes on every auth table fail as
