@@ -16,8 +16,9 @@
  * expo-notifications has no pending-request API — its scheduled notifications are the
  * pending counterpart, so the port cancels them by the same three identifiers.
  *
- * The caller (after a local write and at launch, `AppEnvironment.notifyLocalMutation()`'s
- * counterpart) is a later unit; nothing calls `refreshNotifications()` yet.
+ * The callers (U-90, PL-10): the launch sequence after the data binding starts, and the local-mutation
+ * signal, through `notificationRefresher.ts` (permission, slots, console state) and
+ * `notificationBinding.ts` (`AppEnvironment.notifyLocalMutation()`'s counterpart).
  */
 
 import * as ExpoNotifications from 'expo-notifications';

@@ -35,6 +35,7 @@ run by `npm test` in `apps/mobile`.
 | PL-10 | The three reminders (`meal.lunch` 12:30, `meal.dinner` 18:30, `eod.recap` 21:00, repeating), suppressed per logged slot, ED-Safe recap without digits | NotificationScheduler.swift `refresh()` | notificationScheduler.ts (decision: `@coachcal/core` `NotificationScheduler.pendingRequests`, ported in U-10) | `notificationScheduler.test.ts` — "asks for permission, cancels every identifier, then schedules the three reminders", "schedules the three reminders with their copy and repeating calendar times", "suppresses the lunch reminder on a day with lunch logged and dinner not" |
 | PL-10 | Idempotent replace: lazy permission ask, all three identifiers removed before re-adding, at most 3 pending, never additive, never throws | NotificationScheduler.swift `refresh()` (T-P44-02) | notificationScheduler.ts `refreshNotifications` | `notificationScheduler.test.ts` — "a second refresh does not duplicate a pending request", "never throws when the center refuses the permission or a schedule" |
 | PL-10 | The calendar-trigger mapping to expo-notifications | NotificationScheduler.swift `UNCalendarNotificationTrigger(dateMatching:repeats: true)` | notificationScheduler.ts `expoNotificationCenter` | `notificationScheduler.test.ts` — "the expo port schedules a repeating calendar trigger at the requested hour and minute" (over the library's manual mock) |
+| PL-10 | Callers: the launch step and the local-mutation seam; the logged slots of today; the permission asked once, a denial respected | AppEnvironment.swift `notifyLocalMutation()` (361-363), `mealsLoggedToday` closure (241-259), NotificationScheduler.swift `refresh()` (108-120) | launchSequence.ts `refreshNotifications` step; notificationBinding.ts; notificationRefresher.ts; loggedMealSlots.ts; rootRuntime.ts | `launchSequence.test.ts`, `notificationBinding.test.ts`, `notificationRefresher.test.ts`, `loggedMealSlots.test.ts`, `rootRuntime.test.ts` ("the notification refresh over the app modules"); flow `ember-u-90.sh` |
 | PL-14 | The generator's output becomes the cache file `CoachCal Data.csv` | SettingsDetailView.swift `CSVDocument(data:)` (the `.task` pre-compute) | csvExportFile.ts `prepareCsvExport` / `exportCsvAndShare` | `csvExportFile.test.ts` — "prepareCsvExport returns the generator output the view shares and writes the same file", "rewrites the same cache file on a second export" |
 | PL-14 | The file URL goes to the share sheet | SettingsDetailView.swift `ShareLink(item: CSVDocument…)` | csvExportFile.ts `exportCsvAndShare` (expo-sharing, `text/csv`) | `csvExportFile.test.ts` — "exportCsvAndShare writes the generator output to the file and the share port receives its URL" |
 | OB-03 | The privacy step's button runs the real JIT ask; granted advances, denied shows the footnote | PrivacyHealthView.swift | features/onboarding (unchanged screen/model) | `PrivacyHealthScreen.test.tsx` (U-31, untouched — the injected ask keeps its `'granted' \| 'denied'` shape), plus the narrowing cases of `healthAccess.test.ts` |
@@ -44,9 +45,20 @@ run by `npm test` in `apps/mobile`.
 State after U-91 (2026-11-30). The caller list of U-42, corrected line by line against
 `archive/swiftui-final`:
 
-- `refreshNotifications()` — Swift's caller is `AppEnvironment.notifyLocalMutation()` (the
-  write/foreground seam). The RN write seam is a later unit; nothing calls it yet. Listed in
-  findings U-10 §4 as this unit's hand-off; the wiring contract (deps + port) is final.
+- ~~`refreshNotifications()`~~ — wired in U-90 (PL-10): the launch sequence runs it after the data
+  binding starts (never asking), and `notificationBinding.ts` runs it once per local-mutation signal
+  (asking on a write). Foreground and offline-to-online, which Swift routes through the same
+  `notifyLocalMutation()`, reach it only through the sync triggers' signals (findings U-90).
+- **Deliberate deviation (PL-10, decided by the owner 2026-11-30): when the permission is asked.**
+  Swift's refresh asks on every refresh, so it asks at the first foreground (`ForegroundTrigger`,
+  `AppEnvironment.swift` 210-212, started at 240) or at the first write (`notifyLocalMutation()`,
+  361-363) or the first offline-to-online change (460), whichever comes first, although the doc comment
+  of `NotificationScheduler.swift` (106-107) says "lazily, on first scheduling attempt — never at
+  launch" and `refresh()` (115) calls `requestAuthorization` unguarded. Swift's first-foreground ask is
+  reached through the wiring, not designed. RN follows the comment: the launch refresh never asks and
+  a fresh install stays quiet until its first write (`askPermission: true` only on a write signal).
+  Foreground and offline-to-online reach the refresh through the sync-run signal only (no seam in
+  `data/sync/`), so PL-10 stays partial.
 - `todayStepCount()` / `enableBackgroundDeliveryIfAuthorized()` — **bound (U-91).** Swift's
   caller is `TodayModel.loadStepsIfNeeded()` (TodayModel.swift 156-164: ask, then
   `enableBackgroundDeliveryIfAuthorized` at 162, then the read). The RN route binds the same

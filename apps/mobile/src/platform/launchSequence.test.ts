@@ -35,6 +35,9 @@ function makeDeps(overrides: Partial<Omit<LaunchDeps, 'flags'>> & { flags?: Part
     wipeLocalData: async () => {
       calls.push('wipe');
     },
+    refreshNotifications: async () => {
+      calls.push('notifications');
+    },
     ...rest,
   };
   return { deps, calls };
@@ -44,7 +47,7 @@ describe('launch sequence (PL-01)', () => {
   it('loads the session, reads the stored flag, reads the target, then starts the data binding', async () => {
     const { deps, calls } = makeDeps();
     await runLaunchSequence(deps);
-    expect(calls).toEqual(['arguments', 'session', 'flag', 'edSafe:false', 'target', 'binding']);
+    expect(calls).toEqual(['arguments', 'session', 'flag', 'edSafe:false', 'target', 'binding', 'notifications']);
   });
 
   it('starts the data binding (which starts the sync triggers) exactly once', async () => {
@@ -94,7 +97,7 @@ describe('launch sequence (PL-01)', () => {
     });
     const result = await runLaunchSequence(deps);
     expect(result).toMatchObject({ session: null, edSafe: false, hasTargets: false });
-    expect(calls).toEqual(['arguments', 'edSafe:false', 'binding']);
+    expect(calls).toEqual(['arguments', 'edSafe:false', 'binding', 'notifications']);
   });
 
   it('marks onboarding pending only for --ccSeedNoTargets (Swift: DEBUG and no seeded targets)', async () => {
@@ -105,7 +108,7 @@ describe('launch sequence (PL-01)', () => {
   it('wipes the local data first under --ccFreshStart, as Swift removes the database files', async () => {
     const { deps, calls } = makeDeps({ flags: { freshStart: true } });
     await runLaunchSequence(deps);
-    expect(calls).toEqual(['arguments', 'wipe', 'session', 'flag', 'edSafe:false', 'target', 'binding']);
+    expect(calls).toEqual(['arguments', 'wipe', 'session', 'flag', 'edSafe:false', 'target', 'binding', 'notifications']);
   });
 
   it('still opens the gate when the --ccFreshStart wipe fails (Swift never hangs on this path)', async () => {
@@ -117,10 +120,49 @@ describe('launch sequence (PL-01)', () => {
       },
     });
     const result = await runLaunchSequence(deps);
-    expect(calls).toEqual(['arguments', 'session', 'flag', 'edSafe:false', 'target', 'binding']);
+    expect(calls).toEqual(['arguments', 'session', 'flag', 'edSafe:false', 'target', 'binding', 'notifications']);
     expect(result).toMatchObject({ session: null, hasTargets: false });
     expect(warn).toHaveBeenCalledTimes(1);
     warn.mockRestore();
+  });
+
+  it('calls the notification refresh once, after the data binding started (PL-10)', async () => {
+    const { deps, calls } = makeDeps();
+    await runLaunchSequence(deps);
+    expect(calls.filter((call) => call === 'notifications')).toHaveLength(1);
+    expect(calls.indexOf('notifications')).toBeGreaterThan(calls.indexOf('binding'));
+  });
+
+  it('keeps launching when the notification refresh rejects or throws; the failure is logged', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const unhandled = jest.fn();
+    process.on('unhandledRejection', unhandled);
+    for (const refreshNotifications of [
+      async () => {
+        throw new Error('center');
+      },
+      () => {
+        throw new Error('sync throw');
+      },
+    ]) {
+      const { deps, calls } = makeDeps({ refreshNotifications });
+      const result = await runLaunchSequence(deps);
+      expect(result).toMatchObject({ session: null, hasTargets: false });
+      expect(calls).toContain('binding');
+    }
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(unhandled).not.toHaveBeenCalled();
+    process.off('unhandledRejection', unhandled);
+    warn.mockRestore();
+  });
+
+  it('does not wait for the notification refresh: a slow center never keeps the gate closed', async () => {
+    const never = jest.fn(() => new Promise<void>(() => undefined));
+    const { deps } = makeDeps({ refreshNotifications: never });
+    const result = await runLaunchSequence(deps);
+    expect(never).toHaveBeenCalledTimes(1);
+    expect(result.hasTargets).toBe(false);
   });
 
   it('returns the data binding stop function', async () => {
@@ -181,6 +223,6 @@ describe('launch sequence (PL-01)', () => {
     });
     const result = await runLaunchSequence(deps);
     expect(result).toMatchObject({ session: null, edSafe: false });
-    expect(calls).toEqual(['session', 'flag', 'edSafe:false', 'target', 'binding']);
+    expect(calls).toEqual(['session', 'flag', 'edSafe:false', 'target', 'binding', 'notifications']);
   });
 });
