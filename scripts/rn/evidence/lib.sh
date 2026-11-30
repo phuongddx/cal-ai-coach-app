@@ -243,7 +243,9 @@ answer_notification_alert() {
   want="${NOTIFICATION_ALERT_ANSWER:-Allow}"
   if [ "$want" = "Allow" ]; then line="$allow"; else line="$deny"; fi
   echo "  notification alert in the dump; labels:"
-  awk -F'\t' '{printf "    %s (%s)\n", $1, $2}' <<<"$labels" | head -12
+  # head -12 cut the buttons off in run 46384952905 (they come after the scroll bars): keep the whole list.
+  # Written to a file too: ui_dump's stdout is discarded by most callers, so the flow prints the file.
+  awk -F'\t' '{printf "    %s (%s)\n", $1, $2}' <<<"$labels" | tee -a "$TMP_DIR/alert-labels.txt"
   x="$(cut -f3 <<<"$line")"; y="$(cut -f4 <<<"$line")"; w="$(cut -f5 <<<"$line")"; h="$(cut -f6 <<<"$line")"
   axe tap -x "$(awk -v x="$x" -v w="$w" 'BEGIN {printf "%d", x + w / 2}')" \
           -y "$(awk -v y="$y" -v h="$h" 'BEGIN {printf "%d", y + h / 2}')" --udid "$UDID" >/dev/null 2>&1 || return 1
