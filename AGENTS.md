@@ -90,6 +90,9 @@ npm run parity:write                       # also regenerates docs/rn-migration/
 bash scripts/rn/start-api.sh               # initdb, roles, migrations, API; stop it afterwards:
 bash scripts/rn/start-api.sh stop
 
+# Live smoke of the grounding tiers against the real FoodData Central and Open Food Facts (opt-in, never in CI)
+op run --env-file=apps/api/.env.op -- bash scripts/rn/smoke-grounding.sh   # copy apps/api/.env.op.example to .env.op first
+
 # Simulator, native build and evidence (macOS, Xcode)
 bash scripts/rn/check-native-modules.sh [<path to the .app>]   # which native module the code needs and the build lacks
 . scripts/rn/sim-udid.sh && sim_udid                           # the evidence Simulator by name (the file only defines `sim_udid`: source it)
@@ -115,7 +118,7 @@ deno run --allow-all scripts/verify-e2e-sync.ts
 node --test scripts/measure-phase1-sync.test.mjs
 ```
 
-Not part of the gate and not run by `npm test`: `start-api.sh` (needs the API slot; CI uses `scripts/rn/ci/start-api.sh`), `sim-udid.sh`, `evidence/run-all.sh` (on GitHub the `RN Evidence` workflow runs it) and `npm run mobile` (Simulator or Metro), `npm run api` (long-running), `parity:write` (rewrites a document) and the legacy Supabase block (needs the local Supabase stack and Deno). `docs/rn-migration/findings/U-70.md` records which commands were run for this document and which were not.
+Not part of the gate and not run by `npm test`: `start-api.sh` (needs the API slot; CI uses `scripts/rn/ci/start-api.sh`), `sim-udid.sh`, `evidence/run-all.sh` (on GitHub the `RN Evidence` workflow runs it) and `npm run mobile` (Simulator or Metro), `npm run api` (long-running), `parity:write` (rewrites a document), `smoke-grounding.sh` (live FoodData Central and Open Food Facts; the Jest file it runs is skipped without `GROUNDING_LIVE=1`) and the legacy Supabase block (needs the local Supabase stack and Deno). `docs/rn-migration/findings/U-70.md` records which commands were run for this document and which were not.
 
 ## Code Conventions & Common Patterns
 
@@ -161,7 +164,7 @@ Not part of the gate and not run by `npm test`: `start-api.sh` (needs the API sl
 | `.github/workflows/rn-ci.yml` | The CI contract (jobs `test` and `integration`) |
 | `.github/workflows/rn-evidence.yml` | The evidence harness on a GitHub macOS runner (Simulator, Metro, `axe`, flows) |
 | `scripts/rn/ci/` | Helpers of the two workflows: `start-api.sh`, `stop-api.sh`, `pick-simulator.sh`, `pick-evidence-device.sh`, `wait-metro.sh` |
-| `apps/api/.env.example`, `apps/mobile/.env.example` | Environment names (no values) of the API and the app; the root `.env.example` belongs to the legacy Supabase functions |
+| `apps/api/.env.example`, `apps/mobile/.env.example` | Environment names (no values) of the API and the app; the root `.env.example` belongs to the legacy Supabase functions. `apps/api/.env.op.example` holds the 1Password references `op run` resolves (`docs/engineering/infrastructure.md`) |
 
 ## Runtime/Tooling Preferences
 

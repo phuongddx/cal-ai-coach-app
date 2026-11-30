@@ -36,6 +36,16 @@ function stubFdcFetch(responder: (url: string) => Response): { urls: string[]; r
   };
 }
 
+function errorChainText(error: unknown): string {
+  const parts: string[] = [];
+  let current = error;
+  while (current instanceof Error) {
+    parts.push(current.message);
+    current = (current as { cause?: unknown }).cause;
+  }
+  return parts.join(' | ');
+}
+
 /** Sets (or deletes, with undefined) env vars and returns the function that restores them. */
 function setEnv(values: Record<string, string | undefined>): () => void {
   const saved = Object.fromEntries(Object.keys(values).map((name) => [name, process.env[name]]));
@@ -199,6 +209,34 @@ describe('cascade', () => {
       await expect(resolveBarcode('3017620422003')).rejects.toBeInstanceOf(UpstreamError);
     } finally {
       fdcFetch.impl = original;
+    }
+  });
+
+  it('fdc: a provider failure never exposes the request URL or the API key', async () => {
+    const key = 'test-key-never-print-me';
+    const restoreEnv = setEnv({ USDA_FDC_API_KEY: key });
+    const logged: string[] = [];
+    const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) =>
+      jest.spyOn(console, level).mockImplementation((...args: unknown[]) => {
+        logged.push(args.map(String).join(' '));
+      }),
+    );
+    // Node's fetch fails with a bare message and the details in the cause; here the cause holds
+    // the request line, the worst case for the key.
+    const original = fdcFetch.impl;
+    fdcFetch.impl = (url) =>
+      Promise.reject(new TypeError('fetch failed', { cause: new Error(`GET ${url} aborted`) }));
+    try {
+      for (const call of [() => resolveSearch('butter'), () => resolveBarcode('037600309806')]) {
+        const error: unknown = await call().catch((thrown: unknown) => thrown);
+        expect(error).toBeInstanceOf(UpstreamError);
+        expect(errorChainText(error)).not.toContain(key); // neither the message nor a cause chain
+      }
+      expect(logged.join('\n')).not.toContain(key); // and nothing was logged on the way out
+    } finally {
+      fdcFetch.impl = original;
+      for (const spy of spies) spy.mockRestore();
+      restoreEnv();
     }
   });
 

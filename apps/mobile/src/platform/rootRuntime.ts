@@ -17,9 +17,11 @@ import { clearStoredFlags, readStoredEdSafe } from './storedFlags';
 /**
  * `--ccForceOffline` (Swift: `isOffline = true`, no path monitor): the sync engine reports offline and
  * makes no request while the flag is on. Applied at launch and again whenever the console flips it.
+ * Resolves once the engine holds the flag, so a caller can wait for it before it starts anything that
+ * syncs; a runtime that fails to open resolves anyway (the launch must not hang on a debug facility).
  */
-function applyForcedOffline(): void {
-  void getSyncRuntime()
+function applyForcedOffline(): Promise<void> {
+  return getSyncRuntime()
     .then((runtime) => runtime.engine.setForcedOffline(getDebugFlags().forceOffline))
     .catch(() => undefined);
 }
@@ -40,8 +42,19 @@ export function createRealRootDeps(): RootControllerDeps {
       return false;
     },
     startDataBinding: () => {
-      applyForcedOffline();
-      return startDataBinding();
+      // Swift applies `isOffline` before the triggers start: the flag must hold before the binding's
+      // app-start trigger can dispatch, so the binding starts only once `setForcedOffline` has
+      // resolved (the stop function still returns synchronously — the launch sequence's contract).
+      // A rejected runtime must not stop the launch: the catch stays and the binding still starts.
+      let stop: () => void = () => undefined;
+      let cancelled = false;
+      void applyForcedOffline().then(() => {
+        if (!cancelled) stop = startDataBinding();
+      });
+      return () => {
+        cancelled = true;
+        stop();
+      };
     },
     wipeLocalData: async () => {
       const runtime = await getSyncRuntime();
@@ -52,7 +65,7 @@ export function createRealRootDeps(): RootControllerDeps {
     subscribeSession: (listener) => getSessionStore().onChange(listener),
     subscribeFlags: (listener) =>
       subscribeDebugFlags(() => {
-        applyForcedOffline();
+        void applyForcedOffline();
         listener();
       }),
     subscribeLocalMutation: (listener) => {

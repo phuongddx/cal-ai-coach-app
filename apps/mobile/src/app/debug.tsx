@@ -1,13 +1,18 @@
 import { dayKey, sumMacros } from '@coachcal/core';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, useColorScheme, View } from 'react-native';
 
 import { useSyncState } from '../data/binding';
+import { createNativeHealthKitPort } from '../data/health/healthKitNative';
+import { createHealthKitService, HealthAuthorizationStatus } from '../data/health/healthKitService';
+import { getDataEnvironment } from '../data/environment';
+import { readAppSetting } from '../data/repos/engagementRepository';
 import { setDebugFlags, useDebugFlags, type DebugFlags } from '../debug/launchArgs';
 import { setEdSafeMode, useEdSafeMode } from '../design/edSafe';
 import { useEmberState } from '../features/ember/emberStore';
 import { getColors } from '../features/ember/tokens';
+import { BURN_ADD_BACK_SETTING_KEY } from '../platform/storedFlags';
 import { getLastRuns, listSpikeActions, runSpikeAction, subscribeSpike } from '../spike/registry';
 import type { SpikeItem } from '../spike/types';
 
@@ -19,7 +24,7 @@ const FLAG_SWITCHES: { flag: keyof Pick<DebugFlags, 'freshStart' | 'seedNoTarget
   { flag: 'disableAnimations', title: '--ccDisableAnimations', note: 'read when a screen opens' },
   { flag: 'edSafe', title: '--ccEDSafe', note: 'read at launch: forces ED-safe mode on' },
   { flag: 'requireSignIn', title: '--ccRequireSignIn', note: 'the root gate asks for a session now' },
-  { flag: 'fixtureCapture', title: '--ccFixtureCapture', note: 'the scan flow uses fixtures' },
+  { flag: 'fixtureCapture', title: '--ccFixtureCapture', note: 'the camera uses the fixture feed' },
 ];
 
 const CARDS: { item: SpikeItem; title: string }[] = [
@@ -28,6 +33,48 @@ const CARDS: { item: SpikeItem; title: string }[] = [
   { item: 'health', title: '3 · HealthKit' },
   { item: 'sync', title: '4 · Offline sync' },
 ];
+
+/**
+ * U-91's evidence line (PL-13): the live HealthKit state over the real port — the
+ * authorization status, today's step count, and the stored burn-add-back flag the
+ * profile route binds. Read-only: `authorizationStatusFor` and `todayStepCount` never
+ * prompt (the ask stays in the onboarding privacy step and the bound Today reader).
+ */
+function useHealthLine(): string | null {
+  const [line, setLine] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      try {
+        const native = createNativeHealthKitPort();
+        const status = native.authorizationStatusFor('HKQuantityTypeIdentifierStepCount');
+        const statusName =
+          status === HealthAuthorizationStatus.sharingAuthorized
+            ? 'authorized'
+            : status === HealthAuthorizationStatus.notDetermined
+              ? 'not determined'
+              : 'denied';
+        const service = createHealthKitService({
+          native,
+          now: () => new Date(),
+          readBurnAddBack: async () => {
+            const db = (await getDataEnvironment()).db;
+            return (await readAppSetting(db, BURN_ADD_BACK_SETTING_KEY)) === '1';
+          },
+        });
+        const steps = await service.todayStepCount();
+        const burnAddBack = (await service.burnAddBackEnabled()) ? 'on' : 'off';
+        if (live) setLine(`${statusName} · steps ${steps} · burn add-back ${burnAddBack}`);
+      } catch {
+        if (live) setLine('unavailable (no HealthKit native module)');
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
+  return line;
+}
 
 export default function SpikeConsoleScreen() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
@@ -39,6 +86,7 @@ export default function SpikeConsoleScreen() {
   const actions = useSyncExternalStore(subscribeSpike, listSpikeActions, listSpikeActions);
   const flags = useDebugFlags();
   const edSafe = useEdSafeMode();
+  const healthLine = useHealthLine();
 
   return (
     <ScrollView
@@ -122,6 +170,11 @@ export default function SpikeConsoleScreen() {
                 {sync.ready
                   ? `${sync.online ? 'online' : sync.forcedOffline ? 'forced offline' : 'offline'} · last run ${sync.lastStatus} · outbox ${sync.outbox} · cursor ${sync.cursor} · quarantined ${sync.quarantined} · meals ${sync.meals}`
                   : 'sync runtime starting…'}
+              </Text>
+            ) : null}
+            {item === 'health' ? (
+              <Text testID="spike:health:state" style={[styles.status, { color: c.text2 }]}>
+                {healthLine ?? 'reading HealthKit…'}
               </Text>
             ) : null}
             <Text testID={`spike:${item}:result`} selectable style={[styles.json, { backgroundColor: c.fill, color: c.text }]}>

@@ -38,9 +38,11 @@ export type TodayReaders = {
   streakState(): Promise<StreakState | null>;
 };
 
-/** HealthKitService, reduced to what the Steps card calls. */
+/** HealthKitService, reduced to what the Steps card calls (Swift TodayModel.loadStepsIfNeeded). */
 export type StepsReader = {
   requestAuthorizationIfNeeded(): Promise<boolean>;
+  /** `enableBackgroundDeliveryIfAuthorized` — Swift registers it after the grant (TodayModel.swift 162). */
+  enableBackgroundDeliveryIfAuthorized(): Promise<void>;
   todayStepCount(): Promise<number>;
 };
 
@@ -240,6 +242,9 @@ export function createTodayModel(deps: TodayModelDeps): TodayModel {
         set({ stepsAccessDenied: true });
         return;
       }
+      // Swift TodayModel.swift 162: the hourly background delivery is registered after the
+      // grant, before the read; the service swallows its own failures (`try?` parity).
+      await steps.enableBackgroundDeliveryIfAuthorized();
       let count = 0;
       try {
         count = await steps.todayStepCount();
