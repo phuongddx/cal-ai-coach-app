@@ -204,11 +204,20 @@ if [ "$HAS_HEALTHKIT" = "1" ]; then
   sheet_driven=0
 
   step "sheet tap 1: Turn On All (its own AXFrame centre)"
-  if axe describe-ui --point 201,455 --udid "$UDID" > "$TMP_DIR/p-turn.json" 2>/dev/null && [ "$(jq -r '.AXLabel // ""' "$TMP_DIR/p-turn.json" 2>/dev/null | head -1)" = "Turn On All" ]; then
+  axe describe-ui --point 201,455 --udid "$UDID" > "$TMP_DIR/p-turn.json" 2>/dev/null || true
+  if [ "$(jq -r '.AXLabel // ""' "$TMP_DIR/p-turn.json" 2>/dev/null | head -1)" != "Turn On All" ]; then
+    echo "  (201,455) is not the Turn On All element — probing the column y = 430, 440, 450, 460, 470:"
+    for py in 430 440 450 460 470; do
+      if axe describe-ui --point "201,$py" --udid "$UDID" > "$TMP_DIR/p-turn-$py.json" 2>/dev/null && [ -s "$TMP_DIR/p-turn-$py.json" ]; then
+        echo "  probe (201,$py): AXLabel=[$(jq -r '.AXLabel // "(no label)"' "$TMP_DIR/p-turn-$py.json" | head -1)] AXFrame=[$(jq -r '.AXFrame // ""' "$TMP_DIR/p-turn-$py.json" | head -1)]"
+        [ "$(jq -r '.AXLabel // ""' "$TMP_DIR/p-turn-$py.json" | head -1)" = "Turn On All" ] && cp "$TMP_DIR/p-turn-$py.json" "$TMP_DIR/p-turn.json" && break
+      fi
+    done
+  fi
+  if [ "$(jq -r '.AXLabel // ""' "$TMP_DIR/p-turn.json" 2>/dev/null | head -1)" = "Turn On All" ]; then
     tap_frame_centre "$TMP_DIR/p-turn.json" && sleep 1.5
   else
-    echo "  the probe at (201,455) does not read the Turn On All element itself:"
-    head -c 300 "$TMP_DIR/p-turn.json" 2>/dev/null || true
+    echo "  no probe point on the column reads the Turn On All element itself — not tapping"
   fi
 
   step "sheet tap 2: the Steps switch, only if it still reads off"
@@ -229,7 +238,7 @@ if [ "$HAS_HEALTHKIT" = "1" ]; then
     al="$(jq -r '.AXLabel // ""' "$TMP_DIR/p-allow.json" 2>/dev/null | head -1)"
     ae="$(jq -r '.enabled // "unreadable"' "$TMP_DIR/p-allow.json" 2>/dev/null | head -1)"
     echo "  the element at (201,686): AXLabel=[$al] enabled=[$ae]"
-    if [ "$al" = "Allow" ] && [ "$ae" = "true" ]; then
+    if [ "$al" = "Allow" ] && [ -n "$ae" ] && [ "$ae" = "true" ]; then
       tap_frame_centre "$TMP_DIR/p-allow.json" && sleep 1.5 && sheet_driven=1
     else
       echo "  Allow is not enabled (or not the element at (201,750)) — tapping it anyway would be a guess; not tapping"
