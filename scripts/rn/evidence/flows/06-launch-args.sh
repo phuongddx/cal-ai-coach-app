@@ -35,7 +35,7 @@ link "coachcal://debug" "Debug console" 25
 sleep 2
 console_flag "--ccDisableAnimations" 1
 
-step "--ccFixtureCapture: the scan flow uses fixtures"
+step "--ccFixtureCapture: the camera uses the fixture feed"
 app_open "Today" 90 --ccFixtureCapture
 link "coachcal://debug" "Debug console" 25
 sleep 2

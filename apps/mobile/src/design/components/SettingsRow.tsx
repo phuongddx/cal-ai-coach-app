@@ -1,5 +1,8 @@
 /**
  * CCSettingsRow (Components/Cards.swift). Icon, label, optional value, chevron.
+ * The label and the value both shrink within the row (flexShrink 1): a long
+ * value wraps whole instead of pushing the row past its card (OB-03 gap 1) —
+ * no text is ever cut at the right edge.
  */
 
 import { StyleSheet, Text, View } from 'react-native';
@@ -72,8 +75,10 @@ const styles = StyleSheet.create({
   label: {
     ...typography.subhead,
     flexGrow: 1,
+    flexShrink: 1,
   },
   value: {
     ...typography.subhead,
+    flexShrink: 1,
   },
 });

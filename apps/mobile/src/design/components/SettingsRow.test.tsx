@@ -67,4 +67,27 @@ describe('SettingsRow', () => {
     expect(settingsValueColor(lightColors, 'info')).toBe(lightColors.infoInk);
     expect(settingsValueColor(lightColors, 'accent')).toBe(lightColors.accentInk);
   });
+
+  // OB-03 gap 1 (findings U-73e/U-91): the row never overflows its card. The label and the value
+  // both shrink within the row (flexShrink 1), so a long value wraps whole instead of pushing the
+  // row past the right edge; no numberOfLines anywhere, so no text is ever cut.
+  it('cannot clip: the label and the value shrink within the row and the long value stays whole', async () => {
+    await render(
+      <SettingsRow
+        icon="heart"
+        label="Connect Apple Health"
+        value="Sync steps, workouts, and weight automatically"
+      />,
+    );
+    const styleOf = (text: string) =>
+      StyleSheet.flatten(screen.getByText(text, { includeHiddenElements: true }).props.style) as {
+        flexShrink?: number;
+        flexGrow?: number;
+        numberOfLines?: number;
+      };
+    expect(styleOf('Sync steps, workouts, and weight automatically').flexShrink).toBe(1);
+    expect(styleOf('Connect Apple Health').flexShrink).toBe(1);
+    expect(styleOf('Connect Apple Health').flexGrow).toBe(1);
+    expect(screen.getByText('Sync steps, workouts, and weight automatically', { includeHiddenElements: true })).toBeOnTheScreen();
+  });
 });

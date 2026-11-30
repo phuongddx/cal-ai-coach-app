@@ -1,0 +1,539 @@
+  ok: simulator already booted
+  ok: simulator ready (7E987314-1960-4C46-A7DF-867FCB8D1424)
+  ok: appearance light
+
+=== setup: a fresh install, then clear any session the keychain kept (it survives an uninstall) ===
+
+=== fresh install of the built dev client ===
+  ok: uninstalled + installed com.nextlabs.coachcal
+  ok: app: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-native/apps/mobile/build-output/CoachCal-dev.app
+
+=== opening the app via the dev client URL with launch arguments: --ccSeedNoTargets ===
+  ok: launched com.nextlabs.coachcal with: --ccSeedNoTargets
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal://settings ===
+  ok: found text: Plans are not available in this build.
+  (the settings route opened — driving one account deletion to clear the keychain)
+  tap last label Delete account
+  tap at (201, 618)
+  ok: tap at (201, 618)
+  ok: found text: Delete account?
+  tap last label Delete account
+  tap at (201, 467)
+  ok: tap at (201, 467)
+  ok: the stale session (if any) and its local rows are cleared
+
+=== setup: the demo persona (target 2150), light ===
+
+=== fresh install of the built dev client ===
+  ok: uninstalled + installed com.nextlabs.coachcal
+  ok: app: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-native/apps/mobile/build-output/CoachCal-dev.app
+
+=== opening the app via the dev client URL with launch arguments: --ccSeedNoTargets ===
+  ok: launched com.nextlabs.coachcal with: --ccSeedNoTargets
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal:///?seed=1 ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: found text: calories remaining
+
+=== NW-03 note: what the Apple and Google routes of this API answer (no credentials here) ===
+  POST /v1/auth/apple -> 503 {"error":{"code":"UPSTREAM_ERROR","details":["Apple sign-in is not configured: set APPLE_BUNDLE_ID, APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY_PATH"]}}
+  GET /v1/auth/google/start -> 503 {"error":{"code":"UPSTREAM_ERROR","details":["Google sign-in is not configured: set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, PUBLIC_BASE_URL"]}}
+  ok: NW-03 stays partial: both provider routes answer 503 (Apple and Google unset on this API)
+
+=== phase 1 (acceptance 1): sign-in against the API with the e-mail code of the API log ===
+
+=== opening the app via the dev client URL with launch arguments: --ccRequireSignIn ===
+  ok: launched com.nextlabs.coachcal with: --ccRequireSignIn
+  ok: found title 'Sign in to keep your diary safe' (Heading at y=354)
+  ok: app is showing 'Sign in to keep your diary safe' (attempt 1)
+  ok: the Apple button is drawn (the availability check asks for the capability, not an account)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/NW-01/u92-signin-entry.png (187 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/NW-01-u92-signin-entry.png
+  final size: 187 KB
+  ok: tap --label Continue with email
+  ok: found text: We'll email you a 6-digit code
+  ok: the address is in the field (paste, attempt 1)
+  ok: the address stands in the field with the keyboard down
+  ok: tap --label Send code
+  ok: found text: Enter the code
+  code from the API log: 840972
+  ok: six digits in, Verify enabled
+  ok: tap --label Verify
+  ok: found title 'Today' (Heading at y=318)
+  ok: signed in: the gate closed and the shell (Today) is up
+
+=== phase 1: the session survives a relaunch, the engine binds, the card reads online ===
+
+=== relaunching the app ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app relaunched, showing 'Today'
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  sync card: online · last run synced · outbox 0 · cursor 0 · quarantined 0 · meals 7
+  ok: the sync card reads 'online'
+  ok: the sync card reads 'last run synced'
+  ok: the sync card reads 'outbox 0'
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/PL-04/u92-card-online-synced.png (367 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/PL-04-u92-card-online-synced.png
+  final size: 367 KB
+  ok: the signed-in user on the server: d63715d6-77ee-4128-82a0-cbde0da6e968
+
+=== deep link: coachcal:/// ===
+  ok: found title 'Today' (Heading at y=318)
+
+=== phase 2 setup (PL-04): the spike seed puts meals A and C through the engine to the server ===
+  |  LOG  [spike] {"ts":"2026-11-30T08:33:18.183Z","item":"sync","event":"action-start","data":{"name":"seed"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:33:18.300Z","item":"sync","event":"seed","data":{"a":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","c":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","outbox":2}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:33:18.306Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:33:18.316Z","item":"sync","event":"action-done","data":{"name":"seed","status":"ok","summary":"Seeded A (Overnight oats) and C (Chicken rice bowl); outbox = 2"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:33:18.361Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:33:18.378Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:33:18.393Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:33:18.952Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:33:20.696Z","item":"sync","event":"action-start","data":{"name":"sync"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:33:20.718Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:33:20.750Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:33:20.780Z","item":"sync","event":"sync-finished","data":{"status":"synced","pushed":0,"pulled":0,"outbox":0,"cursor":45,"quarantined":0,"detail":null}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:33:20.780Z","item":"sync","event":"action-done","data":{"name":"sync","status":"ok","summary":"Sync synced: pushed 0, pulled 0, outbox = 0, cursor = 45"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:33:20.802Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:33:20.818Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  ok: the server holds A and C (2)
+  ok: the app outbox drained (0)
+
+=== phase 2 (PL-04): a write in the app — the manual log from search — one op, drained by the debounce ===
+
+=== deep link: coachcal://diary ===
+  ok: the diary sheet is open at the large detent
+  tap 'add, Add dinner' () at (201, 565) from frame x=16 y=544.33333396911621 w=370 h=43
+  ok: tap at (201, 565)
+  ok: found text: Add food
+  tap 'Search' () at (295, 321) from frame x=205 y=271 w=181 h=100.33333587646484
+  ok: tap at (295, 321)
+  ok: found text: Add to Dinner
+  tap 'Search foods' () at (212, 145) from frame x=56 y=135 w=313 h=20.333333969116211
+  ok: tap at (212, 145)
+  ok: found text: Results for
+  tap 'Add food, White Rice, Cooked' (Button) at (201, 407) from frame x=29 y=377.66666030883789 w=344 h=60
+  ok: tap at (201, 407)
+  FAIL: text not found within 8s: Per 100 g values
+  (attempt 1: the manual sheet did not open — re-tapping the row)
+  tap 'Add food, White Rice, Cooked' (Button) at (201, 407) from frame x=29 y=377.66666030883789 w=344 h=60
+  ok: tap at (201, 407)
+  ok: found text: Per 100 g values
+  ok: the manual sheet opens at kcal 260
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/PL-04/u92-manual-sheet.png (112 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/PL-04-u92-manual-sheet.png
+  final size: 112 KB
+  tap 'Add to Dinner' (Button) at (201, 279) from frame x=16 y=251.33332824707031 w=370 h=56
+  ok: tap at (201, 279)
+  ok: found text: Saved to Dinner
+  ok: found text: Breakfast
+  ok: the White Rice row saved (the write of this phase)
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  sync card: online · last run synced · outbox 0 · cursor 46 · quarantined 0 · meals 10
+  ok: the sync card reads 'online'
+  ok: the sync card reads 'outbox 0'
+  ok: the sync card reads 'cursor'
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/DB-02/u92-card-after-write.png (315 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/DB-02-u92-card-after-write.png
+  final size: 315 KB
+  ok: the row is on the server: {"v":1,"meal":{"id":"bc29afde-67fb-4e6b-9133-dfb861c278f5","eatenAt":"2026-11-30T08:34:33.640Z","name":"White Rice, Cook
+  ok: the server holds the diary row of the signed-in user (A, C, White Rice) (3)
+
+=== phase 2 (PL-05, --ccForceOffline): the card reads forced offline; a write stays pending ===
+
+=== opening the app via the dev client URL with launch arguments: --ccForceOffline ===
+  ok: launched com.nextlabs.coachcal with: --ccForceOffline
+  ok: found title 'Today' (Heading at y=163.33332824707031)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  ok: the launch argument --ccForceOffline is read: the flags card switch reads on
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/PL-05/u92-flags-force-offline.png (342 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/PL-05-u92-flags-force-offline.png
+  final size: 342 KB
+  sync card: forced offline · last run offline · outbox 0 · cursor 46 · quarantined 0 · meals 10
+  ok: the sync card reads 'forced offline'
+  |  LOG  [spike] {"ts":"2026-11-30T08:36:11.946Z","item":"sync","event":"action-start","data":{"name":"edit-meal"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:36:11.990Z","item":"sync","event":"edit-meal","data":{"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","kcal":450,"updatedAt":1796027771961,"outbox":1}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:36:12.016Z","item":"sync","event":"action-done","data":{"name":"edit-meal","status":"ok","summary":"Edited A to 450 kcal; outbox = 1"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:36:12.058Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:36:12.075Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:36:12.091Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:36:12.552Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  sync card: forced offline · last run offline · outbox 1 · cursor 46 · quarantined 0 · meals 10
+  ok: the sync card reads 'forced offline'
+  ok: the sync card reads 'outbox 1'
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/PL-04/u92-card-forced-offline-outbox1.png (373 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/PL-04-u92-card-forced-offline-outbox1.png
+  final size: 373 KB
+
+=== phase 2: the pending write across a relaunch with the flag (an app defect named) ===
+
+=== relaunching the app with arguments: --ccForceOffline ===
+  ok: found title 'Today' (Heading at y=163.33332824707031)
+  ok: app relaunched with: --ccForceOffline
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  sync card: forced offline · last run offline · outbox 0 · cursor 47 · quarantined 0 · meals 10
+  ok: the sync card reads 'forced offline'
+  ok: PL-04 app defect named: the relaunch drained the pending op before the flag landed
+    applyForcedOffline (apps/mobile/src/platform/rootRuntime.ts:22-25) resolves async and
+    races the app-start trigger's first sync: the op pushed while the flag was landing
+    (the cursor advanced under the flagged relaunch). The flag itself persists — the card
+    reads forced offline — but the no-request-under-flag guarantee does not hold at the
+    app-start boundary. Stays open for its own unit.
+
+=== phase 2: a relaunch without the flag drains it (the app-start trigger) ===
+
+=== relaunching the app ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app relaunched, showing 'Today'
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  sync card: online · last run synced · outbox 0 · cursor 47 · quarantined 0 · meals 10
+  ok: the sync card reads 'online'
+  ok: the sync card reads 'outbox 0'
+  ok: PL-04: the app-start trigger drained the pending op (cursor advanced, outbox 0)
+
+=== phase 2: the foreground trigger drains a write written while force-offline was on ===
+  |  LOG  [spike] {"ts":"2026-11-30T08:37:27.235Z","item":"sync","event":"action-start","data":{"name":"force-offline"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:37:27.253Z","item":"sync","event":"force-offline","data":{"forcedOffline":true}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:37:27.254Z","item":"sync","event":"action-done","data":{"name":"force-offline","status":"ok","summary":"Forced offline: isOnline() = false, the server is untouched"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:37:27.351Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:37:27.376Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:37:27.392Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:37:29.697Z","item":"sync","event":"action-start","data":{"name":"edit-meal"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:37:29.726Z","item":"sync","event":"edit-meal","data":{"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","kcal":450,"updatedAt":1796027849712,"outbox":1}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:37:29.752Z","item":"sync","event":"action-done","data":{"name":"edit-meal","status":"ok","summary":"Edited A to 450 kcal; outbox = 1"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:37:29.790Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:37:29.808Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:37:29.824Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:37:30.292Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  sync card: forced offline · last run offline · outbox 1 · cursor 47 · quarantined 0 · meals 10
+  ok: the sync card reads 'forced offline'
+  ok: the sync card reads 'outbox 1'
+  |  LOG  [spike] {"ts":"2026-11-30T08:37:33.739Z","item":"sync","event":"action-start","data":{"name":"force-online"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:37:33.757Z","item":"sync","event":"force-online","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:37:33.757Z","item":"sync","event":"action-done","data":{"name":"force-online","status":"ok","summary":"Back online: isOnline() follows the network again"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:37:33.820Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:37:33.835Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:37:33.851Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  backgrounding the app (axe button home)
+  ok: home pressed — the app is in the background
+
+=== deep link: coachcal:/// ===
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  sync card: online · last run synced · outbox 0 · cursor 48 · quarantined 0 · meals 10
+  ok: the sync card reads 'online'
+  ok: the sync card reads 'outbox 0'
+  ok: PL-04: the foreground trigger fired and drained the pending op
+  note (PL-04): the NetInfo trigger needs a network change while running — the harness cannot
+  toggle the Simulator's network without touching the host machine; named not demonstrable here.
+  note (PL-04): the background task is not demonstrable: the app has none yet (the
+  BGTaskTrigger seam exists unused; apps/mobile/src/data/sync/triggerSeams.ts).
+
+=== deep link: coachcal:/// ===
+  ok: found title 'Today' (Heading at y=318)
+
+=== phase 3 (DB-03, last writer wins): a server-side SQL change is pulled and applied ===
+  ok: server C before: {"v":1,"meal":{"id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","eatenAt":"2026-11-30T05:40:00.000Z","name":"Chicken rice bow
+UPDATE 1
+  ok: server-side SQL write on cccccccc-cccc-4ccc-8ccc-cccccccccccc: name 'C renamed on the server (SQL)', kcal 777, server_version bumped
+  |  LOG  [spike] {"ts":"2026-11-30T08:38:53.638Z","item":"sync","event":"action-start","data":{"name":"sync"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:38:53.642Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:38:53.722Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:38:53.796Z","item":"sync","event":"sync-finished","data":{"status":"synced","pushed":0,"pulled":1,"outbox":0,"cursor":49,"quarantined":0,"detail":null}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:38:53.796Z","item":"sync","event":"action-done","data":{"name":"sync","status":"ok","summary":"Sync synced: pushed 0, pulled 1, outbox = 0, cursor = 49"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:38:53.832Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:38:53.848Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  ok: the store holds the server's version of C (last writer wins) (C renamed on the server (SQL) | 777)
+  ok: server C after: {"v":1,"meal":{"id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","eatenAt":"2026-11-30T05:40:00.000Z","name":"C renamed on the server (SQL)","kcal
+  sync card: online · last run synced · outbox 0 · cursor 49 · quarantined 0 · meals 10
+  ok: the sync card reads 'online'
+  ok: the sync card reads 'outbox 0'
+  ok: the sync card reads 'cursor'
+
+=== phase 4 (BE-07): a losing push applies the record the server returns; the outbox empties ===
+  |  LOG  [spike] {"ts":"2026-11-30T08:38:58.004Z","item":"sync","event":"action-start","data":{"name":"force-offline"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:38:58.032Z","item":"sync","event":"force-offline","data":{"forcedOffline":true}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:38:58.032Z","item":"sync","event":"action-done","data":{"name":"force-offline","status":"ok","summary":"Forced offline: isOnline() = false, the server is untouched"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:38:58.100Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:38:58.117Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:38:58.132Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:00.455Z","item":"sync","event":"action-start","data":{"name":"edit-meal"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:00.480Z","item":"sync","event":"edit-meal","data":{"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","kcal":450,"updatedAt":1796027940468,"outbox":1}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:00.506Z","item":"sync","event":"action-done","data":{"name":"edit-meal","status":"ok","summary":"Edited A to 450 kcal; outbox = 1"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:00.538Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:00.555Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:00.574Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:01.058Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  sync card: forced offline · last run offline · outbox 1 · cursor 49 · quarantined 0 · meals 10
+  ok: the sync card reads 'forced offline'
+  ok: the sync card reads 'outbox 1'
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:04.496Z","item":"sync","event":"action-start","data":{"name":"force-online"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:04.522Z","item":"sync","event":"force-online","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:04.522Z","item":"sync","event":"action-done","data":{"name":"force-online","status":"ok","summary":"Back online: isOnline() follows the network again"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:04.599Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:04.616Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:04.631Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+UPDATE 1
+  ok: server-side SQL write on aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa: name 'A won on the server (SQL)', kcal 777, server_version bumped
+  ok: the server now holds a newer A (the app's offline edit will lose)
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:07.093Z","item":"sync","event":"action-start","data":{"name":"sync"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:07.108Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:07.148Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:07.188Z","item":"sync","event":"sync-finished","data":{"status":"synced","pushed":1,"pulled":1,"outbox":0,"cursor":50,"quarantined":0,"detail":null}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:07.188Z","item":"sync","event":"action-done","data":{"name":"sync","status":"ok","summary":"Sync synced: pushed 1, pulled 1, outbox = 0, cursor = 50"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:07.211Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:07.226Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  ok: the losing push: the local row of A holds the record the server returned (A won on the server (SQL) | 777)
+  ok: the losing push: the outbox is empty (0)
+  ok: the server row of A is the winner (1)
+  sync card: online · last run synced · outbox 0 · cursor 50 · quarantined 0 · meals 10
+  ok: the sync card reads 'online'
+  ok: the sync card reads 'outbox 0'
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/BE-07/u92-card-after-losing-push.png (378 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/BE-07-u92-card-after-losing-push.png
+  final size: 378 KB
+  ok: BE-07 with the client proven (the curl half is the e2e-sync.sh transcript of the fresh cluster)
+
+=== deep link: coachcal:/// ===
+  ok: found title 'Today' (Heading at y=318)
+
+=== phase 3 (DB-03, the pending-intent skip): an op quarantined by five failed pushes ===
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:41.423Z","item":"sync","event":"action-start","data":{"name":"force-offline"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:41.432Z","item":"sync","event":"force-offline","data":{"forcedOffline":true}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:41.432Z","item":"sync","event":"action-done","data":{"name":"force-offline","status":"ok","summary":"Forced offline: isOnline() = false, the server is untouched"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:41.565Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:41.591Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:41.608Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:43.846Z","item":"sync","event":"action-start","data":{"name":"edit-meal"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:43.870Z","item":"sync","event":"edit-meal","data":{"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","kcal":450,"updatedAt":1796027983859,"outbox":1}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:43.895Z","item":"sync","event":"action-done","data":{"name":"edit-meal","status":"ok","summary":"Edited A to 450 kcal; outbox = 1"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:43.928Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:43.946Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:43.961Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:44.437Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  sync card: forced offline · last run offline · outbox 1 · cursor 50 · quarantined 0 · meals 10
+  ok: the sync card reads 'forced offline'
+  ok: the sync card reads 'outbox 1'
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:47.850Z","item":"sync","event":"action-start","data":{"name":"force-online"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:47.877Z","item":"sync","event":"force-online","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:47.877Z","item":"sync","event":"action-done","data":{"name":"force-online","status":"ok","summary":"Back online: isOnline() follows the network again"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:47.943Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:47.959Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:47.975Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  ok: the API process is down — pushes now fail as network errors (PostgreSQL stays up)
+  dispatch attempt 1 (the engine counts one attempt per failed push)
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:53.402Z","item":"sync","event":"action-start","data":{"name":"sync"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:53.413Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:53.447Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:53.483Z","item":"sync","event":"sync-finished","data":{"status":"retryScheduled","pushed":0,"pulled":0,"outbox":1,"cursor":50,"quarantined":0,"detail":"network request failed"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:53.484Z","item":"sync","event":"action-done","data":{"name":"sync","status":"partial","summary":"Sync retryScheduled: pushed 0, pulled 0, outbox = 1, cursor = 50"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:53.509Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:53.524Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  dispatch attempt 2 (the engine counts one attempt per failed push)
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:58.831Z","item":"sync","event":"action-start","data":{"name":"sync"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:58.841Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:58.874Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:58.903Z","item":"sync","event":"sync-finished","data":{"status":"retryScheduled","pushed":0,"pulled":0,"outbox":1,"cursor":50,"quarantined":0,"detail":"network request failed"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:58.903Z","item":"sync","event":"action-done","data":{"name":"sync","status":"partial","summary":"Sync retryScheduled: pushed 0, pulled 0, outbox = 1, cursor = 50"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:58.924Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:39:58.940Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  dispatch attempt 3 (the engine counts one attempt per failed push)
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:06.402Z","item":"sync","event":"action-start","data":{"name":"sync"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:06.414Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:06.453Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:06.484Z","item":"sync","event":"sync-finished","data":{"status":"retryScheduled","pushed":0,"pulled":0,"outbox":1,"cursor":50,"quarantined":0,"detail":"network request failed"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:06.484Z","item":"sync","event":"action-done","data":{"name":"sync","status":"partial","summary":"Sync retryScheduled: pushed 0, pulled 0, outbox = 1, cursor = 50"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:06.507Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:06.524Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  dispatch attempt 4 (the engine counts one attempt per failed push)
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:18.302Z","item":"sync","event":"action-start","data":{"name":"sync"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:18.317Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:18.417Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:18.450Z","item":"sync","event":"sync-finished","data":{"status":"retryScheduled","pushed":0,"pulled":0,"outbox":1,"cursor":50,"quarantined":1,"detail":"network request failed"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:18.451Z","item":"sync","event":"action-done","data":{"name":"sync","status":"partial","summary":"Sync retryScheduled: pushed 0, pulled 0, outbox = 1, cursor = 50"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:18.475Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:18.494Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  dispatch attempt 5 (the engine counts one attempt per failed push)
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:22.800Z","item":"sync","event":"action-start","data":{"name":"sync"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:22.810Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:22.844Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:22.875Z","item":"sync","event":"sync-finished","data":{"status":"retryScheduled","pushed":0,"pulled":0,"outbox":1,"cursor":50,"quarantined":1,"detail":"network request failed"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:22.875Z","item":"sync","event":"action-done","data":{"name":"sync","status":"partial","summary":"Sync retryScheduled: pushed 0, pulled 0, outbox = 1, cursor = 50"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:22.896Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:40:22.912Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  sync card: online · last run retryScheduled · outbox 1 · cursor 50 · quarantined 1 · meals 10
+  ok: the sync card reads 'quarantined 1'
+  ok: the op of A is quarantined in the store after five failed dispatches (1)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/DB-02/u92-card-quarantined.png (385 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/DB-02-u92-card-quarantined.png
+  final size: 385 KB
+  ok: the API is back up
+
+=== phase 3 (DB-03): the pull delivers the newer server row of A but must not replace it ===
+UPDATE 1
+  ok: server-side SQL write on aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa: name 'A renamed on the server (SQL)', kcal 888, server_version bumped
+  |  LOG  [spike] {"ts":"2026-11-30T08:41:06.667Z","item":"sync","event":"action-start","data":{"name":"sync"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:41:06.682Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:41:06.728Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:41:06.882Z","item":"sync","event":"sync-finished","data":{"status":"synced","pushed":0,"pulled":1,"outbox":1,"cursor":51,"quarantined":1,"detail":null}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:41:06.882Z","item":"sync","event":"action-done","data":{"name":"sync","status":"ok","summary":"Sync synced: pushed 0, pulled 1, outbox = 1, cursor = 51"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:41:06.908Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T08:41:06.924Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  ok: the pending-intent skip: the local row of A keeps the local edit (450, not the server rename) (A won on the server (SQL) | 450)
+  ok: the server row of A holds the SQL write (1)
+  sync card: online · last run synced · outbox 1 · cursor 51 · quarantined 1 · meals 10
+  ok: the sync card reads 'online'
+  ok: the sync card reads 'quarantined 1'
+  ok: DB-03: both halves proven (LWW applied on C, the pending-intent skip held on A)
+
+=== phase 5 (NW-01): a photo scan through the LiveApiClient (fixture capture, live scan API) ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/NW-01/u92-capture.png (143 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/NW-01-u92-capture.png
+  final size: 143 KB
+  (the capture controls are not in the tree — the screen-fraction shutter tap)
+  ok: tap at (201, 807)
+  ok: found text: kcal
+  ok: the review shows the server's estimate; kcal labels on screen: 464 kcal 
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/NW-01/u92-review.png (226 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/NW-01-u92-review.png
+  final size: 226 KB
+  note (NW-01): the API log holds no request line — the API logs none (only [otp] codes and
+  500 INTERNAL lines); the request is proven by the persisted scan rows below.
+  scan_items kcal of the latest scan: 
+  note (NW-01 gap, named): no scan row on the server — --ccFixtureCapture couples the capture
+  seam to the fixture scan client (createScanApi, apps/mobile/src/platform/appEnvironmentDeps.ts
+  lines 18-24: scanScenario OR fixtureCapture both return the FixtureScanApi), so the review
+  above is the fixture response and the live client is unreachable on this Simulator (the
+  camera has no feed without the fixture seam). The live-API half of NW-01 stays covered by
+  the API suites and the smoke scripts; the row keeps its gap named.
+  tap label prefix (last) Save to
+  tap at (201, 830)
+  ok: tap at (201, 830)
+  ok: found text: Saved to
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/NW-01/u92-saved.png (277 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/NW-01-u92-saved.png
+  final size: 277 KB
+
+=== phase 6 (NW-04): delete account — the server rows go, the session goes, the store is wiped ===
+  ok: server rows before the deletion: diary 4, scans 0, sessions 1
+
+=== deep link: coachcal://settings ===
+  ok: found text: Plans are not available in this build.
+  tap last label Delete account
+  tap at (201, 618)
+  ok: tap at (201, 618)
+  ok: found text: Delete account?
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/NW-04/u92-delete-confirm.png (263 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/NW-04-u92-delete-confirm.png
+  final size: 263 KB
+  tap last label Delete account
+  tap at (201, 503)
+  ok: tap at (201, 503)
+  ok: the server holds no diary row of the person (0)
+  ok: the server holds no scan of the person (0)
+  ok: the server holds no session of the person (0)
+  ok: the user is gone (0)
+  ok: the local store holds no diary row (0)
+  ok: the local store holds no pending op (0)
+  note (NW-04): the Apple revoke is not reachable in this environment — the account was created
+  with the e-mail code (no Apple identity), and the API holds no Apple credentials (503 routes).
+
+=== relaunching the app ===
+  ok: found title 'Track calories with a photo' (StaticText at y=370)
+  ok: app relaunched, showing 'Track calories with a photo'
+  ok: NW-04: after the relaunch the app shows onboarding (the session and the data are gone)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/NW-04/u92-after-delete-onboarding.png (237 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/NW-04-u92-after-delete-onboarding.png
+  final size: 237 KB
+
+=== phase 7 (PL-05): --ccDisableAnimations — the generating-plan step, elapsed time printed ===
+
+=== opening the app via the dev client URL with launch arguments: --ccDisableAnimations ===
+  ok: launched com.nextlabs.coachcal with: --ccDisableAnimations
+  ok: found title 'Track calories with a photo' (StaticText at y=370)
+  ok: app is showing 'Track calories with a photo' (attempt 1)
+  ok: found text: Get started
+  ok: tap /^Get started$/ at (201, 814)
+  ok: the screen 'What's your goal?' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'About you' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Your target' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Lifestyle' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Your projection' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Privacy & Health' is up
+  ok: tap /^Skip for now$/ at (201, 814)
+  ok: the screen 'Creating your plan' is up
+  ok: found text: See your plan
+  ok: PL-05: with --ccDisableAnimations the generating step was ready in 0s (enter -> button)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/PL-05/u92-generating-flag.png (173 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/PL-05-u92-generating-flag.png
+  final size: 173 KB
+  ok: tap /^See your plan$/ at (201, 813)
+  ok: the screen 'Your daily target' is up
+
+=== phase 7: the same walk without the flag (--ccFreshStart wipes the store first) ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFreshStart ===
+  ok: launched com.nextlabs.coachcal with: --ccFreshStart
+  ok: found title 'Track calories with a photo' (StaticText at y=370)
+  ok: app is showing 'Track calories with a photo' (attempt 1)
+  ok: found text: Get started
+  ok: tap /^Get started$/ at (201, 814)
+  ok: the screen 'What's your goal?' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'About you' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Your target' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Lifestyle' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Your projection' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Privacy & Health' is up
+  ok: tap /^Skip for now$/ at (201, 814)
+  ok: the screen 'Creating your plan' is up
+  ok: found text: See your plan
+  ok: PL-05: without the flag the generating step was ready in 0s (enter -> button)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/PL-05/u92-generating-plain.png (172 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/PL-05-u92-generating-plain.png
+  final size: 172 KB
+  ok: PL-05: elapsed with --ccDisableAnimations 0s vs without the flag 0s
+  note (PL-05): the generating step of this app holds no minimum window (the old step's timed
+  hold was dropped, apps/mobile/src/features/onboarding/GeneratingPlanScreen.tsx line 6); the
+  flag's device proof is the launch read (the flags card) and the instant step in both walks.
+
+=== put the Simulator back: terminate the app, light ===
+  ok: appearance light
+
+=== flow done — 1 failed ===

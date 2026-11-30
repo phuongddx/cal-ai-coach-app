@@ -23,6 +23,8 @@
 .env.*
 # Secrets manifest template — names and placeholders only
 !.env.example
+# 1Password reference template for `op run` — references only, no values
+!.env.op.example
 
 # SwiftPM isolated scratch builds (swift test --scratch-path .build-XXXX)
 .build-*/

@@ -130,6 +130,51 @@ describe('the root gate over the app modules', () => {
     controller.dispose();
   });
 
+  it('applies --ccForceOffline and waits for it before the binding starts, with the flag on and with it off', async () => {
+    // The flag lands through a deferred resolution: while it is unresolved, the binding must not
+    // have started (Swift applies `isOffline` before the triggers start). The binding's trigger
+    // start is the observable "the binding is called".
+    const flagOn = await makeFake();
+    holder.current = flagOn;
+    let resolveFlag: (() => void) | null = null;
+    (flagOn.runtime.engine.setForcedOffline as unknown as jest.Mock).mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveFlag = () => {
+            flagOn.calls.push('flag resolved');
+            resolve();
+          };
+        }),
+    );
+    setDebugFlags({ forceOffline: true });
+    const flagged = createRootController(createRealRootDeps());
+    await flagged.start();
+    await flush();
+    expect(flagOn.runtime.engine.setForcedOffline).toHaveBeenCalledWith(true);
+    expect(flagOn.calls).toEqual([]); // the flag is still landing: no binding, no triggers
+    resolveFlag!();
+    await flush();
+    await flush();
+    expect(flagOn.calls).toEqual(['flag resolved', 'triggers']);
+    flagged.dispose();
+
+    // With the flag off the same order holds — the launch must not hang on the flag step.
+    const flagOff = await makeFake();
+    holder.current = flagOff;
+    (flagOff.runtime.engine.setForcedOffline as unknown as jest.Mock).mockImplementation(async () => {
+      await new Promise((resolve) => setImmediate(resolve));
+      flagOff.calls.push('flag resolved');
+    });
+    setDebugFlags({ forceOffline: false });
+    const plain = createRootController(createRealRootDeps());
+    await plain.start();
+    await flush();
+    await flush();
+    expect(flagOff.runtime.engine.setForcedOffline).toHaveBeenCalledWith(false);
+    expect(flagOff.calls).toEqual(['flag resolved', 'triggers']);
+    plain.dispose();
+  });
+
   it('keeps the gate open when the sync runtime fails to open for the local-mutation subscription', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const unhandled = jest.fn();

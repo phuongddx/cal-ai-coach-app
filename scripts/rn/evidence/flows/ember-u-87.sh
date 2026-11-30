@@ -517,7 +517,7 @@ wait_for_text "Edit goal" 15 || bad "the Edit goal sheet did not open"
 sleep 1
 ui_dump >/dev/null || bad "ui_dump failed before the wheel"
 V0="$(wheel_selected || true)"
-ok "the wheel opens at ${V0:-not readable} (the selected row inside the viewport)"
+ok "the middle visible row of the wheel reads ${V0:-not readable} (not the selection: the dump lists off-screen rows too)"
 # The wheel of the goal sheet no longer scrolls under the harness: every item of the picker
 # surfaces in the tree at a fixed frame and `axe swipe` (36/40/72/110 pt, 0.25-1.2 s, up and
 # down, from the selected row's frame read from the dump) leaves every frame unchanged —
@@ -526,7 +526,6 @@ ok "the wheel opens at ${V0:-not readable} (the selected row inside the viewport
 # kcal across the relaunch); the goal-weight change stays a gap of DB-05, named in the findings
 # with the file of the wheel.
 echo "  skip: the goal wheel does not scroll under axe (every swipe leaves the item frames unchanged) — the goal weight keeps 74 kg"
-V1="$V0"
 tap_label_xy "Increase daily target" || bad "the Increase daily target button was not tappable"
 wait_for_text "2,200 kcal" 15 || bad "the daily target did not step to 2,200 kcal"
 ok "the daily target stepped 2,150 -> 2,200 kcal (+50)"
@@ -534,10 +533,19 @@ sleep 1
 shot_u87 DB-05 u87-edit-goal-sheet
 tap_label_xy "Save goal" Button || bad "no Button labeled 'Save goal' in the tree"
 sleep 2
-GV="${V1% kg}"
-if [ -n "$GV" ]; then
-  wait_for_text "Goal weight, $GV kg" 20 || bad "the Profile row does not read the saved goal weight ($GV kg)"
-  ok "DB-05 after the save: the Profile row reads Goal weight, $GV kg"
+# No drag happened, so the save must keep the stored goal weight. Run 46385059492 printed the row
+# after a 45 s wait: "Goal weight, 74 kg" after the save and after the relaunch, while the ring read
+# 2200: the old expectation took the middle visible row of the wheel (78 kg) for the saved value.
+GV="74"
+# The Profile row can take longer than 20 s to read back on the GitHub runner (run 46373804999:
+# "text not found within 20s" at 08:35:24.817 and the text present at .848): 45 s, and at FAIL the
+# label the row really holds, read from the last dump.
+goal_weight_row() { ui_labels 2>/dev/null | awk -F'\t' '$1 ~ /^Goal weight,/ {print "    row: " $0}' | head -3; }
+if wait_for_text "Goal weight, $GV kg" 45; then
+  ok "DB-05 after the save: the Profile row still reads Goal weight, $GV kg (no drag: the stored goal weight is kept)"
+else
+  bad "the Profile row no longer reads the stored goal weight ($GV kg) after the save"
+  goal_weight_row
 fi
 app_relaunch "Today" 60
 GOAL_AFTER="$(today_figure Goal || true)"
@@ -550,9 +558,12 @@ sleep 1
 shot_u87 DB-05 u87-today-ring-after-relaunch
 open_tab "Profile" "PLAN" || true
 if [ -n "$GV" ]; then
-  wait_for_text "Goal weight, $GV kg" 15 \
-    && ok "DB-05 after the relaunch: Profile still reads Goal weight, $GV kg" \
-    || bad "the goal weight did not survive the relaunch"
+  if wait_for_text "Goal weight, $GV kg" 45; then
+    ok "DB-05 after the relaunch: Profile still reads Goal weight, $GV kg"
+  else
+    bad "the goal weight did not survive the relaunch"
+    goal_weight_row
+  fi
 fi
 link "coachcal:///" "Today" 20
 
