@@ -36,7 +36,6 @@ function stubFdcFetch(responder: (url: string) => Response): { urls: string[]; r
   };
 }
 
-/** The messages of an error and of every error in its cause chain. */
 function errorChainText(error: unknown): string {
   const parts: string[] = [];
   let current = error;
@@ -222,7 +221,8 @@ describe('cascade', () => {
         logged.push(args.map(String).join(' '));
       }),
     );
-    // The shape of a Node fetch failure: a bare message, the request line in the cause.
+    // Node's fetch fails with a bare message and the details in the cause; here the cause holds
+    // the request line, the worst case for the key.
     const original = fdcFetch.impl;
     fdcFetch.impl = (url) =>
       Promise.reject(new TypeError('fetch failed', { cause: new Error(`GET ${url} aborted`) }));

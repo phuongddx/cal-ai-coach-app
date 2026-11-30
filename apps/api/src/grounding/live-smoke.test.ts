@@ -5,21 +5,16 @@ import { fdcFetch, resolveBarcode as fdcResolveBarcode, resolveSearch as fdcReso
 import * as off from './off';
 
 /**
- * Live smoke of the grounding tiers against the real FoodData Central and Open Food Facts APIs.
- * Opt-in and outside every gate: a case runs only with GROUNDING_LIVE=1, and the FoodData Central
- * cases also need USDA_FDC_API_KEY. scripts/rn/smoke-grounding.sh sets the flag and reads the key
- * from 1Password through `op run`. CI has neither, so the file is skipped there.
- *
- * The cases assert shapes and plausibility bands, never golden numbers, because upstream data
- * moves between releases. A band is wide enough for a data refresh and tight enough to catch a
- * mapping bug: kJ read as kcal, a per-serving figure read as per-100g, swapped nutrient ids.
- * The API key travels in the request only. Nothing here reads, keeps or prints a URL.
+ * Live smoke of the grounding tiers, opt-in: a block runs only with GROUNDING_LIVE=1 (and a key
+ * for FoodData Central); scripts/rn/smoke-grounding.sh is the entry point. Plausibility bands,
+ * never golden numbers, because upstream data moves between releases: a band is wide enough for
+ * a data refresh and tight enough to catch a mapping bug (kJ read as kcal, a per-serving figure
+ * read as per-100g, swapped nutrient ids).
  */
 
 const LIVE = process.env.GROUNDING_LIVE === '1';
 const REQUEST_TIMEOUT_MS = 30_000; // one tier request aborts after 5 s; a barcode queries up to two forms
 
-// Without the opt-in (and, for FoodData Central, the key) the block is reported as skipped, never run.
 const describeFdcLive = LIVE && process.env.USDA_FDC_API_KEY ? describe : describe.skip;
 const describeOffLive = LIVE ? describe : describe.skip;
 
@@ -40,7 +35,7 @@ const SEARCH_FOODS: Array<{ label: string; band: Plausibility }> = [
     label: 'apple',
     band: { kcal: { min: 30, max: 80 }, carbsG: { min: 10, max: 20 }, fatG: { min: 0, max: 1 } },
   },
-  // cooked or raw, a branded or a Foundation row: both are mostly carbohydrate
+  // raw or cooked, a branded or a Foundation row: every hit is mostly carbohydrate
   {
     label: 'white rice',
     band: { kcal: { min: 100, max: 400 }, proteinG: { min: 0, max: 15 } },
@@ -71,9 +66,8 @@ function expectWithin(value: number, band: Band): void {
   expect(value).toBeLessThanOrEqual(band.max);
 }
 
-/** A typed miss fails here with the miss shown; a grounded value must carry finite, non-negative figures. */
 function expectGrounded(result: GroundingResult, source: 'fdc' | 'off' | 'cache'): GroundedFood {
-  expect('per100g' in result).toBe(true);
+  expect(result).toHaveProperty('per100g'); // a typed miss prints the miss, never "expected true"
   if (!('per100g' in result)) throw new Error('unreachable: the assertion above already failed');
   expect(result.source).toBe(source);
   const { kcal, proteinG, carbsG, fatG, fiberG } = result.per100g;
@@ -93,7 +87,6 @@ function expectPlausible(result: GroundedFood, band: Plausibility): void {
   }
 }
 
-/** A cold store that keeps what the cascade writes, the way cache_put does. */
 function memoryCache(): { cache: CacheStore; rows: Map<string, unknown> } {
   const rows = new Map<string, unknown>();
   return {
@@ -107,7 +100,6 @@ function memoryCache(): { cache: CacheStore; rows: Map<string, unknown> } {
   };
 }
 
-/** Counts the requests that leave through the FDC seam and lets every one through unchanged. */
 function countFdcRequests(): { count(): number; restore(): void } {
   const real = fdcFetch.impl;
   let requests = 0;

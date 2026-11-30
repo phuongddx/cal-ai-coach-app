@@ -3,11 +3,7 @@
 #
 #   op run --env-file=apps/api/.env.op -- bash scripts/rn/smoke-grounding.sh
 #
-# Runs apps/api/src/grounding/live-smoke.test.ts with GROUNDING_LIVE=1. The key comes from the
-# environment: `op run` fills it from the 1Password reference in apps/api/.env.op (a copy of
-# apps/api/.env.op.example). Without a key the script stops before any request. Jest prints one
-# line per case and its exit code is the script's. The key travels in the requests only: no case
-# reads or prints a URL.
+# apps/api/.env.op is a git-ignored copy of apps/api/.env.op.example (docs/engineering/infrastructure.md).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
