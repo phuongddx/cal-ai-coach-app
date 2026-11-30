@@ -6,6 +6,7 @@
 import type { Session } from '../auth';
 import { getSessionStore, resetAuthForTests } from '../auth';
 import { createRepoFixture, type RepoFixture } from '../repos/testing/fixtures';
+import { applyLaunchArguments, setDebugFlags } from '../../debug/launchArgs';
 import { FakeServer } from './fakeServer';
 import { getSyncRuntime, resetSyncRuntimeForTests } from './runtime';
 import { LOCAL_OWNER_ID } from './store.sqlite';
@@ -115,6 +116,22 @@ describe('sync runtime on the session user', () => {
     await settle();
 
     expect(runtime.engine.currentOwner()).toBe(USER_ID);
+  });
+
+  it('a launch with --ccForceOffline binds the session but makes no request at the app-start boundary', async () => {
+    const calls = installFetch(new FakeServer());
+    await getSessionStore().setSession(session(USER_ID, 'access-user'));
+    resetAuthForTests(); // a cold start: the keychain keeps the session
+    resetSyncRuntimeForTests();
+    applyLaunchArguments(['--ccForceOffline']); // step 0 of the launch sequence
+
+    const runtime = await getSyncRuntime();
+    await settle(); // the bind's first sync fires here
+
+    expect(runtime.engine.currentOwner()).toBe(USER_ID);
+    expect(runtime.engine.isForcedOffline()).toBe(true);
+    expect(calls).toEqual([]); // no request under the flag, not even the bind's first sync
+    setDebugFlags({ forceOffline: false }); // the flag store must not leak into the next test
   });
 
   it('signing out stops the engine and later syncs make no request', async () => {
