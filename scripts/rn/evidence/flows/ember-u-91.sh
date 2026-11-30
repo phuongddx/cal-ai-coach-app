@@ -7,9 +7,21 @@
 # live dump), advances past "Skip for now" to step 8, then opens coachcal://debug and reads the
 # console's Health line (spike:health:state): authorized and a step count. The line also shows
 # the stored burn-add-back flag the profile route binds (U-91's readBurnAddBack binding).
+# A last stop on Profile shoots the Apple Health row (OB-03's settings-row proof: the value
+# whole at the right edge after the U-91 SettingsRow fix).
 #
-# Pictures: docs/rn-migration/evidence/PL-13/u-91-step7-before-ask.png, u-91-healthkit-sheet.png,
-# u-91-step8-after-allow.png, u-91-debug-health-line.png.
+# U-91b: at setup the flow reads the built client's entitlements the way
+# scripts/rn/check-artifact-compliance.mjs does — the code signature first, then the
+# __TEXT,__entitlements section a simulator build keeps (an ad-hoc signature prints an empty
+# dict there, see build-recipe item 5). Without com.apple.developer.healthkit (the GitHub
+# build is made with CODE_SIGNING_ALLOWED=NO, rn-evidence.yml) HealthKit answers "not
+# available" and no system sheet can come: the ask's expectations become notes, the pictures
+# of step 7 and of the footnote are still taken, and the flow ends 0 failed. With the key the
+# flow runs the real ask.
+#
+# Pictures: docs/rn-migration/evidence/PL-13/u-91-step7-before-ask.png, u-91-healthkit-sheet.png
+# (entitled builds) or u-91-step7-footnote.png (builds without the key), u-91-step8-after-allow.png,
+# u-91-debug-health-line.png; docs/rn-migration/evidence/OB-03/u-91-profile-health-row.png.
 #
 # The system sheet is springboard UI; axe sees and taps it (the dev-client dialog of lib.sh's
 # dismiss_open_dialog is the precedent). If the sheet cannot be driven, its picture is still
@@ -21,6 +33,7 @@ set -uo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib.sh"
 
 EVID_FOLDER="PL-13"
+HAS_HEALTHKIT=0
 
 # --- the tree (the 73e helpers, narrowed) -------------------------------------------------------
 
@@ -66,6 +79,20 @@ tap_re() {
   return 1
 }
 
+# Like tap_re but notes instead of FAILs — for the optional Profile stop (OB-03's picture):
+# a missed navigation there must not sink a run that already proved its row.
+tap_note() {
+  local c
+  fresh_dump || { echo "  note: no dump before tapping /$1/"; return 1; }
+  c="$(center_re "$1")" || { echo "  note: no element matches /$1/ — tap skipped"; return 1; }
+  if axe tap -x "${c% *}" -y "${c#* }" --udid "$UDID" >/dev/null 2>&1; then
+    ok "tap /$1/ at (${c% *}, ${c#* })"
+    return 0
+  fi
+  echo "  note: tap /$1/ at (${c% *}, ${c#* }) failed"
+  return 1
+}
+
 has_text() {
   local text="$1" deadline="$((SECONDS + ${2:-8}))"
   while (( SECONDS < deadline )); do
@@ -87,9 +114,23 @@ advance() {
 
 # --- the flow ------------------------------------------------------------------------------------
 
-step "setup: the Simulator in light"
+step "setup: does the built client carry the HealthKit entitlement?"
+# The same two readings check-artifact-compliance.mjs makes — the signature, then the Mach-O
+# section. APP_PATH is the client this flow will install and drive; on GitHub rn-evidence.yml
+# points it at the CODE_SIGNING_ALLOWED=NO build, on the machine at the shared dev client.
+COMPLIANCE="$(node "$EVID_REPO_ROOT/scripts/rn/check-artifact-compliance.mjs" "$APP_PATH" 2>&1 || true)"
+echo "$COMPLIANCE" | grep -E '(PASS|FAIL)  entitlement' || true
+if echo "$COMPLIANCE" | grep -q '^PASS  entitlement com.apple.developer.healthkit$'; then
+  HAS_HEALTHKIT=1
+  ok "the client carries com.apple.developer.healthkit — the real ask can run"
+else
+  echo "  note: this build carries no HealthKit entitlement; the system sheet cannot be shown here"
+fi
+
+step "setup: the Simulator in light and the client installed fresh (a fresh install resets the ask)"
 sim_boot
 sim_appearance light
+app_install_fresh
 
 step "a fresh start lands on onboarding step 1"
 app_open "Track calories with a photo" 120 --ccFreshStart
@@ -110,27 +151,34 @@ shot "$EVID_FOLDER" "u-91-step7-before-ask"
 
 step "the real JIT ask: Connect Apple Health brings the system HealthKit sheet"
 tap_re "^Connect Apple Health\$" || true
-if has_text "Don't Allow" 20; then
-  ok "the system HealthKit sheet is up"
-else
-  bad "the system HealthKit sheet did not come after the connect tap"
-fi
-log_tree "the system sheet (labels read from the live dump)"
-sleep 1.5
-shot "$EVID_FOLDER" "u-91-healthkit-sheet"
+if [ "$HAS_HEALTHKIT" = "1" ]; then
+  if has_text "Don't Allow" 20; then
+    ok "the system HealthKit sheet is up"
+  else
+    bad "the system HealthKit sheet did not come after the connect tap"
+  fi
+  log_tree "the system sheet (labels read from the live dump)"
+  sleep 1.5
+  shot "$EVID_FOLDER" "u-91-healthkit-sheet"
 
-step "allow the ask (never the Don't Allow button)"
-if tap_re "^Allow All\$"; then
-  :
-elif tap_re "^Allow\$"; then
-  :
+  step "allow the ask (never the Don't Allow button)"
+  if tap_re "^Allow All\$"; then
+    :
+  elif tap_re "^Allow\$"; then
+    :
+  else
+    bad "the sheet's Allow button did not match a label of the live dump"
+  fi
+  if has_text "Privacy & Health" 15; then
+    ok "the sheet closed, the app is back on step 7"
+  else
+    bad "the app did not come back after the allow tap"
+  fi
 else
-  bad "the sheet's Allow button did not match a label of the live dump"
-fi
-if has_text "Privacy & Health" 15; then
-  ok "the sheet closed, the app is back on step 7"
-else
-  bad "the app did not come back after the allow tap"
+  log_tree "the footnote where the sheet would be"
+  sleep 1.5
+  shot "$EVID_FOLDER" "u-91-step7-footnote"
+  echo "  note: the ask stopped at the footnote — no sheet, no allow, no granted read on this build"
 fi
 
 step "step 7 to 8 (Skip for now)"
@@ -144,15 +192,36 @@ link "coachcal://debug" "Debug console" 25
 if has_text "burn add-back" 20; then
   line="$(ui_nodes | awk -F'\t' '$1 ~ /burn add-back/ { print $1; exit }')"
   echo "  Health line: $line"
-  case "$line" in
-    "authorized · steps "*) ok "the Health line reads authorized with a step count" ;;
-    *) bad "the Health line is not 'authorized · steps <n>': [$line]" ;;
-  esac
+  if [ "$HAS_HEALTHKIT" = "1" ]; then
+    case "$line" in
+      "authorized · steps "*) ok "the Health line reads authorized with a step count" ;;
+      *) bad "the Health line is not 'authorized · steps <n>': [$line]" ;;
+    esac
+  else
+    echo "  note: no entitlement on this build — the line cannot read authorized here"
+  fi
 else
   bad "the console's Health line did not come up"
 fi
 sleep 1.5
 shot "$EVID_FOLDER" "u-91-debug-health-line"
+
+step "the Profile Apple Health row (OB-03's settings-row proof, entitlement-independent)"
+xcrun simctl openurl "$UDID" "coachcal:///" >/dev/null 2>&1 \
+  || { sleep 2; xcrun simctl openurl "$UDID" "coachcal:///" >/dev/null 2>&1; } \
+  || echo "  note: coachcal:/// did not open — no Profile picture this run"
+dismiss_open_dialog || true
+if _wait_title "Today" 20; then
+  if tap_note "^Profile\$" && _wait_title "PLAN" 15; then
+    sleep 1.5
+    shot "OB-03" "u-91-profile-health-row"
+    log_tree "Profile (the Apple Health row and its value)"
+  else
+    echo "  note: Profile did not come up — no Profile picture this run"
+  fi
+else
+  echo "  note: Today did not come back — no Profile picture this run"
+fi
 
 step "put the Simulator back: light"
 sim_appearance light

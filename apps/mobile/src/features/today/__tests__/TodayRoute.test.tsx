@@ -71,7 +71,10 @@ jest.mock('../todayModel', () => {
   const actual = jest.requireActual('../todayModel');
   return {
     ...actual,
-    createTodayModel: (deps: Parameters<typeof actual.createTodayModel>[0]) => {
+    // TodayModelDeps straight from the import: Parameters<typeof actual.createTodayModel>[0]
+    // leans on requireActual's inferred type, which CI's tsc resolved to unknown (TS2345 at
+    // this push) while the machine's @types/jest 30.0.0 defaults the generic to any.
+    createTodayModel: (deps: TodayModelDeps) => {
       const model: TodayModel = actual.createTodayModel(deps);
       const realDispose = model.dispose.bind(model);
       model.dispose = () => {
