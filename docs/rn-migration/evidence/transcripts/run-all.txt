@@ -1,407 +1,205 @@
-run-all start: 2026-11-28 21:19:45
-worktree: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e
-simulator: A902237E-29DE-4A6F-9E93-23199FC2107F / app: com.nextlabs.coachcal
+run-all start: 2026-11-30 15:50:33
+worktree: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91
+simulator: 7E987314-1960-4C46-A7DF-867FCB8D1424 / app: com.nextlabs.coachcal
 
-########## flow 01-first-launch ##########
+########## flow ember-u-91 ##########
+
+=== setup: does the built client carry the HealthKit entitlement? ===
+PASS  entitlements are embedded in the app  (Mach-O __entitlements (simulator build))
+PASS  entitlement com.apple.developer.healthkit
+PASS  entitlement com.apple.developer.healthkit.background-delivery
+PASS  entitlement com.apple.developer.applesignin
+  ok: the client carries com.apple.developer.healthkit — the real ask can run
+
+=== setup: the Simulator in light and the client installed fresh (a fresh install resets the ask) ===
   ok: simulator already booted
-  ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
+  ok: simulator ready (7E987314-1960-4C46-A7DF-867FCB8D1424)
   ok: appearance light
 
 === fresh install of the built dev client ===
   ok: uninstalled + installed com.nextlabs.coachcal
   ok: app: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-native/apps/mobile/build-output/CoachCal-dev.app
 
-=== part 1: a fresh install shows onboarding ===
-
-=== opening the app via the dev client URL ===
-  ok: found title 'Track calories with a photo' (StaticText at y=370)
-  ok: app is showing 'Track calories with a photo' (attempt 1)
-  ok: found text: Get started
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-01/fresh-install-after.png (236 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-01-fresh-install-after.png
-
-=== part 2: seed the demo persona, then show Today ===
-
-=== opening the app via the dev client URL with launch arguments: --ccSeedNoTargets ===
-  ok: launched com.nextlabs.coachcal with: --ccSeedNoTargets
-An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=60):
-Simulator device failed to open exp+coachcal://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081.
-Operation timed out
-Underlying error (domain=NSPOSIXErrorDomain, code=60):
-	The operation couldn’t be completed. Operation timed out
-	Operation timed out
-  note: simctl openurl timed out (attempt 1)
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal:///?seed=1 ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: found text: Spaghetti Bolognese
-
-=== opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-01/01-first-launch-light.png (548 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-01-01-first-launch-light.png
-
-=== switch to dark ===
-  ok: appearance dark
-  ok: found text: Today
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-01/01-first-launch-dark.png (546 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-01-01-first-launch-dark.png
-  ok: appearance light
-
-=== flow done — 0 failed ===
-########## flow 01-first-launch: 0 failed ##########
-
-########## flow 02-tabs ##########
-  ok: simulator already booted
-  ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
-
-=== opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== tab: Progress ===
-  tap 'Progress' (RadioButton) at (158, 822) from frame x=110.66666666666669 y=795 w=95 h=54
-  ok: tap at (158, 822)
-  ok: found title 'Progress' (StaticText at y=370)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-01/02-tab-progress.png (547 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-01-02-tab-progress.png
-
-=== tab: Coach ===
-  tap 'Coach' (RadioButton) at (243, 822) from frame x=196.33333333333334 y=795 w=95.000000000000028 h=54
-  ok: tap at (243, 822)
-  ok: found title 'INSIGHTS' (Heading at y=370)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-01/02-tab-coach.png (564 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-01-02-tab-coach.png
-
-=== tab: Profile ===
-  tap 'Profile' (RadioButton) at (329, 822) from frame x=282 y=795 w=95 h=54
-  ok: tap at (329, 822)
-  ok: found title 'PLAN' (Heading at y=370)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-01/02-tab-profile.png (286 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-01-02-tab-profile.png
-
-=== back to Today ===
-  tap 'Today' (RadioButton) at (72, 822) from frame x=25 y=795 w=95 h=54
-  ok: tap at (72, 822)
-  ok: found title 'Today' (Heading at y=318)
-
-=== flow done — 0 failed ===
-########## flow 02-tabs: 0 failed ##########
-
-########## flow 03-today-seeded ##########
-  ok: simulator already booted
-  ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
-  ok: appearance light
-
-=== opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== seed via the debug deep link ===
-
-=== deep link: coachcal://debug?action=seed ===
-  ok: found title 'Debug console' (Heading at y=118.66666666666669)
-
-=== deep link: coachcal:/// ===
-  ok: found title 'Today' (Heading at y=318)
-
-=== the seeded meals must be in the tree ===
-  ok: found text: Chicken rice bowl
-  ok: found text: Overnight oats
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/03-today-seeded-light.png (557 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-03-today-seeded-light.png
-
-=== seeded Today in dark ===
-  ok: appearance dark
-  ok: found text: Chicken rice bowl
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/03-today-seeded-dark.png (550 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-03-today-seeded-dark.png
-  ok: appearance light
-
-=== flow done — 0 failed ===
-########## flow 03-today-seeded: 0 failed ##########
-
-########## flow 04-diary-sheet ##########
-  ok: simulator already booted
-  ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
-
-=== opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal://diary ===
-
-=== the diary sheet shows its date title and the meal sections ===
-  ok: the diary sheet is open (date title and Breakfast section)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/DY-01/04-diary-sheet.png (302 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/DY-01-04-diary-sheet.png
-
-=== flow done — 0 failed ===
-########## flow 04-diary-sheet: 0 failed ##########
-
-########## flow 05-debug-console ##########
-  ok: simulator already booted
-  ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
-
-=== opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal://debug ===
-  ok: found title 'Debug console' (Heading at y=118.66666666666669)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-05/05-debug-console.png (340 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-05-05-debug-console.png
-
-=== flow done — 0 failed ===
-########## flow 05-debug-console: 0 failed ##########
-
-########## flow 06-launch-args ##########
-  ok: simulator already booted
-  ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
-
-=== opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== --ccForceOffline: the sync engine reports offline ===
-
-=== opening the app via the dev client URL with launch arguments: --ccForceOffline ===
-  ok: launched com.nextlabs.coachcal with: --ccForceOffline
-  ok: found title 'Today' (Heading at y=163.33332824707031)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal://debug ===
-  ok: found title 'Debug console' (Heading at y=118.66666666666669)
-  ok: switch --ccForceOffline on the Debug console (1)
-  ok: found text: Ember offline chip follows the engine: offline
-
-=== --ccDisableAnimations: the switch is set at launch ===
-
-=== opening the app via the dev client URL with launch arguments: --ccDisableAnimations ===
-  ok: launched com.nextlabs.coachcal with: --ccDisableAnimations
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal://debug ===
-  ok: found title 'Debug console' (Heading at y=118.66666666666669)
-  ok: switch --ccDisableAnimations on the Debug console (1)
-
-=== --ccFixtureCapture: the scan flow uses fixtures ===
-
-=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture ===
-  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal://debug ===
-  ok: found title 'Debug console' (Heading at y=118.66666666666669)
-  ok: switch --ccFixtureCapture on the Debug console (1)
-
-=== --ccRequireSignIn: the gate asks for a session (seeded target, no session) ===
-
-=== opening the app via the dev client URL with launch arguments: --ccRequireSignIn ===
-  ok: launched com.nextlabs.coachcal with: --ccRequireSignIn
-  ok: found title 'Sign in to keep your diary safe' (Heading at y=354)
-  ok: app is showing 'Sign in to keep your diary safe' (attempt 1)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-05/launch-args-require-sign-in.png (133 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-05-launch-args-require-sign-in.png
-
-=== deep link: coachcal://debug ===
-  ok: found title 'Debug console' (Heading at y=118.66666666666669)
-  ok: switch --ccRequireSignIn on the Debug console (1)
-
-=== --ccFreshStart: the local data is wiped, so the gate shows onboarding ===
+=== a fresh start lands on onboarding step 1 ===
 
 === opening the app via the dev client URL with launch arguments: --ccFreshStart ===
   ok: launched com.nextlabs.coachcal with: --ccFreshStart
   ok: found title 'Track calories with a photo' (StaticText at y=370)
   ok: app is showing 'Track calories with a photo' (attempt 1)
   ok: found text: Get started
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/PL-05/launch-args-fresh-start.png (237 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/PL-05-launch-args-fresh-start.png
+  tree of step 1:
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "High confidence · 624 kcal" x=125 y=282 w=168 h=15 value=
+    [StaticText] "High confidence · 624 kcal" x=125 y=282 w=168 h=15 value=
+    [StaticText] "Track calories with a photo" x=16 y=340 w=370 h=81 value=
+    [StaticText] "Track calories with a photo" x=16 y=340 w=370 h=81 value=
+    [StaticText] "The honest AI calorie coach" x=16 y=425 w=370 h=18 value=
+    [StaticText] "The honest AI calorie coach" x=16 y=425 w=370 h=18 value=
+    [GenericElement] "AI estimates with confidence, See when AI is certain vs. guessing" x=16 y=467 w=370 h=48 value=
+    [GenericElement] "Transparent pricing always, No hidden fees. Cancel anytime." x=16 y=531 w=370 h=48 value=
+    [GenericElement] "ED-safe mode included, Focus on habits, not numbers" x=16 y=595 w=370 h=48 value=
+    [Button] "Get started" x=16 y=786 w=370 h=56 value=
 
-=== flow done — 0 failed ===
-########## flow 06-launch-args: 0 failed ##########
+=== step 1 to 7 (Get started, then Continue over the five fields) ===
+  ok: tap /^Get started$/ at (201, 814)
+  ok: the screen 'What's your goal?' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'About you' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Your target' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Lifestyle' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Your projection' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Privacy & Health' is up
+  tree of step 7 before the ask:
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [GenericElement] "Connect Apple Health, Sync steps, workouts, and weight automatically" x=17 y=233 w=368 h=82 value=
+    [StaticText] "Connect Apple Health" x=65 y=247 w=85 h=54 value=
+    [StaticText] "Connect Apple Health" x=65 y=247 w=85 h=54 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=161 y=256 w=183 h=36 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=161 y=256 w=183 h=36 value=
+    [GenericElement] "Activity calories, Auto-adjust your daily target" x=17 y=315 w=368 h=64 value=
+    [StaticText] "Activity calories" x=65 y=329 w=95 h=36 value=
+    [StaticText] "Activity calories" x=65 y=329 w=95 h=36 value=
+    [GenericElement] "Weight sync, Track progress without logging" x=17 y=379 w=368 h=64 value=
+    [StaticText] "ED-Safe mode" x=81 y=457 w=213 h=18 value=
+    [StaticText] "ED-Safe mode" x=81 y=457 w=213 h=18 value=
+    [CheckBox] "ED-Safe mode" x=306 y=457 w=63 h=28 value=0
+    [Image] "hide" x=41 y=481 w=20 h=20 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=477 w=213 h=46 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=477 w=213 h=46 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=555 w=370 h=14 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=555 w=370 h=14 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=590 w=344 h=31 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=590 w=344 h=31 value=
+    [Button] "Connect Apple Health" x=16 y=650 w=370 h=56 value=
+    [StaticText] "Connect Apple Health" x=94 y=668 w=214 h=20 value=
+    [StaticText] "Connect Apple Health" x=94 y=668 w=214 h=20 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "88 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Skip for now" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/PL-13/u-91-step7-before-ask.png (260 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/tmp/PL-13-u-91-step7-before-ask.png
 
-########## flow ember-u-76e ##########
+=== the real JIT ask: Connect Apple Health brings the system HealthKit sheet ===
+  ok: tap /^Connect Apple Health$/ at (201, 678)
+  FAIL: the system HealthKit sheet did not come after the connect tap
+  tree of the system sheet (labels read from the live dump):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [GenericElement] "Connect Apple Health, Sync steps, workouts, and weight automatically" x=17 y=233 w=368 h=82 value=
+    [StaticText] "Connect Apple Health" x=65 y=247 w=85 h=54 value=
+    [StaticText] "Connect Apple Health" x=65 y=247 w=85 h=54 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=161 y=256 w=183 h=36 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=161 y=256 w=183 h=36 value=
+    [GenericElement] "Activity calories, Auto-adjust your daily target" x=17 y=315 w=368 h=64 value=
+    [StaticText] "Activity calories" x=65 y=329 w=95 h=36 value=
+    [StaticText] "Activity calories" x=65 y=329 w=95 h=36 value=
+    [GenericElement] "Weight sync, Track progress without logging" x=17 y=379 w=368 h=64 value=
+    [StaticText] "ED-Safe mode" x=81 y=457 w=213 h=18 value=
+    [StaticText] "ED-Safe mode" x=81 y=457 w=213 h=18 value=
+    [CheckBox] "ED-Safe mode" x=306 y=457 w=63 h=28 value=0
+    [Image] "hide" x=41 y=481 w=20 h=20 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=477 w=213 h=46 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=477 w=213 h=46 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=555 w=370 h=14 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=555 w=370 h=14 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=590 w=344 h=31 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=590 w=344 h=31 value=
+    [Button] "Connect Apple Health" x=16 y=650 w=370 h=56 value=
+    [StaticText] "Connect Apple Health" x=94 y=668 w=214 h=20 value=
+    [StaticText] "Connect Apple Health" x=94 y=668 w=214 h=20 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "88 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Skip for now" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/PL-13/u-91-healthkit-sheet.png (249 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/tmp/PL-13-u-91-healthkit-sheet.png
 
-=== setup: a fresh install, the demo persona (target 2150), light ===
-  ok: simulator already booted
-  ok: simulator ready (A902237E-29DE-4A6F-9E93-23199FC2107F)
-  ok: appearance light
+=== allow the ask (never the Don't Allow button) ===
+  FAIL: no element matches /^Allow All$/
+  FAIL: no element matches /^Allow$/
+  FAIL: the sheet's Allow button did not match a label of the live dump
+  ok: the sheet closed, the app is back on step 7
 
-=== fresh install of the built dev client ===
-  ok: uninstalled + installed com.nextlabs.coachcal
-  ok: app: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-native/apps/mobile/build-output/CoachCal-dev.app
+=== step 7 to 8 (Skip for now) ===
+  ok: tap /^Skip for now$/ at (201, 814)
+  'Creating your plan' did not come — one retap of 'Skip for now'
+  ok: tap /^Skip for now$/ at (201, 814)
+  FAIL: text not found within 15s: Creating your plan
+  tree of step 8 after the granted ask:
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [GenericElement] "Connect Apple Health, Sync steps, workouts, and weight automatically" x=17 y=233 w=368 h=82 value=
+    [StaticText] "Connect Apple Health" x=65 y=247 w=85 h=54 value=
+    [StaticText] "Connect Apple Health" x=65 y=247 w=85 h=54 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=161 y=256 w=183 h=36 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=161 y=256 w=183 h=36 value=
+    [GenericElement] "Activity calories, Auto-adjust your daily target" x=17 y=315 w=368 h=64 value=
+    [StaticText] "Activity calories" x=65 y=329 w=95 h=36 value=
+    [StaticText] "Activity calories" x=65 y=329 w=95 h=36 value=
+    [GenericElement] "Weight sync, Track progress without logging" x=17 y=379 w=368 h=64 value=
+    [StaticText] "ED-Safe mode" x=81 y=457 w=213 h=18 value=
+    [StaticText] "ED-Safe mode" x=81 y=457 w=213 h=18 value=
+    [CheckBox] "ED-Safe mode" x=306 y=457 w=63 h=28 value=0
+    [Image] "hide" x=41 y=481 w=20 h=20 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=477 w=213 h=46 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=477 w=213 h=46 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=555 w=370 h=14 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=555 w=370 h=14 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=590 w=344 h=31 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=590 w=344 h=31 value=
+    [Button] "Connect Apple Health" x=16 y=650 w=370 h=56 value=
+    [StaticText] "Connect Apple Health" x=94 y=668 w=214 h=20 value=
+    [StaticText] "Connect Apple Health" x=94 y=668 w=214 h=20 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "88 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Skip for now" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/PL-13/u-91-step8-after-allow.png (330 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/tmp/PL-13-u-91-step8-after-allow.png
 
-=== opening the app via the dev client URL ===
-  ok: found title 'Track calories with a photo' (StaticText at y=370)
-  ok: app is showing 'Track calories with a photo' (attempt 1)
+=== the console's Health line reads authorized and a step count ===
 
-=== opening the app via the dev client URL with launch arguments: --ccSeedNoTargets ===
-  ok: launched com.nextlabs.coachcal with: --ccSeedNoTargets
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== deep link: coachcal:///?seed=1 ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: found text: Spaghetti Bolognese
-
-=== opening the app via the dev client URL ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-
-=== the empty day: the persona, then the Debug console action reset (diary rows only) ===
-
-=== deep link: coachcal://debug?action=reset ===
+=== deep link: coachcal://debug ===
   ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  Health line: denied · steps 0 · burn add-back off
+  FAIL: the Health line is not 'authorized · steps <n>': [denied · steps 0 · burn add-back off]
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/PL-13/u-91-debug-health-line.png (329 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/tmp/PL-13-u-91-debug-health-line.png
 
-=== deep link: coachcal:/// ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: found text: calories remaining
-  ok: found text: No meals logged yet
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/u76e-empty-light.png (527 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-u76e-empty-light.png
+=== the Profile Apple Health row (OB-03's settings-row proof, entitlement-independent) ===
+  note: Today did not come back — no Profile picture this run
 
-=== proof 1 (empty-light): the number inside the ring ===
-  ring label frame (x y w h, pt): 36 237.33332824707031 150 150
-  inner box (px): x 171..495, y 774..1098 (108.0 x 108.0 pt)
-  text bands inside the ring: 2 (the number, then the caption "kcal left")
-  band 1: height 26.0 pt, width 90.3 pt, x 66.0..156.0 pt
-  band 2: height 9.7 pt, width 47.0 pt, x 87.7..134.3 pt
-  the number: ONE band, width 90.3 pt of the 150 pt ring (60%), of the 124 pt inside the stroke (73%)
-
-=== proof 2 (empty-light): the macro cards against the screen width 402 pt ===
-  macro-card Protein (empty-light): x=32.333333969116211 y=439.66667747497559 w=160.66667175292969 h=35.333332061767578 right-edge=193.0 of 402
-  macro-card Carbs (empty-light): x=209.0000057220459 y=439.66667747497559 w=160.66667175292969 h=35.333332061767578 right-edge=369.7 of 402
-  macro-card Fat (empty-light): x=32.333333969116211 y=491.00000762939453 w=160.66667175292969 h=35.333332061767578 right-edge=193.0 of 402
-  macro-card Fiber (empty-light): x=209.0000057220459 y=491.00000762939453 w=160.66667175292969 h=35.333332061767578 right-edge=369.7 of 402
-  ok: all four macro cards sit inside 0..402 pt (empty-light)
-
-=== the empty day in dark ===
-  ok: appearance dark
-  ok: found text: calories remaining
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/u76e-empty-dark.png (513 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-u76e-empty-dark.png
-
-=== proof 1 (empty-dark): the number inside the ring ===
-  ring label frame (x y w h, pt): 36 237.33332824707031 150 150
-  inner box (px): x 171..495, y 774..1098 (108.0 x 108.0 pt)
-  text bands inside the ring: 2 (the number, then the caption "kcal left")
-  band 1: height 26.0 pt, width 90.3 pt, x 66.0..156.0 pt
-  band 2: height 9.7 pt, width 47.0 pt, x 87.7..134.3 pt
-  the number: ONE band, width 90.3 pt of the 150 pt ring (60%), of the 124 pt inside the stroke (73%)
+=== put the Simulator back: light ===
   ok: appearance light
 
-=== the meals of the frames: the Debug console action seed ===
+=== flow done — 6 failed ===
+########## flow ember-u-91: 6 failed ##########
 
-=== deep link: coachcal://debug?action=seed ===
-  ok: found title 'Debug console' (Heading at y=118.66666666666669)
-
-=== deep link: coachcal:/// ===
-  ok: found title 'Today' (Heading at y=318)
-  ok: found text: Chicken rice bowl
-  ok: found text: Overnight oats
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/u76e-today-light.png (557 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-u76e-today-light.png
-
-=== proof 2 (light): the macro cards against the screen width 402 pt ===
-  macro-card Protein (light): x=32.333333969116211 y=439.66667747497559 w=160.66667175292969 h=35.333332061767578 right-edge=193.0 of 402
-  macro-card Carbs (light): x=209.0000057220459 y=439.66667747497559 w=160.66667175292969 h=35.333332061767578 right-edge=369.7 of 402
-  macro-card Fat (light): x=32.333333969116211 y=491.00000762939453 w=160.66667175292969 h=35.333332061767578 right-edge=193.0 of 402
-  macro-card Fiber (light): x=209.0000057220459 y=491.00000762939453 w=160.66667175292969 h=35.333332061767578 right-edge=369.7 of 402
-  ok: all four macro cards sit inside 0..402 pt (light)
-
-=== proof 1 (seeded-light): the number inside the ring ===
-  ring label frame (x y w h, pt): 36 237.33332824707031 150 150
-  inner box (px): x 171..495, y 774..1098 (108.0 x 108.0 pt)
-  text bands inside the ring: 2 (the number, then the caption "kcal left")
-  band 1: height 26.0 pt, width 88.0 pt, x 68.0..155.7 pt
-  band 2: height 9.7 pt, width 47.0 pt, x 87.7..134.3 pt
-  the number: ONE band, width 88.0 pt of the 150 pt ring (59%), of the 124 pt inside the stroke (71%)
-
-=== the meals below the fold: scroll and capture ===
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/u76e-today-light-meals.png (456 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-u76e-today-light-meals.png
-
-=== High Contrast (the setting of the Simulator: increase_contrast) ===
-  ok: found text: calories remaining
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/u76e-today-high-contrast.png (533 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-u76e-today-high-contrast.png
-
-=== proof 2 (high-contrast): the macro cards against the screen width 402 pt ===
-  macro-card Protein (high-contrast): x=32.333333969116211 y=439.66667747497559 w=160.66667175292969 h=35.333332061767578 right-edge=193.0 of 402
-  macro-card Carbs (high-contrast): x=209.0000057220459 y=439.66667747497559 w=160.66667175292969 h=35.333332061767578 right-edge=369.7 of 402
-  macro-card Fat (high-contrast): x=32.333333969116211 y=491.00000762939453 w=160.66667175292969 h=35.333332061767578 right-edge=193.0 of 402
-  macro-card Fiber (high-contrast): x=209.0000057220459 y=491.00000762939453 w=160.66667175292969 h=35.333332061767578 right-edge=369.7 of 402
-  ok: all four macro cards sit inside 0..402 pt (high-contrast)
-
-=== dark, offline (--ccForceOffline) ===
-  ok: appearance dark
-
-=== opening the app via the dev client URL with launch arguments: --ccForceOffline ===
-  ok: launched com.nextlabs.coachcal with: --ccForceOffline
-  ok: found title 'Today' (Heading at y=163.33332824707031)
-  ok: app is showing 'Today' (attempt 1)
-  ok: found text: Offline · syncs later
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/u76e-today-dark-offline.png (533 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-u76e-today-dark-offline.png
-
-=== proof 2 (dark-offline): the macro cards against the screen width 402 pt ===
-  macro-card Protein (dark-offline): x=32.333333969116211 y=439.66667747497559 w=160.66667175292969 h=40.333332061767578 right-edge=193.0 of 402
-  macro-card Carbs (dark-offline): x=209.0000057220459 y=439.66667747497559 w=160.66667175292969 h=40.333332061767578 right-edge=369.7 of 402
-  macro-card Fat (dark-offline): x=32.333333969116211 y=496.00000762939453 w=160.66667175292969 h=40.333332061767578 right-edge=193.0 of 402
-  macro-card Fiber (dark-offline): x=209.0000057220459 y=496.00000762939453 w=160.66667175292969 h=40.333332061767578 right-edge=369.7 of 402
-  ok: all four macro cards sit inside 0..402 pt (dark-offline)
-
-=== proof 1 (dark-offline): the number inside the ring ===
-  ring label frame (x y w h, pt): 36 237.33332824707031 150 150
-  inner box (px): x 171..495, y 774..1098 (108.0 x 108.0 pt)
-  text bands inside the ring: 2 (the number, then the caption "kcal left")
-  band 1: height 26.0 pt, width 88.0 pt, x 68.0..155.7 pt
-  band 2: height 9.7 pt, width 47.0 pt, x 87.7..134.3 pt
-  the number: ONE band, width 88.0 pt of the 150 pt ring (59%), of the 124 pt inside the stroke (71%)
-
-=== the header offline (third look): the frames of the date, the chip and the diary button ===
-  header element [Select date] Button x=16 y=70 w=163.33332824707031 h=18
-  header element [Today] Heading x=16 y=88 w=163.33332824707031 h=41.333332061767578
-  header element [Today] Heading x=16 y=88 w=163.33332824707031 h=41.333332061767578
-  header element [Offline · syncs later] GenericElement x=187.33332824707031 y=83.666666984558105 w=146.66667175292969 h=32
-  header element [Open diary] Button x=342 y=77.666666507720947 w=44 h=44
-  header element [Today] RadioButton x=25 y=795 w=95 h=54
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/u76e-header-offline.png (31 KB)
-
-=== light, offline: the header with the light chip ===
-  ok: appearance light
-  ok: found text: Offline · syncs later
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/u76e-today-light-offline.png (564 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-u76e-today-light-offline.png
-
-=== ED-Safe on (--ccEDSafe), light ===
-
-=== opening the app via the dev client URL with launch arguments: --ccEDSafe ===
-  ok: launched com.nextlabs.coachcal with: --ccEDSafe
-  ok: found title 'Today' (Heading at y=318)
-  ok: app is showing 'Today' (attempt 1)
-  ok: found text: Steady meals keep energy even
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/TD-01/u76e-today-ed-safe.png (555 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/tmp/TD-01-u76e-today-ed-safe.png
-
-=== proof 2 (ed-safe): the macro cards against the screen width 402 pt ===
-  macro-card Protein (ed-safe): x=32.333333969116211 y=439.66667747497559 w=160.66667175292969 h=40.333332061767578 right-edge=193.0 of 402
-  macro-card Carbs (ed-safe): x=209.0000057220459 y=439.66667747497559 w=160.66667175292969 h=40.333332061767578 right-edge=369.7 of 402
-  macro-card Fat (ed-safe): x=32.333333969116211 y=496.00000762939453 w=160.66667175292969 h=40.333332061767578 right-edge=193.0 of 402
-  macro-card Fiber (ed-safe): x=209.0000057220459 y=496.00000762939453 w=160.66667175292969 h=40.333332061767578 right-edge=369.7 of 402
-  ok: all four macro cards sit inside 0..402 pt (ed-safe)
-  ok: ED-Safe shows no number left
-
-=== put the Simulator back: terminate the app, light, contrast off ===
-  ok: appearance light
-
-=== flow done — 0 failed ===
-########## flow ember-u-76e: 0 failed ##########
-
-run-all done: 0 failed (transcripts: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-76e/docs/rn-migration/evidence/transcripts)
+run-all done: 6 failed (transcripts: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/transcripts)

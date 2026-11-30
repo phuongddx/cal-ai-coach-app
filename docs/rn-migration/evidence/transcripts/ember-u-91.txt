@@ -1,0 +1,197 @@
+
+=== setup: does the built client carry the HealthKit entitlement? ===
+PASS  entitlements are embedded in the app  (Mach-O __entitlements (simulator build))
+PASS  entitlement com.apple.developer.healthkit
+PASS  entitlement com.apple.developer.healthkit.background-delivery
+PASS  entitlement com.apple.developer.applesignin
+  ok: the client carries com.apple.developer.healthkit — the real ask can run
+
+=== setup: the Simulator in light and the client installed fresh (a fresh install resets the ask) ===
+  ok: simulator already booted
+  ok: simulator ready (7E987314-1960-4C46-A7DF-867FCB8D1424)
+  ok: appearance light
+
+=== fresh install of the built dev client ===
+  ok: uninstalled + installed com.nextlabs.coachcal
+  ok: app: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-native/apps/mobile/build-output/CoachCal-dev.app
+
+=== a fresh start lands on onboarding step 1 ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFreshStart ===
+  ok: launched com.nextlabs.coachcal with: --ccFreshStart
+  ok: found title 'Track calories with a photo' (StaticText at y=370)
+  ok: app is showing 'Track calories with a photo' (attempt 1)
+  ok: found text: Get started
+  tree of step 1:
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "High confidence · 624 kcal" x=125 y=282 w=168 h=15 value=
+    [StaticText] "High confidence · 624 kcal" x=125 y=282 w=168 h=15 value=
+    [StaticText] "Track calories with a photo" x=16 y=340 w=370 h=81 value=
+    [StaticText] "Track calories with a photo" x=16 y=340 w=370 h=81 value=
+    [StaticText] "The honest AI calorie coach" x=16 y=425 w=370 h=18 value=
+    [StaticText] "The honest AI calorie coach" x=16 y=425 w=370 h=18 value=
+    [GenericElement] "AI estimates with confidence, See when AI is certain vs. guessing" x=16 y=467 w=370 h=48 value=
+    [GenericElement] "Transparent pricing always, No hidden fees. Cancel anytime." x=16 y=531 w=370 h=48 value=
+    [GenericElement] "ED-safe mode included, Focus on habits, not numbers" x=16 y=595 w=370 h=48 value=
+    [Button] "Get started" x=16 y=786 w=370 h=56 value=
+
+=== step 1 to 7 (Get started, then Continue over the five fields) ===
+  ok: tap /^Get started$/ at (201, 814)
+  ok: the screen 'What's your goal?' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'About you' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Your target' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Lifestyle' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Your projection' is up
+  ok: tap /^Continue$/ at (201, 814)
+  ok: the screen 'Privacy & Health' is up
+  tree of step 7 before the ask:
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [GenericElement] "Connect Apple Health, Sync steps, workouts, and weight automatically" x=17 y=233 w=368 h=82 value=
+    [StaticText] "Connect Apple Health" x=65 y=247 w=85 h=54 value=
+    [StaticText] "Connect Apple Health" x=65 y=247 w=85 h=54 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=161 y=256 w=183 h=36 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=161 y=256 w=183 h=36 value=
+    [GenericElement] "Activity calories, Auto-adjust your daily target" x=17 y=315 w=368 h=64 value=
+    [StaticText] "Activity calories" x=65 y=329 w=95 h=36 value=
+    [StaticText] "Activity calories" x=65 y=329 w=95 h=36 value=
+    [GenericElement] "Weight sync, Track progress without logging" x=17 y=379 w=368 h=64 value=
+    [StaticText] "ED-Safe mode" x=81 y=457 w=213 h=18 value=
+    [StaticText] "ED-Safe mode" x=81 y=457 w=213 h=18 value=
+    [CheckBox] "ED-Safe mode" x=306 y=457 w=63 h=28 value=0
+    [Image] "hide" x=41 y=481 w=20 h=20 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=477 w=213 h=46 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=477 w=213 h=46 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=555 w=370 h=14 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=555 w=370 h=14 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=590 w=344 h=31 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=590 w=344 h=31 value=
+    [Button] "Connect Apple Health" x=16 y=650 w=370 h=56 value=
+    [StaticText] "Connect Apple Health" x=94 y=668 w=214 h=20 value=
+    [StaticText] "Connect Apple Health" x=94 y=668 w=214 h=20 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "88 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Skip for now" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/PL-13/u-91-step7-before-ask.png (260 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/tmp/PL-13-u-91-step7-before-ask.png
+
+=== the real JIT ask: Connect Apple Health brings the system HealthKit sheet ===
+  ok: tap /^Connect Apple Health$/ at (201, 678)
+  FAIL: the system HealthKit sheet did not come after the connect tap
+  tree of the system sheet (labels read from the live dump):
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [GenericElement] "Connect Apple Health, Sync steps, workouts, and weight automatically" x=17 y=233 w=368 h=82 value=
+    [StaticText] "Connect Apple Health" x=65 y=247 w=85 h=54 value=
+    [StaticText] "Connect Apple Health" x=65 y=247 w=85 h=54 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=161 y=256 w=183 h=36 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=161 y=256 w=183 h=36 value=
+    [GenericElement] "Activity calories, Auto-adjust your daily target" x=17 y=315 w=368 h=64 value=
+    [StaticText] "Activity calories" x=65 y=329 w=95 h=36 value=
+    [StaticText] "Activity calories" x=65 y=329 w=95 h=36 value=
+    [GenericElement] "Weight sync, Track progress without logging" x=17 y=379 w=368 h=64 value=
+    [StaticText] "ED-Safe mode" x=81 y=457 w=213 h=18 value=
+    [StaticText] "ED-Safe mode" x=81 y=457 w=213 h=18 value=
+    [CheckBox] "ED-Safe mode" x=306 y=457 w=63 h=28 value=0
+    [Image] "hide" x=41 y=481 w=20 h=20 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=477 w=213 h=46 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=477 w=213 h=46 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=555 w=370 h=14 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=555 w=370 h=14 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=590 w=344 h=31 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=590 w=344 h=31 value=
+    [Button] "Connect Apple Health" x=16 y=650 w=370 h=56 value=
+    [StaticText] "Connect Apple Health" x=94 y=668 w=214 h=20 value=
+    [StaticText] "Connect Apple Health" x=94 y=668 w=214 h=20 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "88 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Skip for now" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/PL-13/u-91-healthkit-sheet.png (249 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/tmp/PL-13-u-91-healthkit-sheet.png
+
+=== allow the ask (never the Don't Allow button) ===
+  FAIL: no element matches /^Allow All$/
+  FAIL: no element matches /^Allow$/
+  FAIL: the sheet's Allow button did not match a label of the live dump
+  ok: the sheet closed, the app is back on step 7
+
+=== step 7 to 8 (Skip for now) ===
+  ok: tap /^Skip for now$/ at (201, 814)
+  'Creating your plan' did not come — one retap of 'Skip for now'
+  ok: tap /^Skip for now$/ at (201, 814)
+  FAIL: text not found within 15s: Creating your plan
+  tree of step 8 after the granted ask:
+    [Application] "CoachCal" x=0 y=0 w=402 h=874 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Step 7 of 9" x=16 y=66 w=370 h=15 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Privacy & Health" x=16 y=125 w=370 h=40 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [StaticText] "Your data, your choice" x=16 y=190 w=370 h=18 value=
+    [GenericElement] "Connect Apple Health, Sync steps, workouts, and weight automatically" x=17 y=233 w=368 h=82 value=
+    [StaticText] "Connect Apple Health" x=65 y=247 w=85 h=54 value=
+    [StaticText] "Connect Apple Health" x=65 y=247 w=85 h=54 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=161 y=256 w=183 h=36 value=
+    [StaticText] "Sync steps, workouts, and weight automatically" x=161 y=256 w=183 h=36 value=
+    [GenericElement] "Activity calories, Auto-adjust your daily target" x=17 y=315 w=368 h=64 value=
+    [StaticText] "Activity calories" x=65 y=329 w=95 h=36 value=
+    [StaticText] "Activity calories" x=65 y=329 w=95 h=36 value=
+    [GenericElement] "Weight sync, Track progress without logging" x=17 y=379 w=368 h=64 value=
+    [StaticText] "ED-Safe mode" x=81 y=457 w=213 h=18 value=
+    [StaticText] "ED-Safe mode" x=81 y=457 w=213 h=18 value=
+    [CheckBox] "ED-Safe mode" x=306 y=457 w=63 h=28 value=0
+    [Image] "hide" x=41 y=481 w=20 h=20 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=477 w=213 h=46 value=
+    [StaticText] "Hide calorie numbers everywhere, including your plan on the next screen." x=81 y=477 w=213 h=46 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=555 w=370 h=14 value=
+    [Heading] "PRIVACY PROMISE" x=16 y=555 w=370 h=14 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=590 w=344 h=31 value=
+    [StaticText] "Your health data stays on your device. We never sell or share your information." x=29 y=590 w=344 h=31 value=
+    [Button] "Connect Apple Health" x=16 y=650 w=370 h=56 value=
+    [StaticText] "Connect Apple Health" x=94 y=668 w=214 h=20 value=
+    [StaticText] "Connect Apple Health" x=94 y=668 w=214 h=20 value=
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [Slider] "Vertical scroll bar, 1 page" x=369 y=93 w=30 h=684 value=0%
+    [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
+    [GenericElement] "88 percent complete" x=16 y=89 w=370 h=4 value=
+    [Button] "Skip for now" x=16 y=786 w=370 h=56 value=
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/PL-13/u-91-step8-after-allow.png (330 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/tmp/PL-13-u-91-step8-after-allow.png
+
+=== the console's Health line reads authorized and a step count ===
+
+=== deep link: coachcal://debug ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+  Health line: denied · steps 0 · burn add-back off
+  FAIL: the Health line is not 'authorized · steps <n>': [denied · steps 0 · burn add-back off]
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/PL-13/u-91-debug-health-line.png (329 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91/docs/rn-migration/evidence/tmp/PL-13-u-91-debug-health-line.png
+
+=== the Profile Apple Health row (OB-03's settings-row proof, entitlement-independent) ===
+  note: Today did not come back — no Profile picture this run
+
+=== put the Simulator back: light ===
+  ok: appearance light
+
+=== flow done — 6 failed ===
