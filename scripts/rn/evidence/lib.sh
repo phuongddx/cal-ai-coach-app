@@ -39,6 +39,11 @@ TRANSCRIPTS_DIR="$EV_DIR/transcripts"
 DUMP_FILE="$TMP_DIR/ui-dump.json"
 METRO_LOG="${METRO_LOG:-$LOG_DIR/u14-metro.log}"
 METRO_PID_FILE="${METRO_PID_FILE:-$LOG_DIR/u14-metro.pid}"
+# U-94: how long a wait for a title goes on past its own limit while the JavaScript of the app has
+# started (binding-started in the Metro log) and the first render has not come yet.
+CC_FIRST_RENDER_CAP="${CC_FIRST_RENDER_CAP:-240}"
+# U-94: attempts of app_open / app_relaunch; every attempt after the first is a fresh process.
+CC_LAUNCH_ATTEMPTS="${CC_LAUNCH_ATTEMPTS:-3}"
 
 FATAL=90
 FAILS=0
@@ -77,6 +82,72 @@ sim_appearance() {
   ok "appearance $mode"
 }
 
+# --- Metro marker (U-94) -------------------------------------------------------------------------
+# The app logs `"event":"binding-started"` when its JavaScript runs and `"event":"first-render"`
+# when the first screen commits (spikeLog lines in METRO_LOG). A wait that knows where the log stood
+# before a launch can tell a slow launch (started, not rendered) from a dead one (not even started).
+# The marker is a line count, kept in globals: call metro_mark directly, never inside $( ).
+METRO_MARK=0        # lines of METRO_LOG before the current attempt
+METRO_CALL_MARK=0   # lines of METRO_LOG before the first attempt of the current app_open / app_relaunch
+WAIT_POLLS=0        # ui_dump calls of the last _wait_title
+WAIT_SLOWEST=0      # seconds of its slowest ui_dump (a slow axe on a loaded runner overruns the wait's own limit)
+
+metro_lines() { if [ -f "$METRO_LOG" ]; then wc -l <"$METRO_LOG" | tr -d ' '; else echo 0; fi; }
+metro_mark() { METRO_MARK="$(metro_lines)"; }
+# The lines written since the marker (argument: another marker, default METRO_MARK).
+metro_new_lines() { [ -f "$METRO_LOG" ] || return 0; tail -n +"$((${1:-$METRO_MARK} + 1))" "$METRO_LOG"; }
+# metro_count <event> [mark]: how many `"event":"<event>"` lines came after the marker.
+metro_count() { metro_new_lines "${2:-$METRO_MARK}" | grep -ac "\"event\":\"$1\"" || true; }
+
+# Run a command with a time limit (macOS has no timeout(1)); output passes through, rc 143 on a kill.
+_bounded() {
+  local sec="$1" pid watcher rc
+  shift
+  "$@" &
+  pid=$!
+  ( sleep "$sec"; kill "$pid" 2>/dev/null ) >/dev/null 2>&1 &
+  watcher=$!
+  wait "$pid" 2>/dev/null
+  rc=$?
+  kill "$watcher" >/dev/null 2>&1 || true
+  return "$rc"
+}
+
+# The evidence a launch that never showed its screen leaves behind: the Metro lines since the mark
+# (tail 40), the counts of binding-started and first-render, whether the app process is alive, and a
+# screenshot at evidence/tmp/FATAL-<flow>-<step>.png. Everything is best effort.
+#   _wedge_report <step label> [mark]
+_wedge_report() {
+  local label="$1" mark="${2:-$METRO_CALL_MARK}" flow step_id png procs alive
+  flow="$(basename "${CC_FLOW:-${0:-flow}}" .sh)"
+  step_id="$(printf '%s' "$label" | tr -c 'A-Za-z0-9._\n-' '-' | tr -s '-')"
+  png="$TMP_DIR/FATAL-$flow-$step_id.png"
+  echo "  --- launch evidence ($flow / $label) ---"
+  echo "  binding-started since the marker: $(metro_count binding-started "$mark")"
+  echo "  first-render since the marker:    $(metro_count first-render "$mark")"
+  echo "  last wait: $WAIT_POLLS accessibility dumps, the slowest took ${WAIT_SLOWEST}s"
+  procs="$(_bounded 20 xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -i coachcal || true)"
+  if [ -z "$procs" ]; then
+    echo "  app process: not in launchctl list (not running)"
+  else
+    alive="no"
+    if awk '$1 ~ /^[0-9]+$/ {found = 1} END {exit !found}' <<<"$procs"; then alive="yes"; fi
+    echo "  app process alive: $alive"
+    sed 's/^/    launchctl: /' <<<"$procs"
+  fi
+  echo "  metro lines since the marker (last 40 of $(metro_new_lines "$mark" | wc -l | tr -d ' ')):"
+  metro_new_lines "$mark" | tail -n 40 | cut -c1-300 | sed 's/^/    | /'
+  if [ -s "$DUMP_FILE" ]; then
+    echo "  labels in the last accessibility dump (first 15):"
+    ui_labels 2>/dev/null | cut -f1,2,5 | head -n 15 | sed 's/^/    | /'
+  fi
+  if _bounded 30 xcrun simctl io "$UDID" screenshot "$png" >/dev/null 2>&1; then
+    echo "  screenshot: $png"
+  else
+    echo "  screenshot failed: $png"
+  fi
+}
+
 # --- app ---------------------------------------------------------------------------------------
 
 app_install_fresh() {
@@ -112,10 +183,38 @@ dismiss_open_dialog() {
 # title that names a tab only counts once it sits below y=200, or (U-79: the real screens put their
 # title at y ~ 100) when it is not a tab-bar RadioButton and sits below y=60; Heading titles (Today header,
 # nav header) and non-tab titles count anywhere in the content area (y < 700).
+#
+# U-94: the wait reads the Metro lines written since the marker (metro_mark) while it polls.
+# `binding-started` = the JavaScript of the app started; `first-render` = the screen rendered. While
+# the first was seen and the second was not, the wait goes on past its own `sec` up to
+# CC_FIRST_RENDER_CAP seconds from its start (a slow runner needs minutes to render a bundle it
+# already runs), with one note in the transcript. Without binding-started the limit stays `sec`:
+# nothing runs, and the caller relaunches the process.
 _wait_title() {
-  local text="$1" sec="${2:-15}" deadline="$((SECONDS + ${2:-15}))" hit tabs
+  local text="$1" sec="${2:-15}" start="$SECONDS" deadline="$((SECONDS + ${2:-15}))" hit tabs
+  local cap="$CC_FIRST_RENDER_CAP" bound_at="" rendered=0 noted=0 dump_start
+  WAIT_POLLS=0
+  WAIT_SLOWEST=0
   while (( SECONDS < deadline )); do
-    if ui_dump >/dev/null; then
+    if [ "$rendered" -eq 0 ]; then
+      if [ "$(metro_count first-render)" -gt 0 ]; then
+        rendered=1
+      elif [ -z "$bound_at" ] && [ "$(metro_count binding-started)" -gt 0 ]; then
+        bound_at="$((SECONDS - start))"
+      fi
+      if [ -n "$bound_at" ] && [ "$rendered" -eq 0 ]; then
+        if (( deadline < start + cap )); then deadline="$((start + cap))"; fi
+        if [ "$noted" -eq 0 ] && (( SECONDS - start - bound_at >= 5 )); then
+          echo "  note: bundle started at +${bound_at}s, waiting for the first render (up to ${cap}s)"
+          noted=1
+        fi
+      fi
+    fi
+    dump_start="$SECONDS"
+    ui_dump >/dev/null && dump_ok=1 || dump_ok=0
+    WAIT_POLLS="$((WAIT_POLLS + 1))"
+    if (( SECONDS - dump_start > WAIT_SLOWEST )); then WAIT_SLOWEST="$((SECONDS - dump_start))"; fi
+    if [ "$dump_ok" -eq 1 ]; then
       tabs="$(ui_labels | awk -F'\t' '$2 == "RadioButton" {print $1}' | sort -u)"
       hit="$(ui_labels | awk -F'\t' -v t="$text" '
         $1 == t && $4 < 700 {
@@ -143,8 +242,30 @@ require_title() {
   expect_title "$@" || fatal "the app never showed '$1' — cannot continue"
 }
 
+# A fresh process: terminate the app, launch it again with the same launch arguments (plain when
+# there are none), and mark the Metro log first. Returns the rc of simctl launch.
+#   _start_process [launch argument ...]
+_start_process() {
+  metro_mark
+  xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+  sleep 1
+  xcrun simctl launch "$UDID" "$BUNDLE_ID" "$@" >/dev/null
+}
+
+# Point the running dev client at Metro: openurl, then the "Open in CoachCal?" dialog.
+_open_dev_client() {
+  if ! xcrun simctl openurl "$UDID" "$DEV_CLIENT_URL"; then
+    # The first openurl of a cold development client can time out once (60 s) and the next one
+    # succeeds (flows 01 and 03 of the run of 2026-11-29). What a flow judges is whether the app
+    # shows its screen, so a timed-out openurl is a note on every attempt; the fatal after the
+    # last attempt ends the flow when the screen never comes.
+    echo "  note: simctl openurl timed out"
+  fi
+  dismiss_open_dialog || true
+}
+
 # Open the dev client pointed at Metro and wait for a screen title in the content area
-# (not the tab bar). Default: "Today" within 90 s on the second attempt. Fatal: the app never
+# (not the tab bar). Default: "Today" within 90 s on a later attempt. Fatal: the app never
 # became usable. The first attempt allows 45 s; a retry covers a slow dialog or a cold dev client.
 #
 #   app_open [title] [seconds] [launch argument ...]
@@ -154,54 +275,80 @@ require_title() {
 # the process arguments reach the native module that reads them, and only then is the dev client URL
 # opened (the running process keeps its arguments). A value belongs in its own argument, as in Swift:
 #   app_open Today 90 --ccEDSafe --ccFixedClock 2026-11-27T09:00:00Z --ccScanScenario 402
-# Without launch arguments nothing changes: the app is opened through the dev client URL only.
+# Without launch arguments the first attempt opens the app through the dev client URL only.
+#
+# U-94: a slow or wedged launch gets a relaunch, not a longer poll. Every wait reads the Metro log from
+# a marker taken before the launch (see _wait_title: a bundle that started is given up to
+# CC_FIRST_RENDER_CAP seconds to render). An attempt that fails is followed by a FRESH process
+# (terminate, launch with the same arguments, dev client URL, Open dialog), up to
+# CC_LAUNCH_ATTEMPTS attempts: re-opening the URL only reloads the process that is stuck. After the
+# last attempt _wedge_report prints the Metro lines, the counts, the app process and a screenshot.
 app_open() {
-  local text="${1:-Today}" sec="${2:-90}" wait_sec
+  local text="${1:-Today}" sec="${2:-90}" wait_sec attempt attempt_start
   local launch_args=()
   if [ "$#" -gt 2 ]; then launch_args=("${@:3}"); fi
   step "opening the app via the dev client URL${launch_args[*]:+ with launch arguments: ${launch_args[*]}}"
-  if [ "${#launch_args[@]}" -gt 0 ]; then
-    xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
-    sleep 1
-    xcrun simctl launch "$UDID" "$BUNDLE_ID" "${launch_args[@]}" >/dev/null \
-      || fatal "simctl launch with arguments failed: ${launch_args[*]}"
-    ok "launched $BUNDLE_ID with: ${launch_args[*]}"
-  fi
-  for attempt in 1 2; do
-    if ! xcrun simctl openurl "$UDID" "$DEV_CLIENT_URL"; then
-      # The first openurl of a cold development client can time out once (60 s) and the next one
-      # succeeds (flows 01 and 03 of the run of 2026-11-29). What a flow judges is whether the app
-      # shows its screen, so a timed-out openurl is a note on every attempt; the fatal below ends
-      # the flow when the screen never comes.
-      echo "  note: simctl openurl timed out (attempt $attempt)"
+  metro_mark
+  METRO_CALL_MARK="$METRO_MARK"
+  for attempt in $(seq 1 "$CC_LAUNCH_ATTEMPTS"); do
+    attempt_start="$SECONDS"
+    if [ "$attempt" -gt 1 ] || [ "${#launch_args[@]}" -gt 0 ]; then
+      if _start_process ${launch_args[@]+"${launch_args[@]}"}; then
+        ok "launched $BUNDLE_ID${launch_args[*]:+ with: ${launch_args[*]}} (attempt $attempt)"
+      else
+        echo "  note: simctl launch failed (attempt $attempt)"
+        continue
+      fi
+    else
+      metro_mark
     fi
-    dismiss_open_dialog || true
+    _open_dev_client
     if [ "$attempt" -eq 1 ]; then wait_sec=45; else wait_sec="$sec"; fi
     if _wait_title "$text" "$wait_sec"; then
       ok "app is showing '$text' (attempt $attempt)"
       return 0
     fi
-    echo "  app did not show '$text' — retrying the dev client URL (attempt $attempt)"
+    if [ "$attempt" -lt "$CC_LAUNCH_ATTEMPTS" ]; then
+      echo "  app did not show '$text' (attempt $attempt of $CC_LAUNCH_ATTEMPTS, $((SECONDS - attempt_start))s; binding-started $(metro_count binding-started), first-render $(metro_count first-render)) — relaunching as a fresh process"
+    fi
   done
+  _wedge_report "app_open-$text"
   fatal "the app never showed '$text' — cannot continue"
 }
 
 # Terminate and relaunch the built app (it reconnects to the last Metro), wait for a title.
+# U-94: marked and waited like app_open; a failed attempt is followed by a fresh process that also
+# gets the dev client URL, up to CC_LAUNCH_ATTEMPTS attempts.
 app_relaunch() {
-  local text="${1:-Today}" sec="${2:-60}"
+  local text="${1:-Today}" sec="${2:-60}" attempt attempt_start
   step "relaunching the app"
-  xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
-  sleep 1
-  xcrun simctl launch "$UDID" "$BUNDLE_ID" >/dev/null || fatal "simctl launch failed"
-  require_title "$text" "$sec"
-  ok "app relaunched, showing '$text'"
+  METRO_CALL_MARK="$(metro_lines)"
+  for attempt in $(seq 1 "$CC_LAUNCH_ATTEMPTS"); do
+    attempt_start="$SECONDS"
+    if ! _start_process; then
+      echo "  note: simctl launch failed (attempt $attempt)"
+      continue
+    fi
+    if [ "$attempt" -gt 1 ]; then _open_dev_client; fi
+    if _wait_title "$text" "$sec"; then
+      ok "app relaunched, showing '$text' (attempt $attempt)"
+      return 0
+    fi
+    if [ "$attempt" -lt "$CC_LAUNCH_ATTEMPTS" ]; then
+      echo "  app did not show '$text' (attempt $attempt of $CC_LAUNCH_ATTEMPTS, $((SECONDS - attempt_start))s; binding-started $(metro_count binding-started), first-render $(metro_count first-render)) — relaunching as a fresh process"
+    fi
+  done
+  _wedge_report "app_relaunch-$text"
+  fatal "the app never showed '$text' — cannot continue"
 }
 
 # Open any URL (deep link), handle the dialog, wait for a title. Non-fatal: a title that never
-# shows only counts as FAIL, so one broken link does not sink the whole run.
+# shows only counts as FAIL, so one broken link does not sink the whole run. U-94: the Metro log is
+# marked before the openurl, so a link that starts the app waits for its first render like a launch.
 link() {
   local url="$1" text="${2:-}" sec="${3:-20}"
   step "deep link: $url"
+  metro_mark
   # One retry: an openurl can time out once on a busy Simulator (the same cold start as in app_open).
   xcrun simctl openurl "$UDID" "$url" || { sleep 2; xcrun simctl openurl "$UDID" "$url"; } \
     || { bad "simctl openurl failed for $url"; return 1; }

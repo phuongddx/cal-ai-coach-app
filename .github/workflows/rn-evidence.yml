@@ -216,23 +216,57 @@ jobs:
           exit 1
 
       - name: Seed the demo persona (the state flow 01 part 2 leaves behind)
+        # U-94: a slow or wedged launch gets a relaunch, not a longer poll. The runs of PR 110 and
+        # PR 111 (2026-12-01) died in flow 01 part 2 on a runner where one launch rendered nothing
+        # for minutes ("binding-started" in the Metro log, no "first-render"): re-opening the URL
+        # only reloaded the stuck process. Here the Metro log of the seed phase is marked before
+        # every launch; when no "first-render" followed within 120 s of a launch, the app is
+        # terminated and launched again with --ccSeedNoTargets (a fresh process), then the URL
+        # sequence starts over. 300 s stays the hard limit of the step; at FAIL the new Metro
+        # lines, the counts and a screenshot are printed.
         run: |
           DEV_URL="exp+coachcal://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}"
-          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" --ccSeedNoTargets
+          SEED_LOG="$RUNNER_TEMP/metro-seed.log"
+          mkdir -p docs/rn-migration/evidence/tmp
+          # Line count of the Metro log before the launch; the counts and lines below read after it.
+          mark() { MARK="$(wc -l < "$SEED_LOG" | tr -d ' ')"; }
+          newlines() { tail -n +"$((${1:-$MARK} + 1))" "$SEED_LOG"; }
+          count() { newlines "${2:-$MARK}" | grep -ac "\"event\":\"$1\"" || true; }
+          launch_fresh() {
+            mark
+            LAUNCHED_AT="$SECONDS"
+            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+            sleep 1
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" --ccSeedNoTargets
+          }
+          mark
+          STEP_MARK="$MARK"
+          STEP_START="$SECONDS"
+          launch_fresh
           sleep 2
           seeded=0
+          next_poke=0
           # 300 s is enough here because the bundle is warm (the step above): the poll waits
           # for the seed action, not for a bundle build.
-          for i in $(seq 1 300); do
+          while [ "$((SECONDS - STEP_START))" -lt 300 ]; do
             if axe describe-ui --udid "$SIM_UDID" 2>/dev/null | grep -qF "Spaghetti Bolognese"; then
               seeded=1
               break
             fi
-            # The seed link goes out from the first iterations, not only later: the app may sit
+            # No first render 120 s after the launch: a fresh process, if 60 s of the step remain.
+            if [ "$((SECONDS - LAUNCHED_AT))" -ge 120 ] && [ "$((SECONDS - STEP_START))" -le 240 ] \
+              && [ "$(count first-render)" -eq 0 ]; then
+              echo "note: no first-render 120 s after the launch at +$((LAUNCHED_AT - STEP_START))s (binding-started: $(count binding-started)); terminating and launching again"
+              launch_fresh
+              sleep 2
+              next_poke=0
+            fi
+            # The seed link goes out from the first iteration, not only later: the app may sit
             # on Today while the persona still loads. Every 10 s: the dev URL (a slow first
             # bundle), the seed link, and the "Open in CoachCal?" dialog tapped away when it is
             # up. Silent when the dialog is not there.
-            if [ "$((i % 10))" -eq 1 ]; then
+            if [ "$SECONDS" -ge "$next_poke" ]; then
+              next_poke="$((SECONDS + 10))"
               xcrun simctl openurl "$SIM_UDID" "$DEV_URL" >/dev/null 2>&1 || true
               axe tap --label Open --udid "$SIM_UDID" >/dev/null 2>&1 || true
               xcrun simctl openurl "$SIM_UDID" "coachcal:///?seed=1" >/dev/null 2>&1 || true
@@ -242,6 +276,12 @@ jobs:
           done
           if [ "$seeded" -ne 1 ]; then
             echo "FAIL: the demo persona was not seeded within 300 s"
+            echo "binding-started since the step began: $(count binding-started "$STEP_MARK"); first-render: $(count first-render "$STEP_MARK")"
+            xcrun simctl spawn "$SIM_UDID" launchctl list 2>/dev/null | grep -i coachcal || echo "app process: not in launchctl list"
+            echo "metro lines since the step began (last 40):"
+            newlines "$STEP_MARK" | tail -n 40 | cut -c1-300 | sed 's/^/  | /'
+            xcrun simctl io "$SIM_UDID" screenshot docs/rn-migration/evidence/tmp/FATAL-seed-demo-persona.png >/dev/null 2>&1 \
+              && echo "screenshot: docs/rn-migration/evidence/tmp/FATAL-seed-demo-persona.png" || true
             axe describe-ui --udid "$SIM_UDID" 2>/dev/null | head -40 || true
             exit 1
           fi
@@ -281,6 +321,10 @@ jobs:
               cp -R "$path" "artifacts/evidence/$path"
             fi
           done < <(git status --porcelain -z -- docs/rn-migration/evidence)
+          # U-94: the screenshots a wedged launch leaves (evidence/tmp is git-ignored, so the loop
+          # above never sees them): FATAL-<flow>-<step>.png of lib.sh and FATAL-seed-demo-persona.png.
+          mkdir -p artifacts/evidence/tmp
+          cp docs/rn-migration/evidence/tmp/FATAL-*.png artifacts/evidence/tmp/ 2>/dev/null || true
           # The transcripts say how the flows went; a job that never reached the flows (a red
           # build, a red seed, a red device step) must not upload the committed green
           # run-all.txt of a machine run.
