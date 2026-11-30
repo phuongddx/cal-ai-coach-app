@@ -153,8 +153,9 @@ sleep 2
 wait_for_text "Fit the whole plate in the frame" 30 || true
 tap_shutter
 if ! wait_for_text "464 kcal" 10; then
+  fail_dump PL-10 u90-scan-after-the-first-tap
   tap_shutter
-  require_text "464 kcal" 20
+  require_text "464 kcal" 20 || fail_dump PL-10 u90-scan-after-the-second-tap
 fi
 tap_save || bad "the review's save button was not tapped"
 wait_for_text "Saved to" 30 || bad "the scan was not saved"

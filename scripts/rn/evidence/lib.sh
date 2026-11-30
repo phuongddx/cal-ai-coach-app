@@ -344,6 +344,21 @@ shot() {
   echo "  full-size (untracked): $full"
 }
 
+# What the screen holds when an expectation fails: the labels of the last dump, into the transcript, and a
+# picture under evidence/<parity-id>/ as a new (untracked) file, so the workflow's collect step uploads it.
+# evidence/tmp/ is ignored and never leaves the machine (run 46395653449: the artifact held the picture of
+# the FAIL, and it alone showed the LogBox screen over the app). Quiet about a missing dump.
+fail_dump() { # fail_dump <parity-id> <name>
+  local parity_id="$1" name="$2"
+  if [ ! -s "$DUMP_FILE" ]; then
+    echo "  FAIL dump ($parity_id/$name): no dump on file"
+    return 1
+  fi
+  echo "  FAIL dump ($parity_id/$name): labels in the last dump:"
+  ui_labels 2>/dev/null | head -40 | sed 's/^/    /'
+  shot "$parity_id" "fail-$name" || true
+}
+
 # --- Metro ---------------------------------------------------------------------------------------
 
 metro_running() { [ "$(curl -s --max-time 2 "$METRO_STATUS_URL" 2>/dev/null)" = "packager-status:running" ]; }
