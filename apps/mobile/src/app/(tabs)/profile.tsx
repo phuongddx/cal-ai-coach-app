@@ -14,10 +14,16 @@ import { dayKey } from '@coachcal/core';
 
 import { getSessionStore } from '../../data/auth';
 import { createNativeHealthKitPort } from '../../data/health/healthKitNative';
-import { HealthAuthorizationStatus } from '../../data/health/healthKitService';
+import {
+  createHealthKitService,
+  HealthAuthorizationStatus,
+  type HealthKitService,
+} from '../../data/health/healthKitService';
 import { getDataEnvironment } from '../../data/environment';
+import { readAppSetting } from '../../data/repos/engagementRepository';
 import { DEMO_USER_ID } from '../../data/repos/seedDataManager';
 import { makeRuntimeSubscribe, notifyLocalMutation } from '../../data/sync/runtime';
+import { BURN_ADD_BACK_SETTING_KEY } from '../../platform/storedFlags';
 
 import { ProfileView } from '../../features/profile/ProfileView';
 import { createProfileModel, type ProfileStats } from '../../features/profile/profileModel';
@@ -67,6 +73,29 @@ function readHealthConnected(): boolean {
   }
 }
 
+/**
+ * PL-13: the stored burn-add-back read, bound where Swift reads the key
+ * (`AppEnvironment.swift` 95-97 the property, 201 the init read, 311-314 the Settings
+ * toggle binding). The HealthKit service answered the NoOp false until a route passed
+ * `readBurnAddBack`; the flag's consumer is the budget math of a later unit (IN-01:
+ * nothing reads it yet on either side), so the route binds the service once and reads
+ * the flag through it on mount — the port of Swift's init read. The debug console's
+ * Health line reads the same stored key for evidence.
+ */
+async function readBurnAddBack(): Promise<boolean> {
+  const db = (await getDataEnvironment()).db;
+  return (await readAppSetting(db, BURN_ADD_BACK_SETTING_KEY)) === '1';
+}
+
+/** The profile flow's HealthKit service over the real port, with the stored read; null without the native module. */
+function profileHealthKitService(): HealthKitService | null {
+  try {
+    return createHealthKitService({ native: createNativeHealthKitPort(), now: () => new Date(), readBurnAddBack });
+  } catch {
+    return null;
+  }
+}
+
 export default function ProfileRoute() {
   const router = useRouter();
   const session = getSessionStore().getSession();
@@ -76,6 +105,24 @@ export default function ProfileRoute() {
   // signed-out (demo) it stays empty and the card shows an em dash.
   const accountName = session?.user.email ?? '';
   const healthConnected = useMemo(() => readHealthConnected(), []);
+  // The bound burn-add-back read of the mount (the comment on `readBurnAddBack`): the flag is
+  // the app's stored state, displayed nowhere until the budget-math unit lands (IN-01).
+  const [burnAddBackOn, setBurnAddBackOn] = useState<boolean | null>(null);
+  const healthService = useMemo(() => profileHealthKitService(), []);
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      try {
+        const on = (await healthService?.burnAddBackEnabled()) ?? false;
+        if (live) setBurnAddBackOn(on);
+      } catch {
+        if (live) setBurnAddBackOn(false);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [healthService]);
   const model = useMemo(() => {
     const now = () => new Date();
     const monthStart = dayKey(new Date(now().getTime() - 29 * 24 * 60 * 60 * 1000));
