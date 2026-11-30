@@ -53,6 +53,32 @@ removed in U-70; the tag `archive/swiftui-final` holds them.
   removes both. The API SQL suites read that env file.
 - `scripts/rn/smoke-auth.sh`, `smoke-scan.sh`, `e2e-sync.sh` run against that API.
 
+## Provider keys and the live smoke
+
+- The API reads every key from the environment; `apps/api/.env.example` lists the names and their
+  meaning. The project's keys live in 1Password and the repository holds references only.
+  `apps/api/.env.op.example` is the template: copy it to `apps/api/.env.op` (git-ignored) and start
+  the command through `op run --env-file=apps/api/.env.op -- <command>`. The CLI resolves each
+  `op://` reference when the command starts and writes nothing to disk. On the owner's machine `op`
+  is signed in as a service account (`op whoami` prints `SERVICE_ACCOUNT`), so nothing prompts.
+- `USDA_FDC_API_KEY` is the FoodData Central key (`op://Work/FoodData Central API key/credential`),
+  read by the grounding tier for barcodes and food search. Ask for a key at
+  https://fdc.nal.usda.gov/api-key-signup. The API guide documents one transport, the `api_key`
+  query parameter (https://fdc.nal.usda.gov/api-guide.html), so a request URL is secret: the adapter
+  throws away the fetch error and logs nothing, and `apps/api/src/grounding/cascade.test.ts` pins
+  that a failed request surfaces neither the URL nor the key. FoodData Central deactivates any key
+  it finds in a public repository, and this repository is public.
+- `bash scripts/rn/smoke-grounding.sh` is the live smoke of the grounding tiers. It runs
+  `apps/api/src/grounding/live-smoke.test.ts` against the real FoodData Central and Open Food Facts
+  APIs (a search for three common foods, a UPC-A product in both barcode forms, a typed miss, the
+  cache-first repeat, the fall-through to Open Food Facts, one Open Food Facts product) and asserts
+  plausibility bands, never golden numbers. The file runs only with `GROUNDING_LIVE=1` and a key,
+  so `npm test` and CI skip it, and the script stops before any request when the key is empty. The
+  whole command is `op run --env-file=apps/api/.env.op -- bash scripts/rn/smoke-grounding.sh`; the
+  output of the last run is `docs/rn-migration/evidence/BE-10/live-smoke.txt`.
+- On the VPS the real value goes into `apps/api/deploy/.env` by hand
+  (`docs/rn-migration/deploy-vps.md`), never into the repository, a pull request or a chat.
+
 ## Native build and evidence (macOS, Xcode)
 
 - The app is built as a development client with Continuous Native Generation: `expo prebuild`
