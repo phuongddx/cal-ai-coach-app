@@ -218,8 +218,44 @@ link() {
 ui_dump() {
   axe describe-ui --udid "$UDID" >"$DUMP_FILE" 2>/dev/null || return 1
   [ -s "$DUMP_FILE" ] || return 1
+  # U-90 (PL-10): the first write of a fresh install makes the app ask for the notification
+  # permission, and iOS draws a system alert over every screen until it is answered. Every wait
+  # and tap of every flow reads the tree through this function, so the alert is answered here, once.
+  answer_notification_alert || true
   echo "$DUMP_FILE"
 }
+
+# The system alert "“CoachCal” Would Like to Send You Notifications" (U-90, PL-10). The Simulator has no
+# `simctl privacy` service for notifications, so the answer cannot be given before the install. The
+# alert is recognised by what the live dump holds, not by a frame: an element "Allow" together with an
+# element "Don't Allow" (the system's own labels; the typographic apostrophe is matched too).
+# NOTIFICATION_ALERT_ANSWER = "Allow" (default) or "Don't Allow". Prints the labels it saw into the
+# transcript (the proof of what the alert looked like) and appends one line to alerts.log, the count
+# a flow reads with notification_alerts_met. Returns 0 when it answered an alert, 1 when none was there.
+answer_notification_alert() {
+  [ -s "$DUMP_FILE" ] || return 1
+  grep -qF "Allow" "$DUMP_FILE" || return 1
+  local labels allow deny want line x y w h
+  labels="$(ui_labels 2>/dev/null)" || return 1
+  allow="$(awk -F'\t' '$1 == "Allow" {print; exit}' <<<"$labels")"
+  deny="$(awk -F'\t' -v a="Don't Allow" -v b="Don’t Allow" '$1 == a || $1 == b {print; exit}' <<<"$labels")"
+  [ -n "$allow" ] && [ -n "$deny" ] || return 1
+  want="${NOTIFICATION_ALERT_ANSWER:-Allow}"
+  if [ "$want" = "Allow" ]; then line="$allow"; else line="$deny"; fi
+  echo "  notification alert in the dump; labels:"
+  awk -F'\t' '{printf "    %s (%s)\n", $1, $2}' <<<"$labels" | head -12
+  x="$(cut -f3 <<<"$line")"; y="$(cut -f4 <<<"$line")"; w="$(cut -f5 <<<"$line")"; h="$(cut -f6 <<<"$line")"
+  axe tap -x "$(awk -v x="$x" -v w="$w" 'BEGIN {printf "%d", x + w / 2}')" \
+          -y "$(awk -v y="$y" -v h="$h" 'BEGIN {printf "%d", y + h / 2}')" --udid "$UDID" >/dev/null 2>&1 || return 1
+  ok "answered the notification alert: $want"
+  echo "$want" >>"$TMP_DIR/alerts.log"
+  sleep 1.5
+  axe describe-ui --udid "$UDID" >"$DUMP_FILE" 2>/dev/null || true
+  return 0
+}
+
+# How many notification alerts this run has answered so far (alerts.log lives in the untracked tmp dir).
+notification_alerts_met() { [ -f "$TMP_DIR/alerts.log" ] && wc -l <"$TMP_DIR/alerts.log" | tr -d ' ' || echo 0; }
 
 # "label<TAB>type<TAB>x<TAB>y<TAB>w<TAB>h" for every labeled element, in tree order.
 ui_labels() {
