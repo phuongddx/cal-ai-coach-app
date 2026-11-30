@@ -101,9 +101,16 @@ sim_appearance() {
 # hwkbd_disconnect before the first flow, hwkbd_restore in the exit trap of run-all.sh. The value
 # before the run is kept in a file, so the restore works from another shell and after a crash.
 # Neither function ever fails a run (rc 0, errors become a note).
+# On a machine without Simulator.app (U-101, Xcode 27: the device is booted by simctl and no host
+# preference is read) the software keyboard is hidden by the device's own setting, the keyboard
+# preference AutomaticMinimizationEnabled (read by the app at launch): the same two functions set it
+# to false for the run and put it back, whether or not Simulator.app runs.
 HWKBD_DOMAIN="${HWKBD_DOMAIN:-com.apple.iphonesimulator}"
 HWKBD_KEY="ConnectHardwareKeyboard"
 HWKBD_PREV_FILE="${HWKBD_PREV_FILE:-$TMP_DIR/hwkbd-previous}"   # "1", "0" or "missing"
+HWKBD_DEV_PREV_FILE="${HWKBD_DEV_PREV_FILE:-$TMP_DIR/hwkbd-device-previous}"   # same, for the device
+HWKBD_DEV_DOMAIN="com.apple.keyboard.preferences"
+HWKBD_DEV_KEY="AutomaticMinimizationEnabled"
 
 # Simulator.app is read at launch only: quit it (the booted devices keep running), write the value,
 # open it again on the run's device and wait until the device is booted. Returns 1 on a timeout.
@@ -121,7 +128,7 @@ _hwkbd_restart_simulator() {
   return 0
 }
 
-hwkbd_disconnect() {
+_hwkbd_host_disconnect() {
   local cur waited
   cur="$(defaults read "$HWKBD_DOMAIN" "$HWKBD_KEY" 2>/dev/null)" || cur="missing"
   if [ -f "$HWKBD_PREV_FILE" ]; then
@@ -148,10 +155,35 @@ hwkbd_disconnect() {
   return 0
 }
 
+# The device's own setting (needs the device booted). Same file-backed previous value.
+_hwkbd_device_disconnect() {
+  local cur
+  cur="$(_bounded 30 xcrun simctl spawn "$UDID" defaults read "$HWKBD_DEV_DOMAIN" "$HWKBD_DEV_KEY" 2>/dev/null)" || cur="missing"
+  if [ -f "$HWKBD_DEV_PREV_FILE" ]; then
+    echo "  note: a previous run left the device keyboard value $(cat "$HWKBD_DEV_PREV_FILE") unrestored; this run restores it"
+    return 0
+  fi
+  [ "$cur" = "0" ] && return 0
+  printf '%s\n' "$cur" >"$HWKBD_DEV_PREV_FILE" 2>/dev/null || true
+  if _bounded 30 xcrun simctl spawn "$UDID" defaults write "$HWKBD_DEV_DOMAIN" "$HWKBD_DEV_KEY" -bool false >/dev/null 2>&1; then
+    echo "note: software keyboard kept on screen: the device's automatic minimization is off for this run (the value is restored at the end)"
+  else
+    rm -f "$HWKBD_DEV_PREV_FILE" 2>/dev/null || true
+    echo "  note: could not write the device keyboard preference"
+  fi
+}
+
+hwkbd_disconnect() {
+  _hwkbd_host_disconnect || true
+  _hwkbd_device_disconnect || true
+  return 0
+}
+
 # Put the value of before the run back (delete the key when it was missing). Simulator.app stays
 # running as it is. Does nothing when hwkbd_disconnect changed nothing.
 hwkbd_restore() {
   local prev
+  hwkbd_restore_device || true
   [ -f "$HWKBD_PREV_FILE" ] || return 0
   prev="$(cat "$HWKBD_PREV_FILE" 2>/dev/null)"
   case "$prev" in
@@ -165,6 +197,20 @@ hwkbd_restore() {
     *) echo "note: hardware keyboard restored to its default (the key was missing; deleted)" ;;
   esac
   rm -f "$HWKBD_PREV_FILE" 2>/dev/null || true
+  return 0
+}
+
+hwkbd_restore_device() {
+  local prev
+  [ -f "$HWKBD_DEV_PREV_FILE" ] || return 0
+  prev="$(cat "$HWKBD_DEV_PREV_FILE" 2>/dev/null)"
+  case "$prev" in
+    1) _bounded 30 xcrun simctl spawn "$UDID" defaults write "$HWKBD_DEV_DOMAIN" "$HWKBD_DEV_KEY" -bool true >/dev/null 2>&1 ;;
+    0) _bounded 30 xcrun simctl spawn "$UDID" defaults write "$HWKBD_DEV_DOMAIN" "$HWKBD_DEV_KEY" -bool false >/dev/null 2>&1 ;;
+    *) _bounded 30 xcrun simctl spawn "$UDID" defaults delete "$HWKBD_DEV_DOMAIN" "$HWKBD_DEV_KEY" >/dev/null 2>&1 ;;
+  esac
+  echo "note: device keyboard setting restored (${prev})"
+  rm -f "$HWKBD_DEV_PREV_FILE" 2>/dev/null || true
   return 0
 }
 
