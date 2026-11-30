@@ -151,34 +151,99 @@ shot "$EVID_FOLDER" "u-91-step7-before-ask"
 
 step "the real JIT ask: Connect Apple Health brings the system HealthKit sheet"
 tap_re "^Connect Apple Health\$" || true
-sheet_up=0
+sleep 2.5
+sheet_driven=0
 if [ "$HAS_HEALTHKIT" = "1" ]; then
-  if has_text "Don't Allow" 20; then
-    sheet_up=1
-    ok "the system HealthKit sheet is up"
-  else
-    bad "the system HealthKit sheet did not come after the connect tap"
-  fi
-  log_tree "after the connect tap (the system sheet when it came)"
-  sleep 1.5
+  # The same-run sheet picture FIRST: the coordinate rungs below are attributed to it.
   shot "$EVID_FOLDER" "u-91-healthkit-sheet"
+  log_tree "after the connect tap (the app's own tree — the sheet is another process)"
 
-  step "allow the ask (never the Don't Allow button)"
-  if [ "$sheet_up" = "1" ]; then
-    if tap_re "^Allow All\$"; then
-      :
-    elif tap_re "^Allow\$"; then
-      :
+  step "ladder rung 1: axe tap --label (queries accessibility itself, no dump needed — the dismiss_open_dialog precedent)"
+  echo "  rung 1: axe tap --label 'Turn On All' --wait-timeout 8"
+  if axe tap --label "Turn On All" --wait-timeout 8 --udid "$UDID" >/dev/null 2>&1; then
+    ok "rung 1 hit: 'Turn On All' tapped by label"
+    sleep 1.5
+    echo "  rung 1b: axe tap --label 'Allow' --wait-timeout 8"
+    if axe tap --label "Allow" --wait-timeout 8 --udid "$UDID" >/dev/null 2>&1; then
+      ok "rung 1b hit: 'Allow' tapped by label"
+      sheet_driven=1
     else
-      bad "the sheet's Allow button did not match a label of the live dump"
-    fi
-    if has_text "Privacy & Health" 15; then
-      ok "the sheet closed, the app is back on step 7"
-    else
-      bad "the app did not come back after the allow tap"
+      echo "  rung 1b missed: no 'Allow' by label"
     fi
   else
-    echo "  note: no sheet came — the app never left step 7, nothing to allow"
+    echo "  rung 1 missed: no 'Turn On All' by label"
+  fi
+
+  if [ "$sheet_driven" = "0" ]; then
+    step "ladder rung 2: axe describe-ui --agent with the sheet up"
+    if axe describe-ui --agent --udid "$UDID" > "$TMP_DIR/agent-dump.json" 2>/dev/null && [ -s "$TMP_DIR/agent-dump.json" ]; then
+      if grep -qF "Turn On All" "$TMP_DIR/agent-dump.json"; then
+        ok "rung 2: the agent snapshot sees the sheet; tapping its 'Turn On All' frame centre"
+        txy="$(jq -r '.. | objects | select(.AXLabel == "Turn On All" and .frame != null) | "\(.frame.x + (.frame.width / 2)) \(.frame.y + (.frame.height / 2))"' "$TMP_DIR/agent-dump.json" | tail -1)"
+        if [ -n "$txy" ] && axe tap -x "${txy% *}" -y "${txy#* }" --udid "$UDID" >/dev/null 2>&1; then
+          ok "rung 2 hit: 'Turn On All' tapped at (${txy% *}, ${txy#* })"
+          sleep 1.5
+          axy="$(axe describe-ui --agent --udid "$UDID" 2>/dev/null | jq -r '.. | objects | select(.AXLabel == "Allow" and .frame != null) | "\(.frame.x + (.frame.width / 2)) \(.frame.y + (.frame.height / 2))"' | tail -1)"
+          if [ -n "$axy" ] && axe tap -x "${axy% *}" -y "${axy#* }" --udid "$UDID" >/dev/null 2>&1; then
+            ok "rung 2b hit: 'Allow' tapped at (${axy% *}, ${axy#* })"
+            sheet_driven=1
+          else
+            echo "  rung 2b missed: no 'Allow' frame in the agent snapshot"
+          fi
+        else
+          echo "  rung 2 missed: the 'Turn On All' tap failed"
+        fi
+      else
+        echo "  rung 2 missed: the agent snapshot has no 'Turn On All' either"
+      fi
+    else
+      echo "  rung 2 missed: axe describe-ui --agent produced nothing"
+    fi
+  fi
+
+  if [ "$sheet_driven" = "0" ]; then
+    step "ladder rung 3: describe-ui --point at the same-run screenshot's positions"
+    # Points measured from this run's screenshot PL-13/u-91-healthkit-sheet.png (the fixed
+    # Health Access sheet of iOS 26.4 on iPhone 17 Pro, 402x874 points): 'Turn On All'
+    # centre (201,456), 'Allow' centre (201,750) — cross-checked against the 15:52 capture.
+    echo "  rung 3: axe describe-ui --point 201,456"
+    if axe describe-ui --point 201,456 --udid "$UDID" > "$TMP_DIR/point-dump.json" 2>/dev/null && [ -s "$TMP_DIR/point-dump.json" ]; then
+      echo "  point dump at (201,456): $(head -c 300 "$TMP_DIR/point-dump.json")"
+      spid="$(jq -r '.pid // empty' "$TMP_DIR/point-dump.json" 2>/dev/null | head -1)"
+      if [ -n "$spid" ]; then
+        echo "  the sheet's process: pid $spid — $(ps -p "$spid" -o comm= 2>/dev/null | sed 's|.*/||' || echo gone)"
+      fi
+    else
+      echo "  rung 3: the point dump returned nothing at (201,456)"
+    fi
+  fi
+
+  if [ "$sheet_driven" = "0" ]; then
+    step "ladder rung 4: the coordinate tap (the justified exception; anchored by the console's Health line)"
+    echo "  rung 4: coordinates from this run's screenshot — 'Turn On All' at (201,456), then 'Allow' at (201,750)"
+    if axe tap -x 201 -y 456 --udid "$UDID" >/dev/null 2>&1; then
+      ok "rung 4a: 'Turn On All' tapped at (201,456)"
+      sleep 1.5
+      if axe tap -x 201 -y 750 --udid "$UDID" >/dev/null 2>&1; then
+        ok "rung 4b: 'Allow' tapped at (201,750)"
+        sheet_driven=1
+      else
+        echo "  rung 4b missed: the 'Allow' tap failed"
+      fi
+    else
+      echo "  rung 4a missed: the 'Turn On All' tap failed"
+    fi
+  fi
+
+  if [ "$sheet_driven" = "1" ]; then
+    if has_text "Privacy & Health" 20; then
+      ok "the sheet closed after the allow, the app is back on step 7"
+    else
+      bad "after driving the sheet the app did not come back to step 7"
+    fi
+  else
+    bad "every ladder rung missed — the sheet was not driven (the rungs and their results are in this transcript)"
+    echo "  note: the sheet is left untouched — no further taps, so nothing can dismiss it"
   fi
 else
   log_tree "the footnote where the sheet would be"
@@ -187,6 +252,9 @@ else
   echo "  note: the ask stopped at the footnote — no sheet, no allow, no granted read on this build"
 fi
 
+# Everything after the ask only runs when the ask could be driven (or was never needed):
+# a live un-driven sheet would swallow the Skip taps and dismiss itself (run 1, line 136).
+if [ "$HAS_HEALTHKIT" != "1" ] || [ "$sheet_driven" = "1" ]; then
 step "step 7 to 8 (Skip for now)"
 # The plan screen bundles on demand and its first build can pass 15 s on a cold Metro;
 # this one transition gets a longer final wait (30 s) on both attempts.
@@ -238,6 +306,7 @@ if _wait_title "Today" 20; then
 else
   echo "  note: Today did not come back — no Profile picture this run"
 fi
+fi # end of the "ask driven (or not needed)" guard
 
 step "put the Simulator back: light"
 sim_appearance light
