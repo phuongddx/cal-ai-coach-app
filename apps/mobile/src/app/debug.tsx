@@ -6,6 +6,11 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, useColorScheme, View }
 import { useSyncState } from '../data/binding';
 import { setDebugFlags, useDebugFlags, type DebugFlags } from '../debug/launchArgs';
 import { setEdSafeMode, useEdSafeMode } from '../design/edSafe';
+import {
+  formatNotificationLine,
+  getNotificationConsole,
+  subscribeNotificationConsole,
+} from '../platform/notifications/notificationConsole';
 import { useEmberState } from '../features/ember/emberStore';
 import { getColors } from '../features/ember/tokens';
 import { getLastRuns, listSpikeActions, runSpikeAction, subscribeSpike } from '../spike/registry';
@@ -36,6 +41,8 @@ export default function SpikeConsoleScreen() {
   const runs = useSyncExternalStore(subscribeSpike, getLastRuns, getLastRuns);
   const ember = useEmberState();
   const sync = useSyncState();
+  const notifications = useSyncExternalStore(subscribeNotificationConsole, getNotificationConsole, getNotificationConsole);
+  const notificationLine = formatNotificationLine(notifications);
   const actions = useSyncExternalStore(subscribeSpike, listSpikeActions, listSpikeActions);
   const flags = useDebugFlags();
   const edSafe = useEdSafeMode();
@@ -48,6 +55,12 @@ export default function SpikeConsoleScreen() {
       contentContainerStyle={styles.content}
     >
       <Text style={[styles.h1, { color: c.text }]}>Debug console</Text>
+      <View testID="debug:notifications:card" style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+        <Text style={[styles.cardTitle, { color: c.text }]}>Notifications</Text>
+        <Text testID="debug:notifications:state" style={[styles.status, { color: c.text2 }]}>
+          {notificationLine}
+        </Text>
+      </View>
       <View testID="debug:flags:card" style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
         <Text style={[styles.cardTitle, { color: c.text }]}>Flags</Text>
         <Text style={[styles.status, { color: c.text3 }]}>

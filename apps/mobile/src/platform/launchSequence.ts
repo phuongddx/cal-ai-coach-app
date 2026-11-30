@@ -13,7 +13,10 @@
  *  3. read the stored ED-safe mode and apply `flags.edSafe || stored`;
  *  4. read whether a target exists;
  *  5. start the data binding. `startDataBinding()` already starts the sync triggers through the
- *     runtime, so this is the ONLY place that calls it: the triggers are never started twice.
+ *     runtime, so this is the ONLY place that calls it: the triggers are never started twice;
+ *  6. refresh the local notifications (PL-10), the launch half of Swift's `notifyLocalMutation()` caller
+ *     (the foreground trigger). Started, not awaited: a slow notification center never keeps the gate
+ *     closed, and a failure is logged and the launch goes on, as the wipe does.
  */
 import type { Session } from '../data/auth/types';
 import { DEMO_USER_ID } from '../data/repos/seedDataManager';
@@ -36,6 +39,12 @@ export type LaunchDeps = {
   startDataBinding: () => () => void;
   /** Empties the local rows and the stored flags (`--ccFreshStart`). */
   wipeLocalData: () => Promise<void>;
+  /**
+   * `refresher.refresh({ askPermission: false })`: reschedules when the permission is already granted, never asks.
+   * Optional only so that `rootController.test.ts` (outside U-90's scope) still compiles; `rootRuntime.ts` always
+   * wires it and its test proves it.
+   */
+  refreshNotifications?: () => Promise<void>;
 };
 
 export type LaunchResult = {
@@ -81,5 +90,17 @@ export async function runLaunchSequence(deps: LaunchDeps): Promise<LaunchResult>
   const hasTargets = await deps.hasTarget(targetOwners(session)).catch(() => false);
 
   const stop = deps.startDataBinding();
+
+  // Started after the binding (the slots it reads are in the local database by now) and not awaited.
+  let refresh: Promise<void>;
+  try {
+    refresh = deps.refreshNotifications?.() ?? Promise.resolve();
+  } catch (error) {
+    refresh = Promise.reject(error);
+  }
+  refresh.catch((error: unknown) => {
+    console.warn('[launch] notification refresh failed; continuing the launch', error);
+  });
+
   return { session, hasTargets, onboardingPending: flags.seedNoTargets, edSafe, stop };
 }

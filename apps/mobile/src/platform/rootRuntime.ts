@@ -7,11 +7,19 @@
 import { startDataBinding } from '../data/binding';
 import { getSessionStore } from '../data/auth';
 import { getDataEnvironment } from '../data/environment';
+import { createDiaryDetailRepository } from '../data/repos/diaryDetailRepository';
 import { getSyncRuntime } from '../data/sync/runtime';
 import { getDebugFlags, subscribeDebugFlags } from '../debug/launchArgs';
-import { setEdSafeMode } from '../design/edSafe';
+import { edSafeMode, setEdSafeMode } from '../design/edSafe';
 import { deleteAllRows } from './accountReset';
 import { createRootController, type RootController, type RootControllerDeps } from './rootController';
+import { loggedMealSlotsToday } from './notifications/loggedMealSlots';
+import { startNotificationRefresh } from './notifications/notificationBinding';
+import {
+  createNotificationRefresher,
+  expoManagedCenter,
+  type ManagedNotificationCenter,
+} from './notifications/notificationRefresher';
 import { clearStoredFlags, readStoredEdSafe } from './storedFlags';
 
 /**
@@ -24,8 +32,72 @@ function applyForcedOffline(): void {
     .catch(() => undefined);
 }
 
+/**
+ * The runtime's `subscribe`, callable before the runtime resolves. A runtime that fails to open leaves the
+ * caller without its signal (the gate's live target re-read, the notification refresh); the launch read and
+ * the explicit `completeOnboarding()` still decide, so the failure is logged, not fatal.
+ */
+function subscribeRuntime(listener: () => void): () => void {
+  let unsubscribe: (() => void) | null = null;
+  let cancelled = false;
+  void getSyncRuntime()
+    .then((runtime) => {
+      if (!cancelled) unsubscribe = runtime.subscribe(listener);
+    })
+    .catch((error: unknown) => {
+      console.warn('[root] local-mutation subscription failed', error);
+    });
+  return () => {
+    cancelled = true;
+    unsubscribe?.();
+  };
+}
+
+/**
+ * The runtime's signal with its cause. `subscribe` fires after every local write and every sync run;
+ * a sync run replaces the engine's last result and a write does not, so an unchanged `lastResult()`
+ * reference means a write (the console's offline switch also lands here, which is harmless).
+ */
+function subscribeRuntimeWrites(listener: (isWrite: boolean) => void): () => void {
+  let unsubscribe: (() => void) | null = null;
+  let cancelled = false;
+  void getSyncRuntime()
+    .then((runtime) => {
+      if (cancelled) return;
+      let last = runtime.engine.lastResult();
+      unsubscribe = runtime.subscribe(() => {
+        const current = runtime.engine.lastResult();
+        const isWrite = current === last;
+        last = current;
+        listener(isWrite);
+      });
+    })
+    .catch((error: unknown) => {
+      console.warn('[root] notification subscription failed', error);
+    });
+  return () => {
+    cancelled = true;
+    unsubscribe?.();
+  };
+}
+
+export type RealRootOptions = {
+  /** The notification center; the app's is expo-notifications, Jest passes a double. */
+  notificationCenter?: ManagedNotificationCenter;
+};
+
 /** The steps of the launch sequence over the app's real modules. */
-export function createRealRootDeps(): RootControllerDeps {
+export function createRealRootDeps(options: RealRootOptions = {}): RootControllerDeps {
+  // `mealsLoggedToday` of AppEnvironment.swift: today's logged lunch and dinner from the diary details.
+  const refresher = createNotificationRefresher({
+    center: options.notificationCenter ?? expoManagedCenter,
+    mealsLoggedToday: async () => {
+      const environment = await getDataEnvironment();
+      return loggedMealSlotsToday(createDiaryDetailRepository(environment.db), environment.now);
+    },
+    edSafeMode,
+  });
+
   return {
     flags: getDebugFlags,
     getSession: () => getSessionStore().getSession(),
@@ -41,8 +113,18 @@ export function createRealRootDeps(): RootControllerDeps {
     },
     startDataBinding: () => {
       applyForcedOffline();
-      return startDataBinding();
+      const stopBinding = startDataBinding();
+      // The write seam of the notifications: one refresh per local-mutation signal, released with the binding.
+      const stopNotifications = startNotificationRefresh({
+        refresher,
+        subscribeLocalMutation: subscribeRuntimeWrites,
+      });
+      return () => {
+        stopNotifications();
+        stopBinding();
+      };
     },
+    refreshNotifications: () => refresher.refresh({ askPermission: false }),
     wipeLocalData: async () => {
       const runtime = await getSyncRuntime();
       await clearStoredFlags(runtime.db);
@@ -55,23 +137,7 @@ export function createRealRootDeps(): RootControllerDeps {
         applyForcedOffline();
         listener();
       }),
-    subscribeLocalMutation: (listener) => {
-      let unsubscribe: (() => void) | null = null;
-      let cancelled = false;
-      // A runtime that fails to open leaves the gate without the live target re-read; the launch read
-      // and the explicit `completeOnboarding()` still decide, so the failure is not fatal.
-      void getSyncRuntime()
-        .then((runtime) => {
-          if (!cancelled) unsubscribe = runtime.subscribe(listener);
-        })
-        .catch((error: unknown) => {
-          console.warn('[root] local-mutation subscription failed', error);
-        });
-      return () => {
-        cancelled = true;
-        unsubscribe?.();
-      };
-    },
+    subscribeLocalMutation: subscribeRuntime,
   };
 }
 
