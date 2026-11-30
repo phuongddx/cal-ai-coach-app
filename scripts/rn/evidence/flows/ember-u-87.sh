@@ -535,9 +535,18 @@ shot_u87 DB-05 u87-edit-goal-sheet
 tap_label_xy "Save goal" Button || bad "no Button labeled 'Save goal' in the tree"
 sleep 2
 GV="${V1% kg}"
+# The Profile row can take longer than 20 s to read back on the GitHub runner (run 46373804999:
+# "text not found within 20s" at 08:35:24.817 and the text present at .848), and after a relaunch
+# it was not there within 15 s at all (08:36:21, the same run): 45 s for both, and at FAIL the label
+# the row really holds, read from the last dump.
+goal_weight_row() { ui_labels 2>/dev/null | awk -F'\t' '$1 ~ /^Goal weight,/ {print "    row: " $0}' | head -3; }
 if [ -n "$GV" ]; then
-  wait_for_text "Goal weight, $GV kg" 20 || bad "the Profile row does not read the saved goal weight ($GV kg)"
-  ok "DB-05 after the save: the Profile row reads Goal weight, $GV kg"
+  if wait_for_text "Goal weight, $GV kg" 45; then
+    ok "DB-05 after the save: the Profile row reads Goal weight, $GV kg"
+  else
+    bad "the Profile row does not read the saved goal weight ($GV kg)"
+    goal_weight_row
+  fi
 fi
 app_relaunch "Today" 60
 GOAL_AFTER="$(today_figure Goal || true)"
@@ -550,9 +559,12 @@ sleep 1
 shot_u87 DB-05 u87-today-ring-after-relaunch
 open_tab "Profile" "PLAN" || true
 if [ -n "$GV" ]; then
-  wait_for_text "Goal weight, $GV kg" 15 \
-    && ok "DB-05 after the relaunch: Profile still reads Goal weight, $GV kg" \
-    || bad "the goal weight did not survive the relaunch"
+  if wait_for_text "Goal weight, $GV kg" 45; then
+    ok "DB-05 after the relaunch: Profile still reads Goal weight, $GV kg"
+  else
+    bad "the goal weight did not survive the relaunch"
+    goal_weight_row
+  fi
 fi
 link "coachcal:///" "Today" 20
 

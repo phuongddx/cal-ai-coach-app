@@ -1,6 +1,7 @@
-# Parity detail — the data area (U-87, 2026-11-29)
+# Parity detail — the data area (U-87, 2026-11-29; U-92 update, 2026-11-30)
 
-Worker: Worker-G2. Owner: CoachCal bot. Rows: DB-01 to DB-07 and PL-03.
+Worker: Worker-G2. Owner: CoachCal bot. Rows: DB-01 to DB-07 and PL-03 (U-87); DB-02 and DB-03
+against the live API (U-92).
 
 ## What the unit proved on the device
 
@@ -27,6 +28,35 @@ write of the flow survived an app relaunch and read back the same value.
   (named in the row).
 - **DB-02 (sync card)**: after the writes the Debug console reads online · last run unauthorized ·
   outbox 0 · cursor 0 · quarantined 0 · meals 7.
+
+## U-92 — DB-02 and DB-03 against the live API (2026-11-30)
+
+The flow `scripts/rn/evidence/flows/ember-u-92.sh` on the iPhone 17 Pro Simulator, the app
+signed in with a real e-mail-code session, `scripts/rn/start-api.sh` up (PostgreSQL 17 on 5433,
+API on 8787). Ends `flow done — 1 failed` (the known first-tap flake of the manual sheet,
+recovered in-line). Findings: `findings/U-92.md`.
+
+- **DB-02 (the outbox against the live API)**: an in-app manual-log write put one op in the
+  outbox; the 500 ms debounce drained it (`online · last run synced · outbox 0`, cursor
+  advanced) and the row is on the server under the signed-in user. The dead letter is exercised
+  with five real attempts: the API process stopped, five console `sync` actions counted one
+  attempt each (the backoff 1/2/4/8/16 s between them) and the op quarantined — the card reads
+  `quarantined 1`, the store holds one `quarantined=1` row for the record. The batch of fifty
+  stays with RN CI's integration job (not driven on the device).
+- **DB-03 (the merge on the device)**: both halves are driven by the unit's own SQL writes
+  (psql as `coachcal_owner`: the envelope rebuilt with a new name/kcal/`updatedAt`, the
+  `server_version` bumped from `diary_entry_version_seq`). Last writer wins: a bumped C was
+  pulled and applied — the store reads `C renamed on the server (SQL) | 777`. The
+  pending-intent skip: A's op, quarantined by the five failed pushes, stays a pending_ops row,
+  so the pull delivered A's newer server row and did NOT apply it — the local row keeps the
+  local edit (`A won on the server (SQL) | 450`). One dead letter also blocks a losing push's
+  acknowledgement on the same record (the store's documented "when no newer op is pending");
+  BE-07 therefore runs on a clean record in the flow.
+- App defect named (open for its own unit): the `--ccForceOffline` launch flag races the
+  app-start trigger — `applyForcedOffline` (rootRuntime.ts lines 22-25) resolves the runtime
+  asynchronously and the first dispatch pushes a pending op before the flag lands. The flag
+  itself persists across the relaunch; writes made while flagged in the same session stay
+  pending.
 
 ## Differences that stay
 
