@@ -14,6 +14,7 @@ import {
   confirmEnergyEntry,
   aggregateStepCount,
   createHealthKitService,
+  HealthAuthorizationRequestStatus,
   HealthAuthorizationStatus,
   type HealthKitNativePort,
   type MealCorrelationRow,
@@ -26,7 +27,10 @@ const MIDNIGHT_ON_FIXTURE_DAY = new Date(2026, 10, 27, 0, 0, 0, 0);
 /** The MockHealthStore of the Swift suite: one status for every type, counts per call. */
 class MockHealthKitNative implements HealthKitNativePort {
   status: HealthAuthorizationStatus = HealthAuthorizationStatus.notDetermined;
+  requestStatus: HealthAuthorizationRequestStatus = HealthAuthorizationRequestStatus.shouldRequest;
   requestCallCount = 0;
+  requestStatusCallCount = 0;
+  authorizationStatusCallCount = 0;
   backgroundDeliveryCallCount = 0;
   savedSamples: Array<{
     type: string;
@@ -50,8 +54,21 @@ class MockHealthKitNative implements HealthKitNativePort {
   failNextRequestWith: Error | undefined;
 
   authorizationStatusFor(): HealthAuthorizationStatus {
+    this.authorizationStatusCallCount += 1;
     return this.status;
   }
+
+  // The read-only ask's decision source (HKAuthorizationRequestStatus).
+  async getRequestStatusForAuthorization(types: {
+    toShare: readonly string[];
+    toRead: readonly string[];
+  }): Promise<HealthAuthorizationRequestStatus> {
+    this.requestStatusCallCount += 1;
+    this.lastRequestStatusCheck = { toShare: [...types.toShare], toRead: [...types.toRead] };
+    return this.requestStatus;
+  }
+
+  lastRequestStatusCheck: { toShare: string[]; toRead: string[] } | undefined;
 
   // Like the Swift mock's requestAuthorization: records, then grants.
   async requestAuthorization(types: {
@@ -76,6 +93,8 @@ class MockHealthKitNative implements HealthKitNativePort {
     return true;
   }
 
+  failNextQueryWith: Error | undefined;
+
   async queryQuantitySamplesWithAnchor(
     type: string,
     options: {
@@ -86,6 +105,11 @@ class MockHealthKitNative implements HealthKitNativePort {
       };
     },
   ): Promise<{ readonly samples: ReadonlyArray<{ readonly quantity: number }>; readonly newAnchor: string }> {
+    if (this.failNextQueryWith) {
+      const error = this.failNextQueryWith;
+      this.failNextQueryWith = undefined;
+      throw error;
+    }
     this.queries.push({
       type,
       anchor: options.anchor,
@@ -144,44 +168,53 @@ describe('HealthKitService — the HealthKitServiceTests twin', () => {
     native = new MockHealthKitNative();
   });
 
-  it('requests exactly once when the status is not determined', async () => {
-    native.status = HealthAuthorizationStatus.notDetermined;
+  it('asks once when the request status is shouldRequest and decides true when the ask completes', async () => {
+    native.requestStatus = HealthAuthorizationRequestStatus.shouldRequest;
+    native.status = HealthAuthorizationStatus.sharingDenied; // a read-only grant is invisible here
     const service = makeService(native);
 
     const granted = await service.requestAuthorizationIfNeeded();
 
     expect(granted).toBe(true);
     expect(native.requestCallCount).toBe(1);
+    expect(native.authorizationStatusCallCount).toBe(0); // the sharing status is never consulted
   });
 
-  it('never requests again when already authorized', async () => {
-    native.status = HealthAuthorizationStatus.sharingAuthorized;
+  it('never asks again when the request status is unnecessary — the user already decided', async () => {
+    native.requestStatus = HealthAuthorizationRequestStatus.unnecessary;
     const service = makeService(native);
 
     const granted = await service.requestAuthorizationIfNeeded();
 
     expect(granted).toBe(true);
-    expect(native.requestCallCount).toBe(0); // already-authorized must never re-prompt
+    expect(native.requestCallCount).toBe(0); // decided users are never re-prompted
   });
 
-  it('returns false without throwing when the status is a terminal denial', async () => {
-    native.status = HealthAuthorizationStatus.sharingDenied;
+  it('returns false when the request status is unknown', async () => {
+    native.requestStatus = HealthAuthorizationRequestStatus.unknown;
     const service = makeService(native);
 
     const granted = await service.requestAuthorizationIfNeeded();
 
     expect(granted).toBe(false);
-    expect(native.requestCallCount).toBe(0); // a terminal denial is a JIT no-op, not a re-ask
+    expect(native.requestCallCount).toBe(0);
   });
 
-  it('enables background delivery only when authorized', async () => {
-    native.status = HealthAuthorizationStatus.notDetermined;
+  it('never reads the sharing status: authorizationStatusFor stays untouched end to end', async () => {
+    native.requestStatus = HealthAuthorizationRequestStatus.unnecessary;
     const service = makeService(native);
 
+    await service.requestAuthorizationIfNeeded();
     await service.enableBackgroundDeliveryIfAuthorized();
-    expect(native.backgroundDeliveryCallCount).toBe(0);
+    await service.todayStepCount();
 
-    native.status = HealthAuthorizationStatus.sharingAuthorized;
+    expect(native.authorizationStatusCallCount).toBe(0);
+  });
+
+  it('enables background delivery without a sharing guard — the read-only grant is invisible to it', async () => {
+    native.status = HealthAuthorizationStatus.sharingDenied;
+    const service = makeService(native);
+
     await service.enableBackgroundDeliveryIfAuthorized();
     expect(native.backgroundDeliveryCallCount).toBe(1);
   });
@@ -227,11 +260,15 @@ describe('HealthKitService — U-42 extras over the spike', () => {
   });
 
   it('the authorization ask reads the step count only and shares nothing', async () => {
-    native.status = HealthAuthorizationStatus.notDetermined;
+    native.requestStatus = HealthAuthorizationRequestStatus.shouldRequest;
     const service = makeService(native);
 
     await service.requestAuthorizationIfNeeded();
 
+    expect(native.lastRequestStatusCheck).toEqual({
+      toShare: [],
+      toRead: ['HKQuantityTypeIdentifierStepCount'],
+    });
     expect(native.lastRequest).toEqual({
       toShare: [],
       toRead: ['HKQuantityTypeIdentifierStepCount'],
@@ -239,7 +276,7 @@ describe('HealthKitService — U-42 extras over the spike', () => {
   });
 
   it('returns false without throwing when the ask itself fails', async () => {
-    native.status = HealthAuthorizationStatus.notDetermined;
+    native.requestStatus = HealthAuthorizationRequestStatus.shouldRequest;
     native.failNextRequestWith = new Error('the sheet failed');
     const service = makeService(native);
 
@@ -249,16 +286,22 @@ describe('HealthKitService — U-42 extras over the spike', () => {
     expect(native.requestCallCount).toBe(1);
   });
 
-  it('returns zero step counts without querying while unauthorized', async () => {
-    native.status = HealthAuthorizationStatus.sharingDenied;
+  it('counts 0 without throwing when the step query throws an authorization error', async () => {
+    native.failNextQueryWith = Object.assign(new Error('authorization denied'), { code: 7 });
     const service = makeService(native);
 
-    expect(await service.todayStepCount()).toBe(0);
-    expect(native.queries).toHaveLength(0);
+    expect(await service.todayStepCount()).toBe(0); // the authorization error swallows to 0
+    expect(native.queries).toHaveLength(0); // the mock throws before recording — the call itself happened
+  });
+
+  it('propagates a non-authorization query error', async () => {
+    native.failNextQueryWith = new Error('store exploded');
+    const service = makeService(native);
+
+    await expect(service.todayStepCount()).rejects.toThrow('store exploded');
   });
 
   it('queries today steps through the anchored query and stores the new anchor', async () => {
-    native.status = HealthAuthorizationStatus.sharingAuthorized;
     const service = makeService(native);
 
     expect(await service.todayStepCount()).toBe(750);

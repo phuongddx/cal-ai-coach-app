@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, useColorScheme, View }
 
 import { useSyncState } from '../data/binding';
 import { createNativeHealthKitPort } from '../data/health/healthKitNative';
-import { createHealthKitService, HealthAuthorizationStatus } from '../data/health/healthKitService';
+import { createHealthKitService, HealthAuthorizationRequestStatus } from '../data/health/healthKitService';
 import { getDataEnvironment } from '../data/environment';
 import { readAppSetting } from '../data/repos/engagementRepository';
 import { setDebugFlags, useDebugFlags, type DebugFlags } from '../debug/launchArgs';
@@ -47,13 +47,19 @@ function useHealthLine(): string | null {
     void (async () => {
       try {
         const native = createNativeHealthKitPort();
-        const status = native.authorizationStatusFor('HKQuantityTypeIdentifierStepCount');
+        // A read-only type has no sharing status to read (Apple:
+        // authorizationStatus(for:) never returns .sharingAuthorized for reads) — the
+        // line reports the REQUEST status instead: determined = the user has decided.
+        const requestStatus = await native.getRequestStatusForAuthorization({
+          toShare: [],
+          toRead: ['HKQuantityTypeIdentifierStepCount'],
+        });
         const statusName =
-          status === HealthAuthorizationStatus.sharingAuthorized
-            ? 'authorized'
-            : status === HealthAuthorizationStatus.notDetermined
+          requestStatus === HealthAuthorizationRequestStatus.unnecessary
+            ? 'determined'
+            : requestStatus === HealthAuthorizationRequestStatus.shouldRequest
               ? 'not determined'
-              : 'denied';
+              : 'unknown';
         const service = createHealthKitService({
           native,
           now: () => new Date(),

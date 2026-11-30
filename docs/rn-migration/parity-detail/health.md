@@ -86,6 +86,42 @@ State after U-91 (2026-11-30). The caller list of U-42, corrected line by line a
   binds the tap to the file share (`app/settings.tsx` 68-79, `shareExport` over
   `exportCsvAndShare`); opening the screen still only prepares the file (83-84).
 
+## Deliberate deviation from Swift — a read-only type decides by the request status (U-91c)
+
+Apple's `HKHealthStore.authorizationStatus(for:)` reports **sharing (write)** permission
+and, per Apple's documentation, never returns `.sharingAuthorized` for a read-only type:
+whether the user allowed a read is deliberately unknowable. The Swift app at
+`archive/swiftui-final` checked it anyway (`HealthKitService.swift` 65–77: after
+`requestAuthorization(toShare: [], read: [stepType])` it tests
+`authorizationStatus(for: stepType) == .sharingAuthorized`) — so Swift's
+`requestAuthorizationIfNeeded` returned false right after a user tapped Allow, steps never
+read, and the background delivery never enabled. The RN port carried the same check until
+U-91c.
+
+The RN service now decides by `getRequestStatusForAuthorization` (the library ships it,
+`healthkit.ios.d.ts` 60): `shouldRequest` → ask once and treat the completed ask as success
+(a denial shows empty reads, never an error); `unnecessary` → the user decided, reads
+simply happen. `todayStepCount()` queries unguarded (an authorization error — HKError.Code
+6–8 — counts 0); `enableBackgroundDeliveryIfAuthorized()` enables unguarded (`try?`).
+Machine proof (U-91c attempt 6, 12/01 02:04–02:13): after the sheet's Allow was driven with
+the offset method, the console reads `determined · steps 0 · burn add-back off` — the
+decision reported, steps 0 because a fresh simulator records none. The simulator's Health
+store holds two status-103 rows (30/11 17:23:29, 12/01 01:54:45) from two Allow presses
+whose grants the old read path could never see.
+
+## The sheet-offset rule (U-91c, 2026-11-30/12-01)
+
+`axe describe-ui --point` returns AXFrames **relative to the system sheet's own window**,
+while `axe tap -x/-y` takes **screen points**. The Health Access sheet's root reads
+`{{0, 0}, {402, 812}}` on an 874 pt screen: the sheet starts at screen
+y = height − (root.y + root.height) = **62**. Every AXFrame must get +62 before it becomes a
+tap point. Verified element by element on the Health Access sheet (Turn On All 367–421 →
+429–483; Steps 476–530 → 538–592; the App Explanation 530–720 → 592–782; Allow 660–712 →
+722–774; Don't Allow 722–774 → 784–836): each probe point the flow used landed inside the
+screen-span of exactly the element it read. The rule holds for every system sheet read with
+`describe-ui --point`. Compute the offset in-run: screen height from `axe displays`, the root
+frame from a probe of an empty sheet area; do not hard-code 62.
+
 ## Machine evidence and the system-sheet exception (U-91b, 2026-11-30)
 
 The JIT ask ran on the machine (iPhone 17 Pro, iOS 26.4, shared dev client carrying

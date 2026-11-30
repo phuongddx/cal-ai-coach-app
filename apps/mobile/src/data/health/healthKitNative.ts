@@ -15,6 +15,7 @@ import {
   authorizationStatusFor,
   deleteObjects,
   enableBackgroundDelivery,
+  getRequestStatusForAuthorization,
   queryCorrelationSamples,
   queryQuantitySamplesWithAnchor,
   requestAuthorization,
@@ -31,6 +32,7 @@ import type {
 } from '@kingstinct/react-native-healthkit/types';
 
 import {
+  HealthAuthorizationRequestStatus,
   HealthAuthorizationStatus,
   type HealthKitNativePort,
   type MealCorrelationRow,
@@ -72,6 +74,12 @@ export function createNativeHealthKitPort(): HealthKitNativePort {
         toShare: types.toShare as readonly SampleTypeIdentifierWriteable[],
         toRead: types.toRead as readonly ObjectTypeIdentifier[],
       }),
+
+    getRequestStatusForAuthorization: (types) =>
+      getRequestStatusForAuthorization({
+        toShare: types.toShare as readonly SampleTypeIdentifierWriteable[],
+        toRead: types.toRead as readonly ObjectTypeIdentifier[],
+      }) as Promise<HealthAuthorizationRequestStatus>,
 
     enableBackgroundDelivery: (type, updateFrequency) =>
       enableBackgroundDelivery(type as ObjectTypeIdentifier, updateFrequency as UpdateFrequency),
