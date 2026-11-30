@@ -26,15 +26,15 @@
 # Rows (pictures under docs/rn-migration/evidence/SC-01/ … SC-07/):
 #   SC-01  u72e-viewfinder                  frame 01  the viewfinder on the fixture capture
 #   SC-02  u72e-viewfinder-describe-chip    next to 01  the four mode chips (Describe is the fourth)
-#   SC-03  u72e-analyzing                   frame 02  shot right after the shutter; the fixture
-#                                            answers at once, so a missed phase means a derived row
+#   SC-03  u72e-analyzing / -dark           frame 02  Analyzing held up by --ccScanDelayMs (U-93:
+#                                            the debug flag waits at the API seam before the answer)
 #   SC-04  u72e-review-light                frame 03
 #   SC-04  u72e-review-dark-unresolved      frame 04  scenario 200-unresolved, appearance dark
 #   SC-04  u72e-review-ed-safe              frame 05  --ccEDSafe: the kcal framing is hidden
 #   SC-04  u72e-review-high-contrast        next to 03 (derived)  increase_contrast enabled
 #   SC-06  u72e-kcal-508                    proof (no frame)  464 -> 508 by three plus taps
 #   SC-05  u72e-describe-typing-light/-dark frames 72/73  the Describe sheet, text pasted in
-#   SC-05  u72e-describe-estimating         frame 74  after "Estimate" (racy: derived when missed)
+#   SC-05  u72e-describe-estimating         frame 74  after "Estimate", held by --ccScanDelayMs
 #   SC-06  u72e-report-sheet / -dark        frames 75/76  "Report a problem" over the item
 #   SC-06  u72e-report-saved                frame 77  after "Save report"
 #   SC-07  u72e-saved                       frame 06  "Saved to <meal>" with Undo
@@ -274,12 +274,8 @@ fi
 shot_u72e SC-01 u72e-viewfinder
 shot_u72e SC-02 u72e-viewfinder-describe-chip
 
-step "SC-03: the analyzing phase — shot right after the shutter (frame 02)"
+step "SC-04: the shutter on the fixture, straight to the review (Analyzing is Phase F, held by the delay)"
 tap_shutter || bad "the shutter did not tap"
-if peek_text "Reading your description" 3; then ok "a waiting phase rendered after the shutter"
-elif peek_text "464 kcal" 3; then ok "the fixture answered before a waiting phase rendered (derived row)"
-fi
-shot_u72e SC-03 u72e-analyzing
 if ! wait_for_text "464 kcal" 15; then
   tap_shutter || true
   require_text "464 kcal" 25
@@ -395,15 +391,6 @@ shot_u72e SC-05 u72e-describe-typing-dark
 sim_appearance light
 sleep 2
 
-step "SC-05: Describe estimating — after the send (frame 74; derived when the fixture answers first)"
-tap_label_xy "Estimate" || bad "Estimate did not tap"
-if peek_text "Reading your description" 3; then
-  ok "the estimating stage rendered"
-else
-  echo "  note: the fixture answered before the estimating stage rendered — derived row"
-fi
-shot_u72e SC-05 u72e-describe-estimating
-
 # ---- Phase E: High Contrast over the review (derived, next to 03) ---------------------------
 
 step "SC-04: High Contrast, the review"
@@ -415,6 +402,53 @@ tap_shutter || bad "the shutter did not tap (high contrast phase)"
 require_text "464 kcal" 25
 sleep 2
 shot_u72e SC-04 u72e-review-high-contrast
+
+# ---- Phase F: the screens the fixture answered before they could be shot (U-93) ------------
+# --ccScanDelayMs holds the scan answer at the API seam (appEnvironmentDeps.ts), so the app stays on
+# Analyzing / the estimating stage for the delay. 40 s covers the appearance switch and the shots.
+
+step "SC-03: Analyzing in light (frame 02), held by --ccScanDelayMs 40000"
+sim_appearance light
+sleep 2
+app_open "Today" 120 --ccFixtureCapture --ccScanScenario 200 --ccScanDelayMs 40000
+open_scan_flow || bad "the capture screen did not mount (analyzing phase)"
+tap_shutter || bad "the shutter did not tap (analyzing phase)"
+if ! peek_text "Reading your plate" 8; then
+  tap_shutter || true
+  require_text "Reading your plate" 15
+fi
+ok "Analyzing is on screen"
+sleep 1
+shot_u72e SC-03 u72e-analyzing
+
+step "SC-03: Analyzing in dark (the same held scan)"
+sim_appearance dark
+sleep 3
+require_text "Reading your plate" 10
+shot_u72e SC-03 u72e-analyzing-dark
+sim_appearance light
+sleep 2
+
+step "SC-05: Describe estimating (frame 74), held by --ccScanDelayMs 40000"
+app_open "Today" 120 --ccFixtureCapture --ccScanScenario 200 --ccScanDelayMs 40000
+open_scan_flow || bad "the capture screen did not mount (estimating phase)"
+tap_describe_chip || bad "the Describe chip did not tap"
+require_text "$DESCRIBE_FIELD_LABEL" 15
+# The three suggestion chips append words to the field (no clipboard needed: the GitHub runner has
+# none), so the text is typed by the chip itself and Estimate is enabled.
+tap_label_xy "+ Amount" || bad "the '+ Amount' chip did not tap"
+sleep 1
+tap_label_xy "+ Brand" || bad "the '+ Brand' chip did not tap"
+sleep 1
+shot_u72e SC-05 u72e-describe-chips
+tap_label_xy "Estimate" || bad "Estimate did not tap"
+if ! peek_text "Reading your description" 8; then
+  tap_label_xy "Estimate" || true
+  require_text "Reading your description" 15
+fi
+ok "the estimating stage is on screen"
+sleep 1
+shot_u72e SC-05 u72e-describe-estimating
 
 step "put the Simulator back: terminate the app, light, contrast off"
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
