@@ -9,11 +9,22 @@ import { render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import type { TodayModel } from '../todayModel';
+import type { TodayModel, TodayModelDeps } from '../todayModel';
 
 const mockModels: TodayModel[] = [];
+const mockDeps: TodayModelDeps[] = [];
 const mockDispose = jest.fn();
 const mockListeners = new Set<() => void>();
+
+// The steps binding (U-91): the port factory is replaced so the route never loads the
+// Nitro-backed library; the service itself is a pure type-only module and runs for real.
+let mockPort: Record<string, unknown> | null = { authorizationStatusFor: () => 0 };
+jest.mock('../../../data/health/healthKitNative', () => ({
+  createNativeHealthKitPort: () => {
+    if (mockPort === null) throw new Error('no HealthKit native module');
+    return mockPort;
+  },
+}));
 
 type Deferred<T> = { promise: Promise<T>; resolve: (value: T) => void };
 function deferred<T>(): Deferred<T> {
@@ -68,6 +79,7 @@ jest.mock('../todayModel', () => {
         realDispose();
       };
       mockModels.push(model);
+      mockDeps.push(deps);
       return model;
     },
   };
@@ -94,9 +106,11 @@ async function flush() {
 
 beforeEach(() => {
   mockModels.length = 0;
+  mockDeps.length = 0;
   mockDispose.mockClear();
   mockListeners.clear();
   mockEnvironment = deferred();
+  mockPort = { authorizationStatusFor: () => 0 };
 });
 
 describe('TodayRoute lifecycle', () => {
@@ -123,5 +137,26 @@ describe('TodayRoute lifecycle', () => {
 
     expect(mockDispose).toHaveBeenCalledTimes(1);
     expect(mockListeners.size).toBe(0);
+  });
+
+  // U-91 (PL-13): the route binds the HealthKit service as the model's steps reader —
+  // TodayFlow.swift 29's parity. Without the native module the reader drops (the card's
+  // em dash), never a permission prompt.
+  it('binds the HealthKit service as the steps reader, and drops it without the native module', async () => {
+    mockEnvironment.resolve(environment);
+    const view = await render(inProvider(<TodayRoute />));
+    await waitFor(() => expect(screen.getByTestId('today.recentMeals')).toBeOnTheScreen());
+    const steps = mockDeps[0]?.steps;
+    expect(steps).toBeDefined();
+    expect(typeof steps?.requestAuthorizationIfNeeded).toBe('function');
+    expect(typeof steps?.enableBackgroundDeliveryIfAuthorized).toBe('function');
+    expect(typeof steps?.todayStepCount).toBe('function');
+    await view.unmount();
+
+    mockPort = null;
+    const second = await render(inProvider(<TodayRoute />));
+    await waitFor(() => expect(screen.getByTestId('today.recentMeals')).toBeOnTheScreen());
+    expect(mockDeps[1]?.steps).toBeUndefined();
+    await second.unmount();
   });
 });

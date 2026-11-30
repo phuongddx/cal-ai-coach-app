@@ -222,6 +222,7 @@ describe('TodayModel', () => {
 
     const steps: StepsReader = {
       requestAuthorizationIfNeeded: jest.fn(async () => true),
+      enableBackgroundDeliveryIfAuthorized: jest.fn(async () => undefined),
       todayStepCount: jest.fn(async () => 8421),
     };
     const model = createTodayModel(harness({ steps }).deps);
@@ -235,6 +236,7 @@ describe('TodayModel', () => {
   it('the Steps card says "Connect" when access was denied', async () => {
     const steps: StepsReader = {
       requestAuthorizationIfNeeded: jest.fn(async () => false),
+      enableBackgroundDeliveryIfAuthorized: jest.fn(async () => undefined),
       todayStepCount: jest.fn(async () => 0),
     };
     const model = createTodayModel(harness({ steps }).deps);
@@ -242,6 +244,32 @@ describe('TodayModel', () => {
     await model.loadStepsIfNeeded();
     expect(stepsDisplayValue(model.getSnapshot())).toBe('Connect');
     expect(steps.todayStepCount).not.toHaveBeenCalled();
+    expect(steps.enableBackgroundDeliveryIfAuthorized).not.toHaveBeenCalled();
+  });
+
+  // Swift TodayModel.loadStepsIfNeeded (TodayModel.swift 156-164): after the granted ask the
+  // background delivery is registered, then the count is read.
+  it('enables background delivery once between the granted ask and the step read', async () => {
+    const order: string[] = [];
+    const steps: StepsReader = {
+      requestAuthorizationIfNeeded: jest.fn(async () => {
+        order.push('ask');
+        return true;
+      }),
+      enableBackgroundDeliveryIfAuthorized: jest.fn(async () => {
+        order.push('background');
+      }),
+      todayStepCount: jest.fn(async () => {
+        order.push('read');
+        return 8421;
+      }),
+    };
+    const model = createTodayModel(harness({ steps }).deps);
+    await model.refresh();
+    await model.loadStepsIfNeeded();
+    expect(steps.enableBackgroundDeliveryIfAuthorized).toHaveBeenCalledTimes(1);
+    expect(order).toEqual(['ask', 'background', 'read']);
+    expect(stepsDisplayValue(model.getSnapshot())).toBe('8421');
   });
 
   it('the week strip is the last seven days, oldest first, ending today; day progress is the elapsed fraction', () => {
