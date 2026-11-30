@@ -44,6 +44,20 @@ export const HealthAuthorizationStatus = {
 } as const;
 export type HealthAuthorizationStatus = 2 | 1 | 0;
 
+/**
+ * Mirrors `AuthorizationRequestStatus` (0 unknown, 1 shouldRequest, 2 unnecessary) —
+ * HKAuthorizationRequestStatus, the ONLY decision source for a read-only type: Apple's
+ * `authorizationStatus(for:)` reports sharing (write) permission and never returns
+ * `.sharingAuthorized` for a read-only type. The deliberate deviation from Swift is
+ * recorded in `parity-detail/health.md`.
+ */
+export const HealthAuthorizationRequestStatus = {
+  unknown: 0,
+  shouldRequest: 1,
+  unnecessary: 2,
+} as const;
+export type HealthAuthorizationRequestStatus = 2 | 1 | 0;
+
 /** Mirrors `ComparisonPredicateOperator.equalTo`. */
 const EQUAL_TO = 4;
 /** Mirrors `UpdateFrequency.hourly` — stepCount's delivery is hourly-capped by the platform. */
@@ -80,6 +94,11 @@ export interface HealthKitNativePort {
     toShare: readonly string[];
     toRead: readonly string[];
   }): Promise<boolean>;
+  /** HKAuthorizationRequestStatus for the read: the read-only ask's decision source. */
+  getRequestStatusForAuthorization(types: {
+    toShare: readonly string[];
+    toRead: readonly string[];
+  }): Promise<HealthAuthorizationRequestStatus>;
   enableBackgroundDelivery(type: string, updateFrequency: number): Promise<boolean>;
   queryQuantitySamplesWithAnchor(
     type: string,
@@ -150,32 +169,50 @@ export function createHealthKitService(deps: HealthKitServiceDeps): HealthKitSer
   // The anchored query's anchor, kept across calls exactly like the Swift service does.
   let anchor: string | undefined;
 
-  const stepStatus = (): HealthAuthorizationStatus => native.authorizationStatusFor(STEP_TYPE);
+  /**
+   * HealthKit's authorization error codes (HKError.Code: 6 not-determined, 7 denied,
+   * 8 not-authorized) — the only failures a read may swallow as "no access decided yet";
+   * Nitro wrappers sometimes drop the code, so the message is the fallback.
+   */
+  const isAuthorizationError = (error: unknown): boolean => {
+    const code = (error as { code?: unknown } | null)?.code;
+    if (typeof code === 'number') return code >= 6 && code <= 8;
+    return error instanceof Error && /authoriz/i.test(error.message);
+  };
 
   return {
     /**
-     * JIT permission ask — only requests when not determined, never throws, false on
-     * denial. Asks to READ steps only: `toShare` stays empty (Swift passes `[]`).
+     * JIT permission ask — decides by `getRequestStatusForAuthorization`, NEVER by
+     * `authorizationStatusFor`: Apple's `authorizationStatus(for:)` reports sharing
+     * (write) permission and never returns `.sharingAuthorized` for a read-only type, so
+     * a read-only ask cannot read its own outcome (the Swift twin checks it anyway — the
+     * deliberate deviation is recorded in `parity-detail/health.md`). `unnecessary` —
+     * the user already decided, reads simply happen. `shouldRequest` — ask once;
+     * completing the ask is success whether the user allows or not (a denial shows empty
+     * reads, never an error). Never throws; false only when the status is unreadable or
+     * the ask fails. Asks to READ steps only: `toShare` stays empty (Swift passes `[]`).
      */
     async requestAuthorizationIfNeeded(): Promise<boolean> {
-      switch (stepStatus()) {
-        case HealthAuthorizationStatus.sharingAuthorized:
-          return true;
-        case HealthAuthorizationStatus.notDetermined:
-          try {
-            await native.requestAuthorization({ toShare: [], toRead: [STEP_TYPE] });
-          } catch {
-            return false;
-          }
-          return stepStatus() === HealthAuthorizationStatus.sharingAuthorized;
-        default:
-          return false;
+      try {
+        const status = await native.getRequestStatusForAuthorization({
+          toShare: [],
+          toRead: [STEP_TYPE],
+        });
+        if (status === HealthAuthorizationRequestStatus.unnecessary) return true;
+        if (status !== HealthAuthorizationRequestStatus.shouldRequest) return false;
+        await native.requestAuthorization({ toShare: [], toRead: [STEP_TYPE] });
+        return true;
+      } catch {
+        return false;
       }
     },
 
-    /** Hourly background delivery for steps within the platform's cap; `try?` parity. */
+    /**
+     * Hourly background delivery for steps within the platform's cap; `try?` parity. No
+     * sharing guard: the read-only grant is invisible to `authorizationStatus(for:)` (the
+     * deviation above), and the enable is best-effort (`try?`) either way.
+     */
     async enableBackgroundDeliveryIfAuthorized(): Promise<void> {
-      if (stepStatus() !== HealthAuthorizationStatus.sharingAuthorized) return;
       try {
         await native.enableBackgroundDelivery(STEP_TYPE, HOURLY);
       } catch {
@@ -183,18 +220,26 @@ export function createHealthKitService(deps: HealthKitServiceDeps): HealthKitSer
       }
     },
 
-    /** Midnight-to-now anchored step query; 0 while unauthorized. */
+    /**
+     * Midnight-to-now anchored step query. No sharing guard (the deviation above): the
+     * query runs and HealthKit answers with whatever the user allowed. An authorization
+     * error counts 0 (`try?` parity); any other error propagates.
+     */
     async todayStepCount(): Promise<number> {
-      if (stepStatus() !== HealthAuthorizationStatus.sharingAuthorized) return 0;
       const now = deps.now();
       const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const response = await native.queryQuantitySamplesWithAnchor(STEP_TYPE, {
-        anchor: anchor === undefined ? undefined : anchor,
-        limit: 0,
-        filter: { date: { startDate: start, endDate: now, strictStartDate: true } },
-      });
-      anchor = response.newAnchor;
-      return aggregateStepCount(response.samples);
+      try {
+        const response = await native.queryQuantitySamplesWithAnchor(STEP_TYPE, {
+          anchor: anchor === undefined ? undefined : anchor,
+          limit: 0,
+          filter: { date: { startDate: start, endDate: now, strictStartDate: true } },
+        });
+        anchor = response.newAnchor;
+        return aggregateStepCount(response.samples);
+      } catch (error) {
+        if (!isAuthorizationError(error)) throw error;
+        return 0;
+      }
     },
 
     /** The ONE seam that may save an energy sample — a confirmed entry type-checks it. */

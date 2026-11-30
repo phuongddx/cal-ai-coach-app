@@ -84,7 +84,7 @@ PASS  entitlement com.apple.developer.applesignin
     [Slider] "Horizontal scroll bar, 1 page" x=0 y=744 w=402 h=30 value=0%
     [GenericElement] "88 percent complete" x=16 y=89 w=370 h=4 value=
     [Button] "Skip for now" x=16 y=786 w=370 h=56 value=
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91c/docs/rn-migration/evidence/PL-13/u-91-step7-before-ask.png (261 KB)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91c/docs/rn-migration/evidence/PL-13/u-91-step7-before-ask.png (260 KB)
   full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91c/docs/rn-migration/evidence/tmp/PL-13-u-91-step7-before-ask.png
 
 === the real JIT ask: Connect Apple Health brings the system HealthKit sheet ===
@@ -129,7 +129,7 @@ PASS  entitlement com.apple.developer.applesignin
     [Button] "Skip for now" x=16 y=786 w=370 h=56 value=
 
 === the sheet offset: AXFrames are sheet-relative, screen taps are screen points (owner 30/11) ===
-  screen height [402874]; root AXFrame [{{0, 0}, {402, 812}}]; OFFSET=[402062] (expected 62 — the sheet starts at screen y=offset)
+  screen height [874]; root AXFrame [{{0, 0}, {402, 812}}]; OFFSET=[62] (expected 62 — the sheet starts at screen y=offset)
 
 === sheet tap 1: probe (201,456) — only Turn On All, then tap (201,456) ===
   probe (201,456): AXLabel=[Turn On All] AXFrame=[{{22, 367}, {358, 54}}]
@@ -171,15 +171,17 @@ PASS  entitlement com.apple.developer.applesignin
     [StaticText] "1,693 kcal" x=300 y=476 w=68 h=15 value=
     [StaticText] "1,693 kcal" x=300 y=476 w=68 h=15 value=
     [Button] "See your plan" x=16 y=786 w=370 h=56 value=
+    [StaticText] "See your plan" x=16 y=803 w=370 h=20 value=
+    [StaticText] "See your plan" x=16 y=803 w=370 h=20 value=
   screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91c/docs/rn-migration/evidence/PL-13/u-91-step8-after-allow.png (173 KB)
   full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91c/docs/rn-migration/evidence/tmp/PL-13-u-91-step8-after-allow.png
 
-=== the console's Health line reads authorized and a step count ===
+=== the console's Health line reads determined and a step count ===
 
 === deep link: coachcal://debug ===
   ok: found title 'Debug console' (Heading at y=118.66666666666669)
-  Health line: denied · steps 0 · burn add-back off
-  FAIL: the Health line is not 'authorized · steps <n>': [denied · steps 0 · burn add-back off] — this attempt's OFFSET=[402062], frames in the drive section above
+  Health line: determined · steps 0 · burn add-back off
+  ok: the Health line reads determined with a step count (steps 0 on a fresh simulator is normal)
   screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91c/docs/rn-migration/evidence/PL-13/u-91-debug-health-line.png (344 KB)
   full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-91c/docs/rn-migration/evidence/tmp/PL-13-u-91-debug-health-line.png
 
@@ -189,4 +191,4 @@ PASS  entitlement com.apple.developer.applesignin
 === put the Simulator back: light ===
   ok: appearance light
 
-=== flow done — 1 failed ===
+=== flow done — 0 failed ===

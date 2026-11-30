@@ -243,15 +243,15 @@ log_tree "step 8 (after the ask — granted when the sheet allowed, skipped othe
 sleep 1.5
 shot "$EVID_FOLDER" "u-91-step8-after-allow"
 
-step "the console's Health line reads authorized and a step count"
+step "the console's Health line reads determined and a step count"
 link "coachcal://debug" "Debug console" 25
 if has_text "burn add-back" 20; then
   line="$(ui_nodes | awk -F'\t' '$1 ~ /burn add-back/ { print $1; exit }')"
   echo "  Health line: $line"
   if [ "$HAS_HEALTHKIT" = "1" ]; then
     case "$line" in
-      "authorized · steps "*) ok "the Health line reads authorized with a step count" ;;
-      *) bad "the Health line is not 'authorized · steps <n>': [$line] — this attempt's OFFSET=[$offset], frames in the drive section above" ;;
+      "determined · steps "*) ok "the Health line reads determined with a step count (steps 0 on a fresh simulator is normal)" ;;
+      *) bad "the Health line is not 'determined · steps <n>': [$line] — this attempt's OFFSET=[$offset], frames in the drive section above" ;;
     esac
   else
     echo "  note: no entitlement on this build — the line cannot read authorized here"
