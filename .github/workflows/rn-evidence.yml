@@ -50,6 +50,12 @@ jobs:
       LC_ALL: en_US.UTF-8
       METRO_PORT: '8081'
       BUNDLE_ID: com.nextlabs.coachcal
+      # The build has no entitlements (CODE_SIGNING_ALLOWED=NO), so expo-notifications logs a Keychain error as
+      # soon as the app touches it (U-90). LogBox shows it as a toast over the bottom of the screen: in run
+      # 46395653449 the toast covered the shutter, the flow's tap opened the full-screen "Console Error" over
+      # the app and the scan never started. Metro inlines the value at bundle time;
+      # apps/mobile/src/debug/logBox.ts hides the overlay only, the Metro log keeps the line.
+      EXPO_PUBLIC_CC_LOG_BOX: 'off'
 
     steps:
       - name: Checkout
