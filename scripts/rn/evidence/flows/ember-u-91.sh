@@ -164,8 +164,8 @@ if [ "$HAS_HEALTHKIT" = "1" ]; then
   # x=201, y = 394, 565, 650, 750, 827. Every tap uses the centre of the AXFrame just read,
   # never a screenshot proportion; every tap is followed by a fresh probe (frames move).
 
-  frame_centre() { # AXFrame string -> "x y"
-    printf '%s' "$1" | awk '{ gsub(/[^0-9]/, " "); if (NF >= 4) printf "%d %d\n", $1 + $3 / 2, $2 + $4 / 2 }'
+  frame_centre() { # AXFrame string -> "x y" (floors; AXFrame carries fractions like 476.33333)
+    printf '%s' "$1" | awk '{ gsub(/[^0-9.]/, " "); if (NF >= 4) printf "%d %d\n", $1 + $3 / 2, $2 + $4 / 2 }'
   }
 
   probe_point() { # x y outfile
@@ -195,6 +195,7 @@ if [ "$HAS_HEALTHKIT" = "1" ]; then
 
   echo "  probe pass 1: the sheet as it stands"
   probe_point 201 394 "$TMP_DIR/point-394.json"
+  probe_point 201 455 "$TMP_DIR/point-455.json"
   probe_point 201 565 "$TMP_DIR/point-565.json"
   probe_point 201 650 "$TMP_DIR/point-650.json"
   probe_point 201 750 "$TMP_DIR/point-750.json"
@@ -203,15 +204,15 @@ if [ "$HAS_HEALTHKIT" = "1" ]; then
   sheet_driven=0
 
   step "sheet tap 1: Turn On All (its own AXFrame centre)"
-  if axe describe-ui --point 201,394 --udid "$UDID" > "$TMP_DIR/p-turn.json" 2>/dev/null && grep -q 'Turn On All' "$TMP_DIR/p-turn.json"; then
-    tap_frame_centre "$TMP_DIR/p-turn.json" && { sleep 1.5; sheet_driven=1; }
+  if axe describe-ui --point 201,455 --udid "$UDID" > "$TMP_DIR/p-turn.json" 2>/dev/null && [ "$(jq -r '.AXLabel // ""' "$TMP_DIR/p-turn.json" 2>/dev/null | head -1)" = "Turn On All" ]; then
+    tap_frame_centre "$TMP_DIR/p-turn.json" && sleep 1.5
   else
-    echo "  the probe at (201,394) does not read Turn On All — re-probing at (201,394) with the raw dump:"
+    echo "  the probe at (201,455) does not read the Turn On All element itself:"
     head -c 300 "$TMP_DIR/p-turn.json" 2>/dev/null || true
   fi
 
   step "sheet tap 2: the Steps switch, only if it still reads off"
-  if axe describe-ui --point 201,650 --udid "$UDID" > "$TMP_DIR/p-steps.json" 2>/dev/null && [ -s "$TMP_DIR/p-steps.json" ]; then
+  if axe describe-ui --point 201,500 --udid "$UDID" > "$TMP_DIR/p-steps.json" 2>/dev/null && [ -s "$TMP_DIR/p-steps.json" ]; then
     sv="$(jq -r '.AXValue // "?"' "$TMP_DIR/p-steps.json" 2>/dev/null | head -1)"
     sl="$(jq -r '.AXLabel // ""' "$TMP_DIR/p-steps.json" 2>/dev/null | head -1)"
     echo "  the element at (201,650): AXLabel=[$sl] AXValue=[$sv]"
@@ -224,10 +225,10 @@ if [ "$HAS_HEALTHKIT" = "1" ]; then
   fi
 
   step "sheet tap 3: Allow (only when its element reads enabled), at its own AXFrame centre"
-  if axe describe-ui --point 201,750 --udid "$UDID" > "$TMP_DIR/p-allow.json" 2>/dev/null && [ -s "$TMP_DIR/p-allow.json" ]; then
+  if axe describe-ui --point 201,686 --udid "$UDID" > "$TMP_DIR/p-allow.json" 2>/dev/null && [ -s "$TMP_DIR/p-allow.json" ]; then
     al="$(jq -r '.AXLabel // ""' "$TMP_DIR/p-allow.json" 2>/dev/null | head -1)"
-    ae="$(jq -r '.enabled // ""' "$TMP_DIR/p-allow.json" 2>/dev/null | head -1)"
-    echo "  the element at (201,750): AXLabel=[$al] enabled=[$ae]"
+    ae="$(jq -r '.enabled // "unreadable"' "$TMP_DIR/p-allow.json" 2>/dev/null | head -1)"
+    echo "  the element at (201,686): AXLabel=[$al] enabled=[$ae]"
     if [ "$al" = "Allow" ] && [ "$ae" = "true" ]; then
       tap_frame_centre "$TMP_DIR/p-allow.json" && sleep 1.5 && sheet_driven=1
     else
