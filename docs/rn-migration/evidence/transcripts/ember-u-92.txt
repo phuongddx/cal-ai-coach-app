@@ -52,16 +52,16 @@
   ok: found title 'Sign in to keep your diary safe' (Heading at y=354)
   ok: app is showing 'Sign in to keep your diary safe' (attempt 1)
   ok: the Apple button is drawn (the availability check asks for the capability, not an account)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/NW-01/u92-signin-entry.png (187 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/NW-01-u92-signin-entry.png
-  final size: 187 KB
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/NW-01/u92-signin-entry.png (189 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/tmp/NW-01-u92-signin-entry.png
+  final size: 189 KB
   ok: tap --label Continue with email
   ok: found text: We'll email you a 6-digit code
   ok: the address is in the field (paste, attempt 1)
   ok: the address stands in the field with the keyboard down
   ok: tap --label Send code
   ok: found text: Enter the code
-  code from the API log: 840972
+  code from the API log: 458757
   ok: six digits in, Verify enabled
   ok: tap --label Verify
   ok: found title 'Today' (Heading at y=318)
@@ -79,30 +79,30 @@
   ok: the sync card reads 'online'
   ok: the sync card reads 'last run synced'
   ok: the sync card reads 'outbox 0'
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/PL-04/u92-card-online-synced.png (367 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/PL-04-u92-card-online-synced.png
-  final size: 367 KB
-  ok: the signed-in user on the server: d63715d6-77ee-4128-82a0-cbde0da6e968
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/PL-04/u92-card-online-synced.png (363 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/tmp/PL-04-u92-card-online-synced.png
+  final size: 363 KB
+  ok: the signed-in user on the server: de55eed4-ff70-4406-b991-a13046f9751e
 
 === deep link: coachcal:/// ===
   ok: found title 'Today' (Heading at y=318)
 
 === phase 2 setup (PL-04): the spike seed puts meals A and C through the engine to the server ===
-  |  LOG  [spike] {"ts":"2026-11-30T08:33:18.183Z","item":"sync","event":"action-start","data":{"name":"seed"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:33:18.300Z","item":"sync","event":"seed","data":{"a":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","c":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","outbox":2}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:33:18.306Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:33:18.316Z","item":"sync","event":"action-done","data":{"name":"seed","status":"ok","summary":"Seeded A (Overnight oats) and C (Chicken rice bowl); outbox = 2"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:33:18.361Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:33:18.378Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:33:18.393Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:33:18.952Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:33:20.696Z","item":"sync","event":"action-start","data":{"name":"sync"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:33:20.718Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:33:20.750Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:33:20.780Z","item":"sync","event":"sync-finished","data":{"status":"synced","pushed":0,"pulled":0,"outbox":0,"cursor":45,"quarantined":0,"detail":null}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:33:20.780Z","item":"sync","event":"action-done","data":{"name":"sync","status":"ok","summary":"Sync synced: pushed 0, pulled 0, outbox = 0, cursor = 45"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:33:20.802Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:33:20.818Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:29:23.175Z","item":"sync","event":"action-start","data":{"name":"seed"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:29:23.288Z","item":"sync","event":"seed","data":{"a":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","c":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","outbox":2}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:29:23.295Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:29:23.313Z","item":"sync","event":"action-done","data":{"name":"seed","status":"ok","summary":"Seeded A (Overnight oats) and C (Chicken rice bowl); outbox = 2"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:29:23.360Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:29:23.377Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:29:23.395Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:29:23.906Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:29:25.549Z","item":"sync","event":"action-start","data":{"name":"sync"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:29:25.561Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:29:25.597Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:29:25.629Z","item":"sync","event":"sync-finished","data":{"status":"synced","pushed":0,"pulled":0,"outbox":0,"cursor":2,"quarantined":0,"detail":null}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:29:25.629Z","item":"sync","event":"action-done","data":{"name":"sync","status":"ok","summary":"Sync synced: pushed 0, pulled 0, outbox = 0, cursor = 2"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:29:25.653Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:29:25.670Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
   ok: the server holds A and C (2)
   ok: the app outbox drained (0)
 
@@ -110,8 +110,8 @@
 
 === deep link: coachcal://diary ===
   ok: the diary sheet is open at the large detent
-  tap 'add, Add dinner' () at (201, 565) from frame x=16 y=544.33333396911621 w=370 h=43
-  ok: tap at (201, 565)
+  tap 'add, Add dinner' () at (201, 554) from frame x=16 y=532.66667747497559 w=370 h=43
+  ok: tap at (201, 554)
   ok: found text: Add food
   tap 'Search' () at (295, 321) from frame x=205 y=271 w=181 h=100.33333587646484
   ok: tap at (295, 321)
@@ -121,14 +121,10 @@
   ok: found text: Results for
   tap 'Add food, White Rice, Cooked' (Button) at (201, 407) from frame x=29 y=377.66666030883789 w=344 h=60
   ok: tap at (201, 407)
-  FAIL: text not found within 8s: Per 100 g values
-  (attempt 1: the manual sheet did not open — re-tapping the row)
-  tap 'Add food, White Rice, Cooked' (Button) at (201, 407) from frame x=29 y=377.66666030883789 w=344 h=60
-  ok: tap at (201, 407)
   ok: found text: Per 100 g values
   ok: the manual sheet opens at kcal 260
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/PL-04/u92-manual-sheet.png (112 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/PL-04-u92-manual-sheet.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/PL-04/u92-manual-sheet.png (112 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/tmp/PL-04-u92-manual-sheet.png
   final size: 112 KB
   tap 'Add to Dinner' (Button) at (201, 279) from frame x=16 y=251.33332824707031 w=370 h=56
   ok: tap at (201, 279)
@@ -138,14 +134,14 @@
 
 === deep link: coachcal://debug ===
   ok: found title 'Debug console' (Heading at y=118.66666666666669)
-  sync card: online · last run synced · outbox 0 · cursor 46 · quarantined 0 · meals 10
+  sync card: online · last run synced · outbox 0 · cursor 3 · quarantined 0 · meals 10
   ok: the sync card reads 'online'
   ok: the sync card reads 'outbox 0'
   ok: the sync card reads 'cursor'
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/DB-02/u92-card-after-write.png (315 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/DB-02-u92-card-after-write.png
-  final size: 315 KB
-  ok: the row is on the server: {"v":1,"meal":{"id":"bc29afde-67fb-4e6b-9133-dfb861c278f5","eatenAt":"2026-11-30T08:34:33.640Z","name":"White Rice, Cook
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/DB-02/u92-card-after-write.png (321 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/tmp/DB-02-u92-card-after-write.png
+  final size: 321 KB
+  ok: the row is on the server: {"v":1,"meal":{"id":"c454e569-e8d5-4a7c-a02d-1bfc3b6f04ff","eatenAt":"2026-11-30T20:30:18.280Z","name":"White Rice, Cook
   ok: the server holds the diary row of the signed-in user (A, C, White Rice) (3)
 
 === phase 2 (PL-05, --ccForceOffline): the card reads forced offline; a write stays pending ===
@@ -158,26 +154,27 @@
 === deep link: coachcal://debug ===
   ok: found title 'Debug console' (Heading at y=118.66666666666669)
   ok: the launch argument --ccForceOffline is read: the flags card switch reads on
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/PL-05/u92-flags-force-offline.png (342 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/PL-05-u92-flags-force-offline.png
-  final size: 342 KB
-  sync card: forced offline · last run offline · outbox 0 · cursor 46 · quarantined 0 · meals 10
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/PL-05/u92-flags-force-offline.png (340 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/tmp/PL-05-u92-flags-force-offline.png
+  final size: 340 KB
+  sync card: forced offline · last run offline · outbox 0 · cursor 3 · quarantined 0 · meals 10
   ok: the sync card reads 'forced offline'
-  |  LOG  [spike] {"ts":"2026-11-30T08:36:11.946Z","item":"sync","event":"action-start","data":{"name":"edit-meal"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:36:11.990Z","item":"sync","event":"edit-meal","data":{"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","kcal":450,"updatedAt":1796027771961,"outbox":1}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:36:12.016Z","item":"sync","event":"action-done","data":{"name":"edit-meal","status":"ok","summary":"Edited A to 450 kcal; outbox = 1"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:36:12.058Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:36:12.075Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:36:12.091Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:36:12.552Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  sync card: forced offline · last run offline · outbox 1 · cursor 46 · quarantined 0 · meals 10
+  |  LOG  [spike] {"ts":"2026-11-30T20:31:48.659Z","item":"sync","event":"action-start","data":{"name":"edit-meal"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:31:48.710Z","item":"sync","event":"edit-meal","data":{"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","kcal":450,"updatedAt":1796070708693,"outbox":1}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:31:48.736Z","item":"sync","event":"action-done","data":{"name":"edit-meal","status":"ok","summary":"Edited A to 450 kcal; outbox = 1"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:31:48.781Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:31:48.797Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:31:48.811Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:31:49.288Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  sync card: forced offline · last run offline · outbox 1 · cursor 3 · quarantined 0 · meals 10
   ok: the sync card reads 'forced offline'
   ok: the sync card reads 'outbox 1'
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/PL-04/u92-card-forced-offline-outbox1.png (373 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/PL-04-u92-card-forced-offline-outbox1.png
-  final size: 373 KB
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/PL-04/u92-card-forced-offline-outbox1.png (357 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/tmp/PL-04-u92-card-forced-offline-outbox1.png
+  final size: 357 KB
+  card before the flagged relaunch: forced offline · last run offline · outbox 1 · cursor 3 · quarantined 0 · meals 10
 
-=== phase 2: the pending write across a relaunch with the flag (an app defect named) ===
+=== phase 2: the pending write across a relaunch with the flag (the flag holds at the app-start boundary) ===
 
 === relaunching the app with arguments: --ccForceOffline ===
   ok: found title 'Today' (Heading at y=163.33332824707031)
@@ -185,14 +182,14 @@
 
 === deep link: coachcal://debug ===
   ok: found title 'Debug console' (Heading at y=118.66666666666669)
-  sync card: forced offline · last run offline · outbox 0 · cursor 47 · quarantined 0 · meals 10
+  sync card: forced offline · last run offline · outbox 1 · cursor 3 · quarantined 0 · meals 10
   ok: the sync card reads 'forced offline'
-  ok: PL-04 app defect named: the relaunch drained the pending op before the flag landed
-    applyForcedOffline (apps/mobile/src/platform/rootRuntime.ts:22-25) resolves async and
-    races the app-start trigger's first sync: the op pushed while the flag was landing
-    (the cursor advanced under the flagged relaunch). The flag itself persists — the card
-    reads forced offline — but the no-request-under-flag guarantee does not hold at the
-    app-start boundary. Stays open for its own unit.
+  ok: PL-04: the op stayed pending across the relaunch with --ccForceOffline (outbox 1, cursor unchanged)
+    before the relaunch: forced offline · last run offline · outbox 1 · cursor 3 · quarantined 0 · meals 10
+    after the relaunch:  forced offline · last run offline · outbox 1 · cursor 3 · quarantined 0 · meals 10
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/PL-04/u92-card-flagged-relaunch.png (363 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/tmp/PL-04-u92-card-flagged-relaunch.png
+  final size: 363 KB
 
 === phase 2: a relaunch without the flag drains it (the app-start trigger) ===
 
@@ -202,34 +199,34 @@
 
 === deep link: coachcal://debug ===
   ok: found title 'Debug console' (Heading at y=118.66666666666669)
-  sync card: online · last run synced · outbox 0 · cursor 47 · quarantined 0 · meals 10
+  sync card: online · last run synced · outbox 0 · cursor 4 · quarantined 0 · meals 10
   ok: the sync card reads 'online'
   ok: the sync card reads 'outbox 0'
   ok: PL-04: the app-start trigger drained the pending op (cursor advanced, outbox 0)
 
 === phase 2: the foreground trigger drains a write written while force-offline was on ===
-  |  LOG  [spike] {"ts":"2026-11-30T08:37:27.235Z","item":"sync","event":"action-start","data":{"name":"force-offline"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:37:27.253Z","item":"sync","event":"force-offline","data":{"forcedOffline":true}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:37:27.254Z","item":"sync","event":"action-done","data":{"name":"force-offline","status":"ok","summary":"Forced offline: isOnline() = false, the server is untouched"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:37:27.351Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:37:27.376Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:37:27.392Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:37:29.697Z","item":"sync","event":"action-start","data":{"name":"edit-meal"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:37:29.726Z","item":"sync","event":"edit-meal","data":{"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","kcal":450,"updatedAt":1796027849712,"outbox":1}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:37:29.752Z","item":"sync","event":"action-done","data":{"name":"edit-meal","status":"ok","summary":"Edited A to 450 kcal; outbox = 1"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:37:29.790Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:37:29.808Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:37:29.824Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:37:30.292Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  sync card: forced offline · last run offline · outbox 1 · cursor 47 · quarantined 0 · meals 10
+  |  LOG  [spike] {"ts":"2026-11-30T20:33:05.989Z","item":"sync","event":"action-start","data":{"name":"force-offline"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:33:06.013Z","item":"sync","event":"force-offline","data":{"forcedOffline":true}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:33:06.013Z","item":"sync","event":"action-done","data":{"name":"force-offline","status":"ok","summary":"Forced offline: isOnline() = false, the server is untouched"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:33:06.083Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:33:06.098Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:33:06.113Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:33:08.373Z","item":"sync","event":"action-start","data":{"name":"edit-meal"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:33:08.408Z","item":"sync","event":"edit-meal","data":{"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","kcal":450,"updatedAt":1796070788391,"outbox":1}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:33:08.435Z","item":"sync","event":"action-done","data":{"name":"edit-meal","status":"ok","summary":"Edited A to 450 kcal; outbox = 1"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:33:08.464Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:33:08.480Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:33:08.494Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:33:09.007Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  sync card: forced offline · last run offline · outbox 1 · cursor 4 · quarantined 0 · meals 10
   ok: the sync card reads 'forced offline'
   ok: the sync card reads 'outbox 1'
-  |  LOG  [spike] {"ts":"2026-11-30T08:37:33.739Z","item":"sync","event":"action-start","data":{"name":"force-online"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:37:33.757Z","item":"sync","event":"force-online","data":{"forcedOffline":false}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:37:33.757Z","item":"sync","event":"action-done","data":{"name":"force-online","status":"ok","summary":"Back online: isOnline() follows the network again"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:37:33.820Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:37:33.835Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:37:33.851Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:33:12.237Z","item":"sync","event":"action-start","data":{"name":"force-online"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:33:12.263Z","item":"sync","event":"force-online","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:33:12.263Z","item":"sync","event":"action-done","data":{"name":"force-online","status":"ok","summary":"Back online: isOnline() follows the network again"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:33:12.326Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:33:12.341Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:33:12.356Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
   backgrounding the app (axe button home)
   ok: home pressed — the app is in the background
 
@@ -237,7 +234,7 @@
 
 === deep link: coachcal://debug ===
   ok: found title 'Debug console' (Heading at y=118.66666666666669)
-  sync card: online · last run synced · outbox 0 · cursor 48 · quarantined 0 · meals 10
+  sync card: online · last run synced · outbox 0 · cursor 5 · quarantined 0 · meals 10
   ok: the sync card reads 'online'
   ok: the sync card reads 'outbox 0'
   ok: PL-04: the foreground trigger fired and drained the pending op
@@ -250,158 +247,158 @@
   ok: found title 'Today' (Heading at y=318)
 
 === phase 3 (DB-03, last writer wins): a server-side SQL change is pulled and applied ===
-  ok: server C before: {"v":1,"meal":{"id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","eatenAt":"2026-11-30T05:40:00.000Z","name":"Chicken rice bow
+  ok: server C before: {"v":1,"meal":{"id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","eatenAt":"2026-12-01T05:40:00.000Z","name":"Chicken rice bow
 UPDATE 1
   ok: server-side SQL write on cccccccc-cccc-4ccc-8ccc-cccccccccccc: name 'C renamed on the server (SQL)', kcal 777, server_version bumped
-  |  LOG  [spike] {"ts":"2026-11-30T08:38:53.638Z","item":"sync","event":"action-start","data":{"name":"sync"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:38:53.642Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:38:53.722Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:38:53.796Z","item":"sync","event":"sync-finished","data":{"status":"synced","pushed":0,"pulled":1,"outbox":0,"cursor":49,"quarantined":0,"detail":null}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:38:53.796Z","item":"sync","event":"action-done","data":{"name":"sync","status":"ok","summary":"Sync synced: pushed 0, pulled 1, outbox = 0, cursor = 49"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:38:53.832Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:38:53.848Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:26.264Z","item":"sync","event":"action-start","data":{"name":"sync"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:26.267Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:26.284Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:26.366Z","item":"sync","event":"sync-finished","data":{"status":"synced","pushed":0,"pulled":1,"outbox":0,"cursor":6,"quarantined":0,"detail":null}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:26.366Z","item":"sync","event":"action-done","data":{"name":"sync","status":"ok","summary":"Sync synced: pushed 0, pulled 1, outbox = 0, cursor = 6"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:26.395Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:26.412Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
   ok: the store holds the server's version of C (last writer wins) (C renamed on the server (SQL) | 777)
-  ok: server C after: {"v":1,"meal":{"id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","eatenAt":"2026-11-30T05:40:00.000Z","name":"C renamed on the server (SQL)","kcal
-  sync card: online · last run synced · outbox 0 · cursor 49 · quarantined 0 · meals 10
+  ok: server C after: {"v":1,"meal":{"id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","eatenAt":"2026-12-01T05:40:00.000Z","name":"C renamed on the server (SQL)","kcal
+  sync card: online · last run synced · outbox 0 · cursor 6 · quarantined 0 · meals 10
   ok: the sync card reads 'online'
   ok: the sync card reads 'outbox 0'
   ok: the sync card reads 'cursor'
 
 === phase 4 (BE-07): a losing push applies the record the server returns; the outbox empties ===
-  |  LOG  [spike] {"ts":"2026-11-30T08:38:58.004Z","item":"sync","event":"action-start","data":{"name":"force-offline"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:38:58.032Z","item":"sync","event":"force-offline","data":{"forcedOffline":true}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:38:58.032Z","item":"sync","event":"action-done","data":{"name":"force-offline","status":"ok","summary":"Forced offline: isOnline() = false, the server is untouched"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:38:58.100Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:38:58.117Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:38:58.132Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:00.455Z","item":"sync","event":"action-start","data":{"name":"edit-meal"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:00.480Z","item":"sync","event":"edit-meal","data":{"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","kcal":450,"updatedAt":1796027940468,"outbox":1}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:00.506Z","item":"sync","event":"action-done","data":{"name":"edit-meal","status":"ok","summary":"Edited A to 450 kcal; outbox = 1"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:00.538Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:00.555Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:00.574Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:01.058Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  sync card: forced offline · last run offline · outbox 1 · cursor 49 · quarantined 0 · meals 10
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:30.416Z","item":"sync","event":"action-start","data":{"name":"force-offline"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:30.442Z","item":"sync","event":"force-offline","data":{"forcedOffline":true}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:30.442Z","item":"sync","event":"action-done","data":{"name":"force-offline","status":"ok","summary":"Forced offline: isOnline() = false, the server is untouched"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:30.505Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:30.519Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:30.533Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:32.809Z","item":"sync","event":"action-start","data":{"name":"edit-meal"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:32.834Z","item":"sync","event":"edit-meal","data":{"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","kcal":450,"updatedAt":1796070872823,"outbox":1}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:32.859Z","item":"sync","event":"action-done","data":{"name":"edit-meal","status":"ok","summary":"Edited A to 450 kcal; outbox = 1"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:32.891Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:32.908Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:32.924Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:33.393Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  sync card: forced offline · last run offline · outbox 1 · cursor 6 · quarantined 0 · meals 10
   ok: the sync card reads 'forced offline'
   ok: the sync card reads 'outbox 1'
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:04.496Z","item":"sync","event":"action-start","data":{"name":"force-online"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:04.522Z","item":"sync","event":"force-online","data":{"forcedOffline":false}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:04.522Z","item":"sync","event":"action-done","data":{"name":"force-online","status":"ok","summary":"Back online: isOnline() follows the network again"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:04.599Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:04.616Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:04.631Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:36.646Z","item":"sync","event":"action-start","data":{"name":"force-online"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:36.670Z","item":"sync","event":"force-online","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:36.671Z","item":"sync","event":"action-done","data":{"name":"force-online","status":"ok","summary":"Back online: isOnline() follows the network again"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:36.734Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:36.749Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:36.764Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
 UPDATE 1
   ok: server-side SQL write on aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa: name 'A won on the server (SQL)', kcal 777, server_version bumped
   ok: the server now holds a newer A (the app's offline edit will lose)
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:07.093Z","item":"sync","event":"action-start","data":{"name":"sync"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:07.108Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:07.148Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:07.188Z","item":"sync","event":"sync-finished","data":{"status":"synced","pushed":1,"pulled":1,"outbox":0,"cursor":50,"quarantined":0,"detail":null}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:07.188Z","item":"sync","event":"action-done","data":{"name":"sync","status":"ok","summary":"Sync synced: pushed 1, pulled 1, outbox = 0, cursor = 50"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:07.211Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:07.226Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:39.179Z","item":"sync","event":"action-start","data":{"name":"sync"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:39.191Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:39.228Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:39.267Z","item":"sync","event":"sync-finished","data":{"status":"synced","pushed":1,"pulled":1,"outbox":0,"cursor":7,"quarantined":0,"detail":null}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:39.267Z","item":"sync","event":"action-done","data":{"name":"sync","status":"ok","summary":"Sync synced: pushed 1, pulled 1, outbox = 0, cursor = 7"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:39.289Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:34:39.304Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
   ok: the losing push: the local row of A holds the record the server returned (A won on the server (SQL) | 777)
   ok: the losing push: the outbox is empty (0)
   ok: the server row of A is the winner (1)
-  sync card: online · last run synced · outbox 0 · cursor 50 · quarantined 0 · meals 10
+  sync card: online · last run synced · outbox 0 · cursor 7 · quarantined 0 · meals 10
   ok: the sync card reads 'online'
   ok: the sync card reads 'outbox 0'
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/BE-07/u92-card-after-losing-push.png (378 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/BE-07-u92-card-after-losing-push.png
-  final size: 378 KB
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/BE-07/u92-card-after-losing-push.png (379 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/tmp/BE-07-u92-card-after-losing-push.png
+  final size: 379 KB
   ok: BE-07 with the client proven (the curl half is the e2e-sync.sh transcript of the fresh cluster)
 
 === deep link: coachcal:/// ===
   ok: found title 'Today' (Heading at y=318)
 
 === phase 3 (DB-03, the pending-intent skip): an op quarantined by five failed pushes ===
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:41.423Z","item":"sync","event":"action-start","data":{"name":"force-offline"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:41.432Z","item":"sync","event":"force-offline","data":{"forcedOffline":true}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:41.432Z","item":"sync","event":"action-done","data":{"name":"force-offline","status":"ok","summary":"Forced offline: isOnline() = false, the server is untouched"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:41.565Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:41.591Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:41.608Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:43.846Z","item":"sync","event":"action-start","data":{"name":"edit-meal"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:43.870Z","item":"sync","event":"edit-meal","data":{"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","kcal":450,"updatedAt":1796027983859,"outbox":1}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:43.895Z","item":"sync","event":"action-done","data":{"name":"edit-meal","status":"ok","summary":"Edited A to 450 kcal; outbox = 1"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:43.928Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:43.946Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:43.961Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:44.437Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  sync card: forced offline · last run offline · outbox 1 · cursor 50 · quarantined 0 · meals 10
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:10.331Z","item":"sync","event":"action-start","data":{"name":"force-offline"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:10.348Z","item":"sync","event":"force-offline","data":{"forcedOffline":true}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:10.349Z","item":"sync","event":"action-done","data":{"name":"force-offline","status":"ok","summary":"Forced offline: isOnline() = false, the server is untouched"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:10.427Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:10.446Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:10.461Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:12.734Z","item":"sync","event":"action-start","data":{"name":"edit-meal"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:12.770Z","item":"sync","event":"edit-meal","data":{"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","kcal":450,"updatedAt":1796070912756,"outbox":1}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:12.796Z","item":"sync","event":"action-done","data":{"name":"edit-meal","status":"ok","summary":"Edited A to 450 kcal; outbox = 1"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:12.827Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:12.842Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:12.857Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:13.346Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  sync card: forced offline · last run offline · outbox 1 · cursor 7 · quarantined 0 · meals 10
   ok: the sync card reads 'forced offline'
   ok: the sync card reads 'outbox 1'
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:47.850Z","item":"sync","event":"action-start","data":{"name":"force-online"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:47.877Z","item":"sync","event":"force-online","data":{"forcedOffline":false}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:47.877Z","item":"sync","event":"action-done","data":{"name":"force-online","status":"ok","summary":"Back online: isOnline() follows the network again"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:47.943Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:47.959Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:47.975Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:16.600Z","item":"sync","event":"action-start","data":{"name":"force-online"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:16.619Z","item":"sync","event":"force-online","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:16.619Z","item":"sync","event":"action-done","data":{"name":"force-online","status":"ok","summary":"Back online: isOnline() follows the network again"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:16.682Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:16.697Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:16.711Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
   ok: the API process is down — pushes now fail as network errors (PostgreSQL stays up)
   dispatch attempt 1 (the engine counts one attempt per failed push)
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:53.402Z","item":"sync","event":"action-start","data":{"name":"sync"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:53.413Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:53.447Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:53.483Z","item":"sync","event":"sync-finished","data":{"status":"retryScheduled","pushed":0,"pulled":0,"outbox":1,"cursor":50,"quarantined":0,"detail":"network request failed"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:53.484Z","item":"sync","event":"action-done","data":{"name":"sync","status":"partial","summary":"Sync retryScheduled: pushed 0, pulled 0, outbox = 1, cursor = 50"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:53.509Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:53.524Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:22.126Z","item":"sync","event":"action-start","data":{"name":"sync"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:22.140Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:22.191Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:22.224Z","item":"sync","event":"sync-finished","data":{"status":"retryScheduled","pushed":0,"pulled":0,"outbox":1,"cursor":7,"quarantined":0,"detail":"network request failed"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:22.225Z","item":"sync","event":"action-done","data":{"name":"sync","status":"partial","summary":"Sync retryScheduled: pushed 0, pulled 0, outbox = 1, cursor = 7"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:22.248Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:22.263Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
   dispatch attempt 2 (the engine counts one attempt per failed push)
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:58.831Z","item":"sync","event":"action-start","data":{"name":"sync"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:58.841Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:58.874Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:58.903Z","item":"sync","event":"sync-finished","data":{"status":"retryScheduled","pushed":0,"pulled":0,"outbox":1,"cursor":50,"quarantined":0,"detail":"network request failed"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:58.903Z","item":"sync","event":"action-done","data":{"name":"sync","status":"partial","summary":"Sync retryScheduled: pushed 0, pulled 0, outbox = 1, cursor = 50"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:58.924Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:39:58.940Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:27.532Z","item":"sync","event":"action-start","data":{"name":"sync"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:27.545Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:27.583Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:27.611Z","item":"sync","event":"sync-finished","data":{"status":"retryScheduled","pushed":0,"pulled":0,"outbox":1,"cursor":7,"quarantined":0,"detail":"network request failed"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:27.611Z","item":"sync","event":"action-done","data":{"name":"sync","status":"partial","summary":"Sync retryScheduled: pushed 0, pulled 0, outbox = 1, cursor = 7"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:27.632Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:27.646Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
   dispatch attempt 3 (the engine counts one attempt per failed push)
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:06.402Z","item":"sync","event":"action-start","data":{"name":"sync"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:06.414Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:06.453Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:06.484Z","item":"sync","event":"sync-finished","data":{"status":"retryScheduled","pushed":0,"pulled":0,"outbox":1,"cursor":50,"quarantined":0,"detail":"network request failed"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:06.484Z","item":"sync","event":"action-done","data":{"name":"sync","status":"partial","summary":"Sync retryScheduled: pushed 0, pulled 0, outbox = 1, cursor = 50"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:06.507Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:06.524Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:34.959Z","item":"sync","event":"action-start","data":{"name":"sync"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:34.973Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:35.010Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:35.039Z","item":"sync","event":"sync-finished","data":{"status":"retryScheduled","pushed":0,"pulled":0,"outbox":1,"cursor":7,"quarantined":0,"detail":"network request failed"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:35.039Z","item":"sync","event":"action-done","data":{"name":"sync","status":"partial","summary":"Sync retryScheduled: pushed 0, pulled 0, outbox = 1, cursor = 7"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:35.065Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:35.081Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
   dispatch attempt 4 (the engine counts one attempt per failed push)
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:18.302Z","item":"sync","event":"action-start","data":{"name":"sync"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:18.317Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:18.417Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:18.450Z","item":"sync","event":"sync-finished","data":{"status":"retryScheduled","pushed":0,"pulled":0,"outbox":1,"cursor":50,"quarantined":1,"detail":"network request failed"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:18.451Z","item":"sync","event":"action-done","data":{"name":"sync","status":"partial","summary":"Sync retryScheduled: pushed 0, pulled 0, outbox = 1, cursor = 50"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:18.475Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:18.494Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:46.366Z","item":"sync","event":"action-start","data":{"name":"sync"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:46.381Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:46.423Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:46.454Z","item":"sync","event":"sync-finished","data":{"status":"retryScheduled","pushed":0,"pulled":0,"outbox":1,"cursor":7,"quarantined":1,"detail":"network request failed"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:46.455Z","item":"sync","event":"action-done","data":{"name":"sync","status":"partial","summary":"Sync retryScheduled: pushed 0, pulled 0, outbox = 1, cursor = 7"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:46.474Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:46.489Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
   dispatch attempt 5 (the engine counts one attempt per failed push)
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:22.800Z","item":"sync","event":"action-start","data":{"name":"sync"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:22.810Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:22.844Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:22.875Z","item":"sync","event":"sync-finished","data":{"status":"retryScheduled","pushed":0,"pulled":0,"outbox":1,"cursor":50,"quarantined":1,"detail":"network request failed"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:22.875Z","item":"sync","event":"action-done","data":{"name":"sync","status":"partial","summary":"Sync retryScheduled: pushed 0, pulled 0, outbox = 1, cursor = 50"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:22.896Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:40:22.912Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:50.769Z","item":"sync","event":"action-start","data":{"name":"sync"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:50.780Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:50.815Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:50.847Z","item":"sync","event":"sync-finished","data":{"status":"retryScheduled","pushed":0,"pulled":0,"outbox":1,"cursor":7,"quarantined":1,"detail":"network request failed"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:50.847Z","item":"sync","event":"action-done","data":{"name":"sync","status":"partial","summary":"Sync retryScheduled: pushed 0, pulled 0, outbox = 1, cursor = 7"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:50.867Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:35:50.884Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
 
 === deep link: coachcal://debug ===
   ok: found title 'Debug console' (Heading at y=118.66666666666669)
-  sync card: online · last run retryScheduled · outbox 1 · cursor 50 · quarantined 1 · meals 10
+  sync card: online · last run retryScheduled · outbox 1 · cursor 7 · quarantined 1 · meals 10
   ok: the sync card reads 'quarantined 1'
   ok: the op of A is quarantined in the store after five failed dispatches (1)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/DB-02/u92-card-quarantined.png (385 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/DB-02-u92-card-quarantined.png
-  final size: 385 KB
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/DB-02/u92-card-quarantined.png (387 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/tmp/DB-02-u92-card-quarantined.png
+  final size: 387 KB
   ok: the API is back up
 
 === phase 3 (DB-03): the pull delivers the newer server row of A but must not replace it ===
 UPDATE 1
   ok: server-side SQL write on aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa: name 'A renamed on the server (SQL)', kcal 888, server_version bumped
-  |  LOG  [spike] {"ts":"2026-11-30T08:41:06.667Z","item":"sync","event":"action-start","data":{"name":"sync"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:41:06.682Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:41:06.728Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:41:06.882Z","item":"sync","event":"sync-finished","data":{"status":"synced","pushed":0,"pulled":1,"outbox":1,"cursor":51,"quarantined":1,"detail":null}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:41:06.882Z","item":"sync","event":"action-done","data":{"name":"sync","status":"ok","summary":"Sync synced: pushed 0, pulled 1, outbox = 1, cursor = 51"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:41:06.908Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
-  |  LOG  [spike] {"ts":"2026-11-30T08:41:06.924Z","item":"widget","event":"widget-publish","data":{"date":"2026-11-30","entries":2,"nextEntryAt":"2026-11-30T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:36:30.572Z","item":"sync","event":"action-start","data":{"name":"sync"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:36:30.588Z","item":"sync","event":"sync-started","data":{"forcedOffline":false}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:36:30.630Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:36:30.688Z","item":"sync","event":"sync-finished","data":{"status":"synced","pushed":0,"pulled":1,"outbox":1,"cursor":8,"quarantined":1,"detail":null}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:36:30.689Z","item":"sync","event":"action-done","data":{"name":"sync","status":"ok","summary":"Sync synced: pushed 0, pulled 1, outbox = 1, cursor = 8"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:36:30.711Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
+  |  LOG  [spike] {"ts":"2026-11-30T20:36:30.727Z","item":"widget","event":"widget-publish","data":{"date":"2026-12-01","entries":2,"nextEntryAt":"2026-12-01T17:00:00.000Z"}}
   ok: the pending-intent skip: the local row of A keeps the local edit (450, not the server rename) (A won on the server (SQL) | 450)
   ok: the server row of A holds the SQL write (1)
-  sync card: online · last run synced · outbox 1 · cursor 51 · quarantined 1 · meals 10
+  sync card: online · last run synced · outbox 1 · cursor 8 · quarantined 1 · meals 10
   ok: the sync card reads 'online'
   ok: the sync card reads 'quarantined 1'
   ok: DB-03: both halves proven (LWW applied on C, the pending-intent skip held on A)
@@ -414,35 +411,30 @@ UPDATE 1
   ok: app is showing 'Today' (attempt 1)
   ok: tap --label Scan food
   ok: found text: Fit the whole plate in the frame
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/NW-01/u92-capture.png (143 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/NW-01-u92-capture.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/NW-01/u92-capture.png (143 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/tmp/NW-01-u92-capture.png
   final size: 143 KB
   (the capture controls are not in the tree — the screen-fraction shutter tap)
   ok: tap at (201, 807)
   ok: found text: kcal
-  ok: the review shows the server's estimate; kcal labels on screen: 464 kcal 
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/NW-01/u92-review.png (226 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/NW-01-u92-review.png
-  final size: 226 KB
-  note (NW-01): the API log holds no request line — the API logs none (only [otp] codes and
-  500 INTERNAL lines); the request is proven by the persisted scan rows below.
-  scan_items kcal of the latest scan: 
-  note (NW-01 gap, named): no scan row on the server — --ccFixtureCapture couples the capture
-  seam to the fixture scan client (createScanApi, apps/mobile/src/platform/appEnvironmentDeps.ts
-  lines 18-24: scanScenario OR fixtureCapture both return the FixtureScanApi), so the review
-  above is the fixture response and the live client is unreachable on this Simulator (the
-  camera has no feed without the fixture seam). The live-API half of NW-01 stays covered by
-  the API suites and the smoke scripts; the row keeps its gap named.
+  ok: the review shows the server's estimate; kcal labels on screen: 163 kcal
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/NW-01/u92-review.png (228 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/tmp/NW-01-u92-review.png
+  final size: 228 KB
+  scan_items kcal of the latest scan: 163 
+  API log lines before the scan: 10, after: 10
+  note (NW-01): the API log gained no line during the scan — the API logs no request lines.
+  ok: NW-01: the live API answered — every kcal on the review equals the kcal the server persisted (scan_items)
   tap label prefix (last) Save to
   tap at (201, 830)
   ok: tap at (201, 830)
   ok: found text: Saved to
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/NW-01/u92-saved.png (277 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/NW-01-u92-saved.png
-  final size: 277 KB
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/NW-01/u92-saved.png (279 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/tmp/NW-01-u92-saved.png
+  final size: 279 KB
 
 === phase 6 (NW-04): delete account — the server rows go, the session goes, the store is wiped ===
-  ok: server rows before the deletion: diary 4, scans 0, sessions 1
+  ok: server rows before the deletion: diary 4, scans 1, sessions 1
 
 === deep link: coachcal://settings ===
   ok: found text: Plans are not available in this build.
@@ -450,8 +442,8 @@ UPDATE 1
   tap at (201, 618)
   ok: tap at (201, 618)
   ok: found text: Delete account?
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/NW-04/u92-delete-confirm.png (263 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/NW-04-u92-delete-confirm.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/NW-04/u92-delete-confirm.png (263 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/tmp/NW-04-u92-delete-confirm.png
   final size: 263 KB
   tap last label Delete account
   tap at (201, 503)
@@ -469,8 +461,8 @@ UPDATE 1
   ok: found title 'Track calories with a photo' (StaticText at y=370)
   ok: app relaunched, showing 'Track calories with a photo'
   ok: NW-04: after the relaunch the app shows onboarding (the session and the data are gone)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/NW-04/u92-after-delete-onboarding.png (237 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/NW-04-u92-after-delete-onboarding.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/NW-04/u92-after-delete-onboarding.png (237 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/tmp/NW-04-u92-after-delete-onboarding.png
   final size: 237 KB
 
 === phase 7 (PL-05): --ccDisableAnimations — the generating-plan step, elapsed time printed ===
@@ -496,9 +488,9 @@ UPDATE 1
   ok: the screen 'Creating your plan' is up
   ok: found text: See your plan
   ok: PL-05: with --ccDisableAnimations the generating step was ready in 0s (enter -> button)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/PL-05/u92-generating-flag.png (173 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/PL-05-u92-generating-flag.png
-  final size: 173 KB
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/PL-05/u92-generating-flag.png (174 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/tmp/PL-05-u92-generating-flag.png
+  final size: 174 KB
   ok: tap /^See your plan$/ at (201, 813)
   ok: the screen 'Your daily target' is up
 
@@ -524,11 +516,11 @@ UPDATE 1
   ok: tap /^Skip for now$/ at (201, 814)
   ok: the screen 'Creating your plan' is up
   ok: found text: See your plan
-  ok: PL-05: without the flag the generating step was ready in 0s (enter -> button)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/PL-05/u92-generating-plain.png (172 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92/docs/rn-migration/evidence/tmp/PL-05-u92-generating-plain.png
-  final size: 172 KB
-  ok: PL-05: elapsed with --ccDisableAnimations 0s vs without the flag 0s
+  ok: PL-05: without the flag the generating step was ready in 1s (enter -> button)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/PL-05/u92-generating-plain.png (174 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-92d/docs/rn-migration/evidence/tmp/PL-05-u92-generating-plain.png
+  final size: 174 KB
+  ok: PL-05: elapsed with --ccDisableAnimations 0s vs without the flag 1s
   note (PL-05): the generating step of this app holds no minimum window (the old step's timed
   hold was dropped, apps/mobile/src/features/onboarding/GeneratingPlanScreen.tsx line 6); the
   flag's device proof is the launch read (the flags card) and the instant step in both walks.
@@ -536,4 +528,4 @@ UPDATE 1
 === put the Simulator back: terminate the app, light ===
   ok: appearance light
 
-=== flow done — 1 failed ===
+=== flow done — 0 failed ===
