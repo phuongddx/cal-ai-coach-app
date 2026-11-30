@@ -1,0 +1,72 @@
+  ok: simulator already booted
+  ok: simulator ready (7E987314-1960-4C46-A7DF-867FCB8D1424)
+  ok: appearance light
+
+=== wipe, then seed the demo persona and the meals (the export row needs a diary with rows) ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFreshStart --ccSeedNoTargets ===
+  ok: launched com.nextlabs.coachcal with: --ccFreshStart --ccSeedNoTargets
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal:///?seed=1 ===
+  ok: found text: Spaghetti Bolognese
+
+=== deep link: coachcal://debug?action=seed ===
+  ok: found title 'Debug console' (Heading at y=118.66666666666669)
+
+=== deep link: coachcal:/// ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: found text: Chicken rice bowl
+
+=== launch with --ccFailCsvWrite, open Settings, tap the export row ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFailCsvWrite ===
+  ok: launched com.nextlabs.coachcal with: --ccFailCsvWrite
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal://settings ===
+  ok: found text: Plans are not available in this build.
+  ok: found text: Export diary as CSV
+  ok: no write-failed row before the tap
+  ok: tap --label Export diary as CSV
+  ok: found text: Couldn't create the file
+  ok: the row carries the typed error's reason
+  ok: the row carries the frame's error code
+  ok: the row offers Try again
+  ok: no share sheet was presented (no cancelled row)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-100/docs/rn-migration/evidence/PL-14/u100-write-failed-light.png (248 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-100/docs/rn-migration/evidence/tmp/PL-14-u100-write-failed-light.png
+  ok: appearance dark
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-100/docs/rn-migration/evidence/PL-14/u100-write-failed-dark.png (252 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-100/docs/rn-migration/evidence/tmp/PL-14-u100-write-failed-dark.png
+  ok: appearance light
+
+=== Try again goes through the same write and fails the same way (the switch holds) ===
+  ok: tap --label Try again
+  ok: the write-failed row is still up after Try again
+
+=== control: relaunch without the switch, the same tap presents the share sheet and the row stays clear ===
+
+=== relaunching the app ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app relaunched, showing 'Today'
+
+=== deep link: coachcal://settings ===
+  ok: found text: Plans are not available in this build.
+  ok: found text: Export diary as CSV
+  ok: tap --label Export diary as CSV
+  ok: no write-failed row without the switch
+  ok: tap at (200, 200)
+  ok: found text: Not shared
+  ok: tap --label Done
+
+=== put the Simulator back: light, contrast off, the app on the seeded Today ===
+  ok: appearance light
+
+=== relaunching the app ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app relaunched, showing 'Today'
+
+=== flow done — 0 failed ===
