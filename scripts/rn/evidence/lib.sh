@@ -23,6 +23,9 @@ EVID_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 # The evidence Simulator is found by name (scripts/rn/sim-udid.sh); SIM_UDID overrides the lookup.
 # shellcheck source=../sim-udid.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../sim-udid.sh"
+# U-94: _bounded and tree_is_empty, shared with the seed step of rn-evidence.yml.
+# shellcheck source=tree.sh
+source "$(dirname "${BASH_SOURCE[0]}")/tree.sh"
 UDID="${SIM_UDID:-$(sim_udid)}"
 [ -n "$UDID" ] || { echo "FAIL fatal: no available 'iPhone 17 Pro' on iOS 26.4 (see scripts/rn/sim-udid.sh)"; exit 90; }
 BUNDLE_ID="${APP_BUNDLE_ID:-com.nextlabs.coachcal}"
@@ -44,6 +47,15 @@ METRO_PID_FILE="${METRO_PID_FILE:-$LOG_DIR/u14-metro.pid}"
 CC_FIRST_RENDER_CAP="${CC_FIRST_RENDER_CAP:-240}"
 # U-94: attempts of app_open / app_relaunch; every attempt after the first is a fresh process.
 CC_LAUNCH_ATTEMPTS="${CC_LAUNCH_ATTEMPTS:-3}"
+# U-94: seconds after a launch without a first-render before app_open / app_relaunch start a fresh
+# process (trigger "no-first-render"; the last attempt keeps waiting up to CC_FIRST_RENDER_CAP).
+CC_RENDER_RELAUNCH="${CC_RENDER_RELAUNCH:-120}"
+# U-94: the empty-tree trigger: the tree is empty on two dumps this many seconds apart, and at least
+# CC_EMPTY_AFTER_RENDER seconds after the first-render line.
+CC_EMPTY_GAP="${CC_EMPTY_GAP:-10}"
+CC_EMPTY_AFTER_RENDER="${CC_EMPTY_AFTER_RENDER:-30}"
+# U-94: one `axe describe-ui` gets this long; a call that hangs is killed instead of eating the wait.
+CC_AXE_TIMEOUT="${CC_AXE_TIMEOUT:-60}"
 
 FATAL=90
 FAILS=0
@@ -91,6 +103,10 @@ METRO_MARK=0        # lines of METRO_LOG before the current attempt
 METRO_CALL_MARK=0   # lines of METRO_LOG before the first attempt of the current app_open / app_relaunch
 WAIT_POLLS=0        # ui_dump calls of the last _wait_title
 WAIT_SLOWEST=0      # seconds of its slowest ui_dump (a slow axe on a loaded runner overruns the wait's own limit)
+WAIT_TRIGGER=""     # why the last _wait_title ended without the title: no-first-render, empty-tree or timeout
+WAIT_TRIGGERS=""    # set by the callers that can relaunch: "both" (attempts remain) or "empty" (the last attempt)
+LAUNCH_AT=0         # SECONDS at the start of the current process launch
+TRIGGERS_FIRED=""   # "attempt N: trigger; ..." of the current app_open / app_relaunch, printed at the FATAL
 
 metro_lines() { if [ -f "$METRO_LOG" ]; then wc -l <"$METRO_LOG" | tr -d ' '; else echo 0; fi; }
 metro_mark() { METRO_MARK="$(metro_lines)"; }
@@ -98,20 +114,6 @@ metro_mark() { METRO_MARK="$(metro_lines)"; }
 metro_new_lines() { [ -f "$METRO_LOG" ] || return 0; tail -n +"$((${1:-$METRO_MARK} + 1))" "$METRO_LOG"; }
 # metro_count <event> [mark]: how many `"event":"<event>"` lines came after the marker.
 metro_count() { metro_new_lines "${2:-$METRO_MARK}" | grep -ac "\"event\":\"$1\"" || true; }
-
-# Run a command with a time limit (macOS has no timeout(1)); output passes through, rc 143 on a kill.
-_bounded() {
-  local sec="$1" pid watcher rc
-  shift
-  "$@" &
-  pid=$!
-  ( sleep "$sec"; kill "$pid" 2>/dev/null ) >/dev/null 2>&1 &
-  watcher=$!
-  wait "$pid" 2>/dev/null
-  rc=$?
-  kill "$watcher" >/dev/null 2>&1 || true
-  return "$rc"
-}
 
 # The evidence a launch that never showed its screen leaves behind: the Metro lines since the mark
 # (tail 40), the counts of binding-started and first-render, whether the app process is alive, and a
@@ -126,6 +128,8 @@ _wedge_report() {
   echo "  binding-started since the marker: $(metro_count binding-started "$mark")"
   echo "  first-render since the marker:    $(metro_count first-render "$mark")"
   echo "  last wait: $WAIT_POLLS accessibility dumps, the slowest took ${WAIT_SLOWEST}s"
+  echo "  relaunch triggers fired: ${TRIGGERS_FIRED:-none}"
+  if tree_is_empty "$DUMP_FILE"; then echo "  the last accessibility dump is an empty tree (no label of the app)"; fi
   procs="$(_bounded 20 xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -i coachcal || true)"
   if [ -z "$procs" ]; then
     echo "  app process: not in launchctl list (not running)"
@@ -189,29 +193,52 @@ dismiss_open_dialog() {
 # the first was seen and the second was not, the wait goes on past its own `sec` up to
 # CC_FIRST_RENDER_CAP seconds from its start (a slow runner needs minutes to render a bundle it
 # already runs), with one note in the transcript. Without binding-started the limit stays `sec`:
-# nothing runs, and the caller relaunches the process.
+# nothing runs, and the caller relaunches the process. Once first-render came, the extension ends:
+# the title gets its own `sec` (counted from the start) or 15 s from the render, whichever is later.
+#
+# Two triggers end the wait early with rc 2 and WAIT_TRIGGER set, for a caller that relaunches
+# (WAIT_TRIGGERS, set by _wait_launched; empty for expect_title, link and the rest):
+#   no-first-render  no first-render CC_RENDER_RELAUNCH s (120) after the launch (LAUNCH_AT); only
+#                    when WAIT_TRIGGERS is "both", i.e. an attempt remains.
+#   empty-tree       first-render came, and tree_is_empty held on two consecutive dumps at least
+#                    CC_EMPTY_GAP s (10) apart, and CC_EMPTY_AFTER_RENDER s (30) have passed since the
+#                    first-render line. The app rendered; the tree axe returns does not show it (the
+#                    wedge of run 46357625949), and no wait helps: a fresh process does.
+# rc 1 = the limit passed (WAIT_TRIGGER=timeout), rc 0 = the title is there.
 _wait_title() {
-  local text="$1" sec="${2:-15}" start="$SECONDS" deadline="$((SECONDS + ${2:-15}))" hit tabs
-  local cap="$CC_FIRST_RENDER_CAP" bound_at="" rendered=0 noted=0 dump_start
+  local text="$1" sec="${2:-15}" start="$SECONDS" deadline="$((SECONDS + ${2:-15}))" hit tabs dump_ok
+  local cap="$CC_FIRST_RENDER_CAP" bound_at="" rendered_at="" noted=0 dump_start empty_first="" empty_n=0
   WAIT_POLLS=0
   WAIT_SLOWEST=0
+  WAIT_TRIGGER=""
   while (( SECONDS < deadline )); do
-    if [ "$rendered" -eq 0 ]; then
+    if [ -z "$rendered_at" ]; then
       if [ "$(metro_count first-render)" -gt 0 ]; then
-        rendered=1
-      elif [ -z "$bound_at" ] && [ "$(metro_count binding-started)" -gt 0 ]; then
-        bound_at="$((SECONDS - start))"
-      fi
-      if [ -n "$bound_at" ] && [ "$rendered" -eq 0 ]; then
-        if (( deadline < start + cap )); then deadline="$((start + cap))"; fi
-        if [ "$noted" -eq 0 ] && (( SECONDS - start - bound_at >= 5 )); then
-          echo "  note: bundle started at +${bound_at}s, waiting for the first render (up to ${cap}s)"
-          noted=1
+        rendered_at="$SECONDS"
+        # The extension past `sec` was for the render; the title gets its own limit, or 15 s from the
+        # render, whichever is later.
+        deadline="$((start + ${2:-15}))"
+        if (( deadline < SECONDS + 15 )); then deadline="$((SECONDS + 15))"; fi
+      else
+        if [ -z "$bound_at" ] && [ "$(metro_count binding-started)" -gt 0 ]; then
+          bound_at="$((SECONDS - start))"
+        fi
+        if [ -n "$bound_at" ]; then
+          if (( deadline < start + cap )); then deadline="$((start + cap))"; fi
+          if [ "$noted" -eq 0 ] && (( SECONDS - start - bound_at >= 5 )); then
+            echo "  note: bundle started at +${bound_at}s, waiting for the first render (up to ${cap}s)"
+            noted=1
+          fi
+        fi
+        if [ "$WAIT_TRIGGERS" = "both" ] && (( SECONDS - LAUNCH_AT >= CC_RENDER_RELAUNCH )); then
+          echo "  note: no first render ${CC_RENDER_RELAUNCH}s after the launch (binding-started $(metro_count binding-started)): relaunch"
+          WAIT_TRIGGER="no-first-render"
+          return 2
         fi
       fi
     fi
     dump_start="$SECONDS"
-    ui_dump >/dev/null && dump_ok=1 || dump_ok=0
+    if ui_dump >/dev/null; then dump_ok=1; else dump_ok=0; fi
     WAIT_POLLS="$((WAIT_POLLS + 1))"
     if (( SECONDS - dump_start > WAIT_SLOWEST )); then WAIT_SLOWEST="$((SECONDS - dump_start))"; fi
     if [ "$dump_ok" -eq 1 ]; then
@@ -228,9 +255,41 @@ _wait_title() {
         return 0
       fi
     fi
+    if [ -n "$WAIT_TRIGGERS" ] && [ -n "$rendered_at" ]; then
+      if [ "$dump_ok" -eq 1 ] && tree_is_empty "$DUMP_FILE"; then
+        if [ -z "$empty_first" ]; then empty_first="$SECONDS"; fi
+        empty_n="$((empty_n + 1))"
+        if [ "$empty_n" -ge 2 ] && (( SECONDS - empty_first >= CC_EMPTY_GAP )) \
+          && (( SECONDS - rendered_at >= CC_EMPTY_AFTER_RENDER )); then
+          if [ "$WAIT_TRIGGERS" = "both" ]; then
+            echo "  note: first render came at +$((rendered_at - LAUNCH_AT))s, the tree is still empty: relaunch"
+          else
+            echo "  note: first render came at +$((rendered_at - LAUNCH_AT))s, the tree is still empty: no attempt left"
+          fi
+          WAIT_TRIGGER="empty-tree"
+          return 2
+        fi
+      else
+        empty_first=""
+        empty_n=0
+      fi
+    fi
     sleep 1
   done
+  WAIT_TRIGGER="timeout"
   return 1
+}
+
+# _wait_title for a caller that relaunches: both triggers while an attempt remains, only the
+# empty-tree trigger on the last one (a slow bundle still gets its CC_FIRST_RENDER_CAP there).
+#   _wait_launched <attempt> <title> <seconds>
+_wait_launched() {
+  local attempt="$1" rc=0
+  shift
+  if [ "$attempt" -lt "$CC_LAUNCH_ATTEMPTS" ]; then WAIT_TRIGGERS="both"; else WAIT_TRIGGERS="empty"; fi
+  _wait_title "$@" || rc=$?
+  WAIT_TRIGGERS=""
+  return "$rc"
 }
 
 # Wait for a screen title in the content area. FAIL (not fatal) on timeout.
@@ -247,6 +306,7 @@ require_title() {
 #   _start_process [launch argument ...]
 _start_process() {
   metro_mark
+  LAUNCH_AT="$SECONDS"
   xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
   sleep 1
   xcrun simctl launch "$UDID" "$BUNDLE_ID" "$@" >/dev/null
@@ -290,6 +350,7 @@ app_open() {
   step "opening the app via the dev client URL${launch_args[*]:+ with launch arguments: ${launch_args[*]}}"
   metro_mark
   METRO_CALL_MARK="$METRO_MARK"
+  TRIGGERS_FIRED=""
   for attempt in $(seq 1 "$CC_LAUNCH_ATTEMPTS"); do
     attempt_start="$SECONDS"
     if [ "$attempt" -gt 1 ] || [ "${#launch_args[@]}" -gt 0 ]; then
@@ -297,19 +358,22 @@ app_open() {
         ok "launched $BUNDLE_ID${launch_args[*]:+ with: ${launch_args[*]}} (attempt $attempt)"
       else
         echo "  note: simctl launch failed (attempt $attempt)"
+        TRIGGERS_FIRED="${TRIGGERS_FIRED}attempt $attempt: launch-failed; "
         continue
       fi
     else
       metro_mark
+      LAUNCH_AT="$SECONDS"
     fi
     _open_dev_client
     if [ "$attempt" -eq 1 ]; then wait_sec=45; else wait_sec="$sec"; fi
-    if _wait_title "$text" "$wait_sec"; then
+    if _wait_launched "$attempt" "$text" "$wait_sec"; then
       ok "app is showing '$text' (attempt $attempt)"
       return 0
     fi
+    TRIGGERS_FIRED="${TRIGGERS_FIRED}attempt $attempt: $WAIT_TRIGGER; "
     if [ "$attempt" -lt "$CC_LAUNCH_ATTEMPTS" ]; then
-      echo "  app did not show '$text' (attempt $attempt of $CC_LAUNCH_ATTEMPTS, $((SECONDS - attempt_start))s; binding-started $(metro_count binding-started), first-render $(metro_count first-render)) — relaunching as a fresh process"
+      echo "  app did not show '$text' (attempt $attempt of $CC_LAUNCH_ATTEMPTS, $((SECONDS - attempt_start))s, trigger $WAIT_TRIGGER; binding-started $(metro_count binding-started), first-render $(metro_count first-render)) — relaunching as a fresh process"
     fi
   done
   _wedge_report "app_open-$text"
@@ -323,19 +387,22 @@ app_relaunch() {
   local text="${1:-Today}" sec="${2:-60}" attempt attempt_start
   step "relaunching the app"
   METRO_CALL_MARK="$(metro_lines)"
+  TRIGGERS_FIRED=""
   for attempt in $(seq 1 "$CC_LAUNCH_ATTEMPTS"); do
     attempt_start="$SECONDS"
     if ! _start_process; then
       echo "  note: simctl launch failed (attempt $attempt)"
+      TRIGGERS_FIRED="${TRIGGERS_FIRED}attempt $attempt: launch-failed; "
       continue
     fi
     if [ "$attempt" -gt 1 ]; then _open_dev_client; fi
-    if _wait_title "$text" "$sec"; then
+    if _wait_launched "$attempt" "$text" "$sec"; then
       ok "app relaunched, showing '$text' (attempt $attempt)"
       return 0
     fi
+    TRIGGERS_FIRED="${TRIGGERS_FIRED}attempt $attempt: $WAIT_TRIGGER; "
     if [ "$attempt" -lt "$CC_LAUNCH_ATTEMPTS" ]; then
-      echo "  app did not show '$text' (attempt $attempt of $CC_LAUNCH_ATTEMPTS, $((SECONDS - attempt_start))s; binding-started $(metro_count binding-started), first-render $(metro_count first-render)) — relaunching as a fresh process"
+      echo "  app did not show '$text' (attempt $attempt of $CC_LAUNCH_ATTEMPTS, $((SECONDS - attempt_start))s, trigger $WAIT_TRIGGER; binding-started $(metro_count binding-started), first-render $(metro_count first-render)) — relaunching as a fresh process"
     fi
   done
   _wedge_report "app_relaunch-$text"
@@ -363,7 +430,7 @@ link() {
 
 # Dump the accessibility tree into a file, print the file name. Empty output is an error.
 ui_dump() {
-  axe describe-ui --udid "$UDID" >"$DUMP_FILE" 2>/dev/null || return 1
+  _bounded "$CC_AXE_TIMEOUT" axe describe-ui --udid "$UDID" >"$DUMP_FILE" 2>/dev/null || return 1
   [ -s "$DUMP_FILE" ] || return 1
   echo "$DUMP_FILE"
 }
