@@ -3,12 +3,13 @@
  * and s-describe-estimating: the text scan. Title with a close button (back to the camera), the field with the
  * helper line and the length over 500, the meal, the dock with "Estimate". While the text is analyzed the field is
  * read-only and the dock shows "Estimating…" and Cancel. Failures render the inline error card plus "Back to description".
- * The free-scan line shows nothing until the server sends the limit (follow-up).
+ * The three suggestion chips add a prompt to the text. The free-scan line shows nothing: the app holds no
+ * scans-left figure outside a 402 (follow-up, U-93).
  */
 import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { darkColors, GlassIconButton, PrimaryButton, radius, Segment, Sheet, size, space, typography, useTokens } from '../../design';
+import { ChipOption, darkColors, GlassIconButton, PrimaryButton, radius, Segment, Sheet, size, space, typography, useTokens } from '../../design';
 import { ScanErrorCard } from './CaptureViewfinderView';
 import { mealName, MEAL_SEGMENT_OPTIONS } from './scanCopy';
 import type { ScanModel } from './scanModel';
@@ -18,6 +19,19 @@ import { useScanState } from './useScanModel';
 export const DESCRIBE_PLACEHOLDER = 'What did you eat? Describe the dish, portions, and anything hidden in it.';
 export const DESCRIBE_HELPER = 'Amounts help: “1 cup”, “a palm-sized piece”.';
 export const DESCRIBE_LIMIT = 500;
+
+/** The suggestion chips of frames 72-73: each only adds a prompt for the user to finish; no data is invented. */
+export const DESCRIBE_CHIPS = [
+  { id: 'amount', title: '+ Amount', prompt: 'amount: ' },
+  { id: 'cooked', title: '+ How it was cooked', prompt: 'how it was cooked: ' },
+  { id: 'brand', title: '+ Brand', prompt: 'brand: ' },
+] as const;
+
+/** The description with a prompt added after a comma (none on an empty field), never past the limit. */
+export function appendDescribePrompt(text: string, prompt: string): string {
+  const base = text.trimEnd();
+  return `${base}${base.length === 0 ? '' : ', '}${prompt}`.slice(0, DESCRIBE_LIMIT);
+}
 
 export type DescribeMealSheetProps = {
   model: ScanModel;
@@ -77,6 +91,19 @@ export function DescribeMealSheet({ model, onSearchManually, onBackToCamera }: D
               <Text testID="scan.describe.counter" style={[typography.footnote, styles.tabular, { color: colors.text2 }]}>
                 {`${state.describeText.length}/${DESCRIBE_LIMIT}`}
               </Text>
+            </View>
+
+            <View style={styles.chips}>
+              {DESCRIBE_CHIPS.map((chip) => (
+                <ChipOption
+                  key={chip.id}
+                  title={chip.title}
+                  isSelected={false}
+                  disabled={estimating}
+                  testID={`scan.describe.chip.${chip.id}`}
+                  onSelect={() => model.setDescribeText(appendDescribePrompt(state.describeText, chip.prompt))}
+                />
+              ))}
             </View>
 
             <Text style={[typography.subhead, styles.section, { color: colors.text2 }]}>Meal</Text>
@@ -155,6 +182,7 @@ const styles = StyleSheet.create({
   body: { gap: space.md, paddingBottom: space.lg },
   field: { padding: space.lg, borderRadius: radius.lg, borderWidth: 2, minHeight: 120, textAlignVertical: 'top' },
   helperRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xs },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   tabular: { fontVariant: ['tabular-nums'] },
   section: { fontWeight: '600', paddingHorizontal: space.xs },
   estimating: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: radius.lg, padding: space.lg },

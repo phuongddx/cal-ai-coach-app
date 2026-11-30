@@ -138,6 +138,56 @@ describe('ReviewSheetView (scan-review-light / dark / edsafe / longtitle)', () =
     expect(screen.getByTestId('scan.grams.1')).toBeOnTheScreen();
   });
 
+  // U-93, frame 05: the note's first line is the plate sentence, the second is the mode sentence.
+  it('the ED-safe note carries the plate line first and the numbers line second, and only in ED-safe mode', async () => {
+    setEdSafeMode(true);
+    await render(<ReviewSheetView model={reviewModel()} onClose={() => {}} />);
+    const note = screen.getByTestId('scan.edSafeNote');
+    expect(within(note).getByText('A balanced plate: protein, carbs and veg.')).toBeOnTheScreen();
+    expect(within(note).getByText('Numbers are hidden in ED-Safe mode.')).toBeOnTheScreen();
+    expect(note).toHaveProp('accessibilityLabel', 'A balanced plate: protein, carbs and veg.. Numbers are hidden in ED-Safe mode.');
+  });
+
+  it('without ED-safe mode there is no note and no plate line', async () => {
+    await render(<ReviewSheetView model={reviewModel()} onClose={() => {}} />);
+    expect(screen.queryByTestId('scan.edSafeNote')).not.toBeOnTheScreen();
+    expect(screen.queryByText('A balanced plate: protein, carbs and veg.')).not.toBeOnTheScreen();
+  });
+
+  // U-93, frame 03: the open item right-aligns its kcal in the head row; a collapsed one keeps it under the label.
+  it('the expanded item right-aligns its kcal in the head row, a collapsed item keeps it under the label', async () => {
+    await render(<ReviewSheetView model={reviewModel()} onClose={() => {}} />);
+    const open = within(screen.getByTestId('scan.itemHead.0'));
+    expect(open.getByTestId('scan.itemKcal.0')).toHaveStyle({ textAlign: 'right' });
+    expect(within(screen.getByTestId('scan.itemLabel.0')).queryByTestId('scan.itemKcal.0')).toBeNull();
+    expect(within(screen.getByTestId('scan.itemLabel.1')).getByTestId('scan.itemKcal.1')).toBeOnTheScreen();
+    expect(screen.getByTestId('scan.itemKcal.0')).toHaveTextContent('464 kcal');
+  });
+
+  it('the right-aligned kcal follows the grams', async () => {
+    await render(<ReviewSheetView model={reviewModel()} onClose={() => {}} />);
+    await userEvent.press(screen.getByTestId('scan.grams.0.increment'));
+    expect(screen.getByTestId('scan.itemKcal.0')).toHaveTextContent('479 kcal');
+  });
+
+  // U-93, frame 04: the unresolved item wears the short "Low" pill whatever its confidence number is.
+  it('the unresolved item shows the short Low pill, even when its confidence number is high', async () => {
+    const response = twoItemResponse();
+    response.items[0] = { ...response.items[0], unresolved: true };
+    const model = makeModel({ api: new GateApi() });
+    model.receive(response);
+    await render(<ReviewSheetView model={model} onClose={() => {}} />);
+    const card = within(screen.getByTestId('scan.item.0'));
+    expect(card.getByTestId('confidence-badge:compact')).toHaveProp('accessibilityLabel', 'Confidence Low');
+    expect(card.getByText('Low')).toBeOnTheScreen();
+  });
+
+  it('an item with a low confidence number wears the same short Low pill; a sure item wears none', async () => {
+    await render(<ReviewSheetView model={reviewModel()} onClose={() => {}} />);
+    expect(within(screen.getByTestId('scan.item.1')).getByText('Low')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('scan.item.0')).queryByTestId('confidence-badge:compact')).toBeNull();
+  });
+
   it('keeps a long meal title editable on one line', async () => {
     const model = reviewModel();
     const long = 'Grilled chicken rice bowl with house dressing and a very long descriptive title that overflows';
@@ -386,6 +436,31 @@ describe('ScanFlowView (scan-viewfinder, scan-404 and the phase switch)', () => 
     expect(screen.queryByTestId('scan.zoom')).not.toBeOnTheScreen();
   });
 
+  // U-93, frame 01: the flash button of the top bar; the camera seam turns the torch on the back camera only.
+  it('the viewfinder has a flash button that toggles between off and on', async () => {
+    await render(flow(makeModel({ api: new GateApi() })));
+    const flash = screen.getByTestId('scan.flash');
+    expect(flash).toHaveProp('accessibilityLabel', 'Flash');
+    expect(flash).toHaveAccessibilityValue({ text: 'Off' });
+    await userEvent.press(flash);
+    expect(screen.getByTestId('scan.flash')).toHaveAccessibilityValue({ text: 'On' });
+    await userEvent.press(screen.getByTestId('scan.flash'));
+    expect(screen.getByTestId('scan.flash')).toHaveAccessibilityValue({ text: 'Off' });
+  });
+
+  it('the flash button is disabled on the front camera and the flash goes off with it', async () => {
+    await render(flow(makeModel({ api: new GateApi() })));
+    await userEvent.press(screen.getByTestId('scan.flash'));
+    await userEvent.press(screen.getByTestId('scan.flip'));
+    expect(screen.getByTestId('scan.flash')).toBeDisabled();
+    expect(screen.getByTestId('scan.flash')).toHaveAccessibilityValue({ text: 'Off' });
+  });
+
+  it('the viewfinder shows no quota pill, because the app holds no scans-left figure before a scan', async () => {
+    await render(flow(makeModel({ api: new GateApi() })));
+    expect(screen.queryByTestId('scan.quotaPill')).not.toBeOnTheScreen();
+  });
+
   it('the Describe chip opens the describe sheet and its close button returns to the camera', async () => {
     await render(flow(makeModel({ api: new GateApi() })));
     await userEvent.press(screen.getByTestId('scan.modePill.text'));
@@ -456,6 +531,46 @@ describe('DescribeMealSheet (s-describe-light / dark / estimating)', () => {
     expect(screen.getByTestId('scan.describe.counter')).toHaveTextContent('8/500');
     expect(screen.getByTestId('scan.describe.meal')).toHaveTextContent('Lunch');
     expect(screen.queryByText(/free scans/)).not.toBeOnTheScreen();
+  });
+
+  // U-93, frames 72-73: three suggestion chips that only add a prompt to the description.
+  it('shows the three suggestion chips under the helper line', async () => {
+    await render(<DescribeMealSheet model={makeModel({ api: new GateApi() })} />);
+    expect(screen.getByText('+ Amount')).toBeOnTheScreen();
+    expect(screen.getByText('+ How it was cooked')).toBeOnTheScreen();
+    expect(screen.getByText('+ Brand')).toBeOnTheScreen();
+  });
+
+  it('a chip appends its prompt to the description after a comma, and to an empty field without one', async () => {
+    const model = makeModel({ api: new GateApi() });
+    await render(<DescribeMealSheet model={model} />);
+    await userEvent.press(screen.getByTestId('scan.describe.chip.amount'));
+    expect(model.getState().describeText).toBe('amount: ');
+    model.setDescribeText('two eggs on toast  ');
+    await userEvent.press(screen.getByTestId('scan.describe.chip.cooked'));
+    expect(model.getState().describeText).toBe('two eggs on toast, how it was cooked: ');
+    await userEvent.press(screen.getByTestId('scan.describe.chip.brand'));
+    expect(model.getState().describeText).toBe('two eggs on toast, how it was cooked:, brand: ');
+    expect(screen.getByTestId('scan.describeField').props.value).toBe('two eggs on toast, how it was cooked:, brand: ');
+  });
+
+  it('a chip never takes the description past 500 characters', async () => {
+    const model = makeModel({ api: new GateApi() });
+    model.setDescribeText('a'.repeat(495));
+    await render(<DescribeMealSheet model={model} />);
+    await userEvent.press(screen.getByTestId('scan.describe.chip.brand'));
+    expect(model.getState().describeText).toHaveLength(500);
+    expect(screen.getByTestId('scan.describe.counter')).toHaveTextContent('500/500');
+  });
+
+  it('the chips are disabled while the description is being estimated', async () => {
+    const model = makeModel({ api: new GateApi() });
+    model.setDescribeText('two eggs');
+    model.analyzeDescription('two eggs');
+    await render(<DescribeMealSheet model={model} />);
+    expect(screen.getByTestId('scan.describe.chip.amount')).toBeDisabled();
+    await userEvent.press(screen.getByTestId('scan.describe.chip.amount'));
+    expect(model.getState().describeText).toBe('two eggs');
   });
 
   it('submits the trimmed description as a text scan', async () => {

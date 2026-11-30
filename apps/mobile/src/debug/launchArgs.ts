@@ -27,6 +27,12 @@ export type DebugFlags = {
   /** The value of `--ccScanScenario`; null means the live API. */
   scanScenario: string | null;
   seedNoTargets: boolean;
+  /**
+   * `--ccScanDelayMs <ms>` (U-93; the Swift app has no twin): the API seam holds every scan answer back by
+   * this many milliseconds, so a flow can shoot Analyzing and the estimating state of Describe, which the
+   * fixture otherwise answers in the turn of the tap. Null means no delay.
+   */
+  scanDelayMs: number | null;
 };
 
 export const DEFAULT_DEBUG_FLAGS: Readonly<DebugFlags> = Object.freeze({
@@ -39,6 +45,7 @@ export const DEFAULT_DEBUG_FLAGS: Readonly<DebugFlags> = Object.freeze({
   requireSignIn: false,
   scanScenario: null,
   seedNoTargets: false,
+  scanDelayMs: null,
 });
 
 /** `ISO8601DateFormatter()` default: date, `T`, time to whole seconds, and `Z` or an offset. */
@@ -74,6 +81,12 @@ export function flagsFromArguments(argv: readonly string[]): DebugFlags {
   // Swift: `firstIndex(of:)` then `index + 1 < count`; an unparsable value leaves the real clock.
   const clockIndex = argv.indexOf('--ccFixedClock');
   if (clockIndex !== -1 && clockIndex + 1 < argv.length) flags.fixedClock = parseSwiftInstant(argv[clockIndex + 1]);
+  // Next argument, whole milliseconds above zero; anything else leaves the answer undelayed.
+  const delayIndex = argv.indexOf('--ccScanDelayMs');
+  if (delayIndex !== -1 && delayIndex + 1 < argv.length && /^\d+$/.test(argv[delayIndex + 1])) {
+    const delay = Number(argv[delayIndex + 1]);
+    if (delay > 0) flags.scanDelayMs = delay;
+  }
   const scenario = valueOf('--ccScanScenario');
   if (scenario !== null && scenario.length > 0) flags.scanScenario = scenario;
 
