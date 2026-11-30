@@ -19,7 +19,7 @@ const FLAG_SWITCHES: { flag: keyof Pick<DebugFlags, 'freshStart' | 'seedNoTarget
   { flag: 'disableAnimations', title: '--ccDisableAnimations', note: 'read when a screen opens' },
   { flag: 'edSafe', title: '--ccEDSafe', note: 'read at launch: forces ED-safe mode on' },
   { flag: 'requireSignIn', title: '--ccRequireSignIn', note: 'the root gate asks for a session now' },
-  { flag: 'fixtureCapture', title: '--ccFixtureCapture', note: 'the scan flow uses fixtures' },
+  { flag: 'fixtureCapture', title: '--ccFixtureCapture', note: 'the camera uses the fixture feed' },
 ];
 
 const CARDS: { item: SpikeItem; title: string }[] = [

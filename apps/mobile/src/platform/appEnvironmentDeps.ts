@@ -14,11 +14,15 @@ import type { AppEnvironment } from './appEnvironment';
 import { getRootController } from './rootRuntime';
 import { createTelemetry } from './telemetry';
 
-/** The scan API of the current flags: the fixture when a scenario or fixture capture is on, else the live one. */
+/**
+ * The scan API of the current flags: the fixture when `--ccScanScenario` names a scenario, else the
+ * live one. `--ccFixtureCapture` swaps the camera only (Swift: the fixture capture service replaces
+ * the camera; the API client is chosen apart from it).
+ */
 export function createScanApi(): CoachCalApi {
   const flags = getDebugFlags();
-  if (flags.scanScenario !== null || flags.fixtureCapture) {
-    return new FixtureScanApi(resolveFixtureScenario(flags.scanScenario === null ? [] : ['--ccScanScenario', flags.scanScenario]));
+  if (flags.scanScenario !== null) {
+    return new FixtureScanApi(resolveFixtureScenario(['--ccScanScenario', flags.scanScenario]));
   }
   return new LiveScanApi({ auth: getSessionStore().bearer, baseUrl: resolveBaseUrl() });
 }
