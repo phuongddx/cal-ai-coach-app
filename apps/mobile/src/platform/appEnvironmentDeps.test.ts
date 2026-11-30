@@ -7,7 +7,7 @@
 import { resetDebugFlagsForTests, setDebugFlags } from '../debug/launchArgs';
 import { FixtureScanApi } from '../testing';
 import { LiveScanApi } from '../data/api';
-import { createScanApi } from './appEnvironmentDeps';
+import { createScanApi, scanClientKind } from './appEnvironmentDeps';
 
 // CaloriesWidget is a native-backed `createWidget` call at its module top level; the account-reset
 // wiring is not under test here, so the widget is faked (the rule of rootRuntime.test.ts, one step
@@ -17,6 +17,17 @@ jest.mock('../widgets/CaloriesWidget', () => ({
   default: jest.fn(),
   placeholderProps: {},
 }));
+
+describe('scanClientKind — the rule both client builders share', () => {
+  it('names the fixture client when a scenario is set', () => {
+    expect(scanClientKind({ scenario: '200' })).toBe('fixture');
+    expect(scanClientKind({ scenario: '402' })).toBe('fixture');
+  });
+
+  it('names the live client when no scenario is set (the camera flags are not an input)', () => {
+    expect(scanClientKind({ scenario: null })).toBe('live');
+  });
+});
 
 describe('createScanApi picks the scan client from the flags', () => {
   beforeEach(() => {
