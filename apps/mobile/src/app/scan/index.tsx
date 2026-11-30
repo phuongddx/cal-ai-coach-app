@@ -19,6 +19,7 @@ import { createDiaryDetailRepository } from '../../data/repos/diaryDetailReposit
 import { fetchDiaryEntry } from '../../data/repos/diaryEntryRepository';
 import { DEMO_USER_ID } from '../../data/repos/seedDataManager';
 import { notifyLocalMutation } from '../../data/sync/runtime';
+import { withScanDelay } from '../../platform/appEnvironmentDeps';
 import { newUuid } from '../../data/sync/uuid';
 import { getDebugFlags } from '../../debug/launchArgs';
 import { edSafeMode, useTokens } from '../../design';
@@ -57,9 +58,12 @@ async function buildModel(mealSlot: MealSlot, scenarioParam: string | undefined,
   const ownerId = store.getSession()?.user.id ?? DEMO_USER_ID;
   const scenario = flags.scanScenario ?? scenarioParam ?? null;
   const fixtureMode = scenario !== null || flags.fixtureCapture || forceFixture;
-  const api: CoachCalApi = fixtureMode
+  const base: CoachCalApi = fixtureMode
     ? new FixtureScanApi(resolveFixtureScenario(scenario === null ? [] : ['--ccScanScenario', scenario]))
     : new LiveScanApi({ auth: store.bearer, baseUrl: resolveBaseUrl() });
+  // This route builds its own seam (it also reads the `scenario`/`capture` query parameters), so it applies
+  // `--ccScanDelayMs` itself: the composition root's `createScanApi` is not on this path (found on the machine, U-93b).
+  const api: CoachCalApi = flags.scanDelayMs === null ? base : withScanDelay(base, flags.scanDelayMs);
   const diaryDetails = createDiaryDetailRepository(env.db);
   const persistence = createScanPersistence({
     entries: env.diaryEntries,
