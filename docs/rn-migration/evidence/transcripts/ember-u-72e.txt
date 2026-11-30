@@ -17,29 +17,26 @@
   ok: mode chip 'Barcode' is in the tree
   ok: mode chip 'Label' is in the tree
   ok: mode chip 'Describe' is in the tree
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/SC-01/u72e-viewfinder.png (142 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/tmp/SC-01-u72e-viewfinder.png
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/SC-02/u72e-viewfinder-describe-chip.png (142 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/tmp/SC-02-u72e-viewfinder-describe-chip.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/SC-01/u72e-viewfinder.png (145 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/tmp/SC-01-u72e-viewfinder.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/SC-02/u72e-viewfinder-describe-chip.png (145 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/tmp/SC-02-u72e-viewfinder-describe-chip.png
 
-=== SC-03: the analyzing phase — shot right after the shutter (frame 02) ===
+=== SC-04: the shutter on the fixture, straight to the review (Analyzing is Phase F, held by the delay) ===
   ok: tap --label Take photo
-  ok: the fixture answered before a waiting phase rendered (derived row)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/SC-03/u72e-analyzing.png (227 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/tmp/SC-03-u72e-analyzing.png
   ok: found text: 464 kcal
 
 === SC-04: the review in light (frame 03) ===
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/SC-04/u72e-review-light.png (227 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/tmp/SC-04-u72e-review-light.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/SC-04/u72e-review-light.png (225 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/tmp/SC-04-u72e-review-light.png
 
 === SC-06: the kcal rule — three plus taps: 320 g -> 350 g, 145 kcal/100 g -> 508 ===
   ok: tap --label Increase grams
   ok: tap --label Increase grams
   ok: tap --label Increase grams
   ok: found text: 508 kcal
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/SC-06/u72e-kcal-508.png (230 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/tmp/SC-06-u72e-kcal-508.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/SC-06/u72e-kcal-508.png (229 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/tmp/SC-06-u72e-kcal-508.png
 
 === SC-06: back to 320 g so the saved frame reads the fixture's numbers ===
   ok: tap --label Decrease grams
@@ -48,16 +45,16 @@
   ok: found text: 464 kcal
 
 === SC-06: Report a problem over the expanded item, and its saved state (frames 75, 77) ===
-  tap 'Report a problem' () at (85, 551) from frame x=33 y=529.33332824707031 w=105 h=44
-  ok: tap at (85, 551)
+  tap 'Report a problem' () at (85, 533) from frame x=33 y=511.33332824707031 w=105 h=44
+  ok: tap at (85, 533)
   ok: found text: Save report
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/SC-06/u72e-report-sheet.png (225 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/tmp/SC-06-u72e-report-sheet.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/SC-06/u72e-report-sheet.png (225 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/tmp/SC-06-u72e-report-sheet.png
   tap 'Save report' () at (201, 826) from frame x=16 y=798.00001525878906 w=370 h=56
   ok: tap at (201, 826)
   ok: found text: Report saved on this device
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/SC-06/u72e-report-saved.png (200 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/tmp/SC-06-u72e-report-saved.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/SC-06/u72e-report-saved.png (200 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/tmp/SC-06-u72e-report-saved.png
   tap the sheet's Close at (364, 401)
   ok: tap at (364, 401)
 
@@ -65,8 +62,8 @@
   tap 'Save to Lunch' () at (201, 830) from frame x=16 y=802.00002288818359 w=370 h=56
   ok: tap at (201, 830)
   ok: found text: Saved to
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/SC-07/u72e-saved.png (280 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/tmp/SC-07-u72e-saved.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/SC-07/u72e-saved.png (279 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/tmp/SC-07-u72e-saved.png
 
 === SC-04: the review in dark with an item that needs review (frame 04) ===
   ok: appearance dark
@@ -76,18 +73,22 @@
   ok: found title 'Today' (Heading at y=318)
   ok: app is showing 'Today' (attempt 1)
   ok: tap --label Scan food
+  FAIL: text not found within 30s: Fit the whole plate in the frame
+  note: the capture screen did not mount after the first tap — tapping 'Scan food' again
+  tap 'Scan food' () at (201, 781) from frame x=170 y=750 w=62 h=62
+  ok: tap at (201, 781)
   ok: found text: Fit the whole plate in the frame
   ok: tap --label Take photo
   ok: found text: Review needed
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/SC-04/u72e-review-dark-unresolved.png (239 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/tmp/SC-04-u72e-review-dark-unresolved.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/SC-04/u72e-review-dark-unresolved.png (244 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/tmp/SC-04-u72e-review-dark-unresolved.png
 
 === SC-06: the report sheet in dark (frame 76) — open, shoot, close ===
-  tap 'Report a problem' () at (86, 625) from frame x=33.666666030883789 y=603 w=105 h=44
-  ok: tap at (86, 625)
+  tap 'Report a problem' () at (86, 608) from frame x=33.666666030883789 y=586.66667175292969 w=105 h=44
+  ok: tap at (86, 608)
   ok: found text: Save report
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/SC-06/u72e-report-sheet-dark.png (223 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/tmp/SC-06-u72e-report-sheet-dark.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/SC-06/u72e-report-sheet-dark.png (222 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/tmp/SC-06-u72e-report-sheet-dark.png
   tap the sheet's Close at (364, 260)
   ok: tap at (364, 260)
 
@@ -102,8 +103,8 @@
   ok: found text: Fit the whole plate in the frame
   ok: tap --label Take photo
   ok: found text: Numbers are hidden in ED-Safe mode
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/SC-04/u72e-review-ed-safe.png (219 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/tmp/SC-04-u72e-review-ed-safe.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/SC-04/u72e-review-ed-safe.png (220 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/tmp/SC-04-u72e-review-ed-safe.png
 
 === SC-05: Describe — paste a text so the keyboard shows (frames 72, 73) ===
 
@@ -116,23 +117,15 @@
   tap 'Describe' () at (322, 728) from frame x=276.33333969116211 y=706 w=92 h=44
   ok: tap at (322, 728)
   ok: found text: What did you eat? Describe the dish, portions, and anything hidden in it.
-Copied 49 bytes to the clipboard of 7E987314-1960-4C46-A7DF-867FCB8D1424 (sha256 9ac2768552805ceb757b77643d09ef687f5f1b1e98406ddcd14878620982e511)
-  FAIL: the software keyboard is not on screen (hardware keyboard connected?)
+  ok: the software keyboard shows (the Q key is on screen)
   note: no Paste callout yet — tapping the field again
   ok: the describe field holds the pasted text (counter 49/500 or the text in the tree)
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/SC-05/u72e-describe-typing-light.png (160 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/tmp/SC-05-u72e-describe-typing-light.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/SC-05/u72e-describe-typing-light.png (253 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/tmp/SC-05-u72e-describe-typing-light.png
   ok: appearance dark
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/SC-05/u72e-describe-typing-dark.png (147 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/tmp/SC-05-u72e-describe-typing-dark.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/SC-05/u72e-describe-typing-dark.png (230 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/tmp/SC-05-u72e-describe-typing-dark.png
   ok: appearance light
-
-=== SC-05: Describe estimating — after the send (frame 74; derived when the fixture answers first) ===
-  tap 'Estimate' () at (306, 826) from frame x=226 y=798 w=160 h=56
-  ok: tap at (306, 826)
-  note: the fixture answered before the estimating stage rendered — derived row
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/SC-05/u72e-describe-estimating.png (214 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/tmp/SC-05-u72e-describe-estimating.png
 
 === SC-04: High Contrast, the review ===
   ok: increase_contrast: enabled
@@ -145,8 +138,73 @@ Copied 49 bytes to the clipboard of 7E987314-1960-4C46-A7DF-867FCB8D1424 (sha256
   ok: found text: Fit the whole plate in the frame
   ok: tap --label Take photo
   ok: found text: 464 kcal
-  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/SC-04/u72e-review-high-contrast.png (228 KB)
-  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-72i/docs/rn-migration/evidence/tmp/SC-04-u72e-review-high-contrast.png
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/SC-04/u72e-review-high-contrast.png (226 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/tmp/SC-04-u72e-review-high-contrast.png
+
+=== SC-03: Analyzing in light (frame 02) and dark, held by --ccScanDelayMs 40000 ===
+  ok: appearance light
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200 --ccScanDelayMs 40000 ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200 --ccScanDelayMs 40000
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  ok: tap --label Take photo
+  trace +2s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  first screen after the shutter: analyzing at +2s
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/SC-03/u72e-analyzing.png (168 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/tmp/SC-03-u72e-analyzing.png
+  ok: appearance dark
+  trace +10s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/SC-03/u72e-analyzing-dark.png (162 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/tmp/SC-03-u72e-analyzing-dark.png
+  trace +13s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  trace +14s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  trace +16s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  trace +18s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  trace +20s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  trace +21s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  trace +23s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  trace +24s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  trace +26s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  trace +27s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  trace +29s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  trace +30s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  trace +32s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  trace +34s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  trace +35s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  trace +37s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  trace +39s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  trace +41s: phase=analyzing labels=6: CoachCal|Reading your plate|Usually under 5 seconds|Cancel
+  trace +43s: phase=review labels=43: CoachCal|Back to camera|Close|Review|Meal name|Confidence High confidence|Total · AI estimate|P 86 g|464|C 128 g|kcal|F 13 g
+  the review came at +43s (the answer left the seam)
+  ok: appearance light
+  ok: Analyzing was on screen (first screen after the shutter: analyzing at +2s); light and dark taken
+  ok: the held answer arrived at +43s after the shutter (delay 40 s)
+
+=== SC-05: Describe estimating (frame 74), held by --ccScanDelayMs 40000 ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200 --ccScanDelayMs 40000 ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200 --ccScanDelayMs 40000
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  tap 'Describe' () at (322, 728) from frame x=276.33333969116211 y=706 w=92 h=44
+  ok: tap at (322, 728)
+  ok: found text: What did you eat? Describe the dish, portions, and anything hidden in it.
+  tap '+ Amount' () at (65, 278) from frame x=16 y=260.66667175292969 w=99 h=36
+  ok: tap at (65, 278)
+  tap '+ Brand' () at (59, 322) from frame x=16 y=304.66667175292969 w=86 h=36
+  ok: tap at (59, 322)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/SC-05/u72e-describe-chips.png (165 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/tmp/SC-05-u72e-describe-chips.png
+  tap 'Estimate' () at (306, 826) from frame x=226 y=798 w=160 h=56
+  ok: tap at (306, 826)
+  ok: the estimating stage is on screen
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/SC-05/u72e-describe-estimating.png (216 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-93/docs/rn-migration/evidence/tmp/SC-05-u72e-describe-estimating.png
 
 === put the Simulator back: terminate the app, light, contrast off ===
   ok: appearance light

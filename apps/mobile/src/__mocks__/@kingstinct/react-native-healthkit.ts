@@ -25,6 +25,13 @@ export const AuthorizationStatus = {
   sharingAuthorized: 2,
 } as const;
 
+/** Mirrors `AuthorizationRequestStatus` from `@react-native-healthkit/core`. */
+export const AuthorizationRequestStatus = {
+  unknown: 0,
+  shouldRequest: 1,
+  unnecessary: 2,
+} as const;
+
 /** Mirrors `ComparisonPredicateOperator` (only the values the adapter can pass are listed). */
 export const ComparisonPredicateOperator = {
   lessThan: 0,
@@ -46,6 +53,11 @@ export const requestAuthorization = async (toRequest: {
     toShare: toRequest.toShare ?? [],
     toRead: toRequest.toRead ?? [],
   });
+  if (control.state.failNextAuthWith) {
+    const error = control.state.failNextAuthWith;
+    control.state.failNextAuthWith = null;
+    throw error;
+  }
   return true;
 };
 
@@ -53,6 +65,17 @@ export const requestAuthorization = async (toRequest: {
 // sharingAuthorized (value 2); only the quantity types carry the real status.
 export const authorizationStatusFor = (type: string): number =>
   type === 'HKCorrelationTypeIdentifierFood' ? 2 : control.state.authorizationStatus;
+
+export const getRequestStatusForAuthorization = async (toCheck: {
+  toShare?: readonly string[];
+  toRead?: readonly string[];
+}): Promise<number> => {
+  control.state.requestStatusChecks.push({
+    toShare: toCheck.toShare ?? [],
+    toRead: toCheck.toRead ?? [],
+  });
+  return control.state.authorizationRequestStatus;
+};
 
 type MockRevision = {
   source: { name: string; bundleIdentifier: string };

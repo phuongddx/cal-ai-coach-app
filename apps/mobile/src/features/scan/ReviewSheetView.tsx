@@ -132,8 +132,8 @@ export function ReviewSheetView({ model, onClose, renderPicker }: ReviewSheetVie
         </EdSafeCollapse>
         <EdSafeNote
           icon="leaf"
-          title="Numbers are hidden in ED-Safe mode."
-          body="Grams stay, so you can still correct each item."
+          title="A balanced plate: protein, carbs and veg."
+          body="Numbers are hidden in ED-Safe mode."
           testID="scan.edSafeNote"
         />
 
@@ -235,7 +235,8 @@ type ItemCardProps = {
 
 function ItemCard({ model, item, kcal, expanded, onExpand, onReport }: ItemCardProps) {
   const { colors } = useTokens();
-  const lowConfidence = item.source.confidence < 0.5;
+  // The short Low pill: a low confidence number, or an item the server could not ground (frame 04).
+  const showLowPill = item.isUnresolved || item.source.confidence < 0.5;
   const id = String(item.id);
   return (
     <View
@@ -245,13 +246,13 @@ function ItemCard({ model, item, kcal, expanded, onExpand, onReport }: ItemCardP
         { backgroundColor: colors.card, borderColor: item.isUnresolved ? colors.error : colors.border, borderWidth: item.isUnresolved ? 1.5 : 1 },
       ]}
     >
-      <View style={styles.itemHead}>
-        <View style={styles.flex}>
+      <View testID={`scan.itemHead.${item.id}`} style={styles.itemHead}>
+        <View testID={`scan.itemLabel.${item.id}`} style={styles.flex}>
           <View style={styles.itemTitleRow}>
             <Text numberOfLines={1} style={[typography.headline, styles.shrink, { color: item.isUnresolved ? colors.errorInk : colors.text }]}>
               {item.source.label}
             </Text>
-            {lowConfidence ? <ConfidenceBadge confidence={item.source.confidence} compact /> : null}
+            {showLowPill ? <ConfidenceBadge confidence={item.source.confidence} compact copy="tier" tier="low" /> : null}
           </View>
           {item.isUnresolved ? (
             <Text testID={`scan.reviewNeeded.${item.id}`} style={[typography.caption, { color: colors.errorInk }]}>
@@ -261,9 +262,11 @@ function ItemCard({ model, item, kcal, expanded, onExpand, onReport }: ItemCardP
             <Text style={[typography.caption, { color: colors.infoInk }]}>Report noted</Text>
           ) : null}
           <EdSafeCollapse>
-            <Text testID={`scan.itemKcal.${item.id}`} style={[typography.subhead, styles.tabular, { color: colors.text2 }]}>
-              {`${kcal} kcal`}
-            </Text>
+            {expanded ? null : (
+              <Text testID={`scan.itemKcal.${item.id}`} style={[typography.subhead, styles.tabular, { color: colors.text2 }]}>
+                {`${kcal} kcal`}
+              </Text>
+            )}
             {item.source.hiddenFatLikely ? (
               <Text testID={`scan.hiddenFat.${item.id}`} style={[typography.footnote, { color: colors.cautionInk }]}>
                 includes hidden fat
@@ -271,7 +274,14 @@ function ItemCard({ model, item, kcal, expanded, onExpand, onReport }: ItemCardP
             ) : null}
           </EdSafeCollapse>
         </View>
-        {!expanded ? (
+        {expanded ? (
+          // Frame 03: the open item right-aligns its kcal in the head row.
+          <EdSafeCollapse>
+            <Text testID={`scan.itemKcal.${item.id}`} style={[typography.headline, styles.tabular, styles.kcalRight, { color: colors.text }]}>
+              {`${kcal} kcal`}
+            </Text>
+          </EdSafeCollapse>
+        ) : (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${item.source.label}, ${item.grams} grams`}
@@ -282,7 +292,7 @@ function ItemCard({ model, item, kcal, expanded, onExpand, onReport }: ItemCardP
           >
             <Text style={[typography.subhead, styles.gramsPillText, { color: colors.text }]}>{`${item.grams} g`}</Text>
           </Pressable>
-        ) : null}
+        )}
       </View>
 
       {item.isUnresolved ? (
@@ -337,6 +347,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   shrink: { flexShrink: 1 },
   tabular: { fontVariant: ['tabular-nums'] },
+  kcalRight: { textAlign: 'right' },
   headerPad: { paddingHorizontal: space.lg },
   body: { paddingHorizontal: space.lg, paddingBottom: space.lg, gap: space.md },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },

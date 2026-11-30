@@ -67,4 +67,17 @@ describe('ConfidenceBadge confidence copy (scan Review)', () => {
     await render(<ConfidenceBadge confidence={0.92} />);
     expect(screen.getByText('High — single item')).toBeOnTheScreen();
   });
+
+  it('names the tier alone for the mini pill of an item card (U-93)', async () => {
+    expect(confidenceLabel('low', 'tier')).toBe('Low');
+    expect(confidenceLabel('medium', 'tier')).toBe('Medium');
+    expect(confidenceLabel('high', 'tier')).toBe('High');
+    await render(<ConfidenceBadge confidence={0.92} compact copy="tier" tier="low" />);
+    expect(screen.getByTestId('confidence-badge:compact')).toHaveProp('accessibilityLabel', 'Confidence Low');
+  });
+
+  it('takes the tier from the number unless a tier is forced', async () => {
+    await render(<ConfidenceBadge confidence={0.3} compact copy="tier" />);
+    expect(screen.getByTestId('confidence-badge:compact')).toHaveProp('accessibilityLabel', 'Confidence Low');
+  });
 });

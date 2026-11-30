@@ -5,11 +5,16 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, useColorScheme, View }
 
 import { useSyncState } from '../data/binding';
 import { createNativeHealthKitPort } from '../data/health/healthKitNative';
-import { createHealthKitService, HealthAuthorizationStatus } from '../data/health/healthKitService';
+import { createHealthKitService, HealthAuthorizationRequestStatus } from '../data/health/healthKitService';
 import { getDataEnvironment } from '../data/environment';
 import { readAppSetting } from '../data/repos/engagementRepository';
 import { setDebugFlags, useDebugFlags, type DebugFlags } from '../debug/launchArgs';
 import { setEdSafeMode, useEdSafeMode } from '../design/edSafe';
+import {
+  formatNotificationLine,
+  getNotificationConsole,
+  subscribeNotificationConsole,
+} from '../platform/notifications/notificationConsole';
 import { useEmberState } from '../features/ember/emberStore';
 import { getColors } from '../features/ember/tokens';
 import { BURN_ADD_BACK_SETTING_KEY } from '../platform/storedFlags';
@@ -47,13 +52,19 @@ function useHealthLine(): string | null {
     void (async () => {
       try {
         const native = createNativeHealthKitPort();
-        const status = native.authorizationStatusFor('HKQuantityTypeIdentifierStepCount');
+        // A read-only type has no sharing status to read (Apple:
+        // authorizationStatus(for:) never returns .sharingAuthorized for reads) — the
+        // line reports the REQUEST status instead: determined = the user has decided.
+        const requestStatus = await native.getRequestStatusForAuthorization({
+          toShare: [],
+          toRead: ['HKQuantityTypeIdentifierStepCount'],
+        });
         const statusName =
-          status === HealthAuthorizationStatus.sharingAuthorized
-            ? 'authorized'
-            : status === HealthAuthorizationStatus.notDetermined
+          requestStatus === HealthAuthorizationRequestStatus.unnecessary
+            ? 'determined'
+            : requestStatus === HealthAuthorizationRequestStatus.shouldRequest
               ? 'not determined'
-              : 'denied';
+              : 'unknown';
         const service = createHealthKitService({
           native,
           now: () => new Date(),
@@ -83,6 +94,8 @@ export default function SpikeConsoleScreen() {
   const runs = useSyncExternalStore(subscribeSpike, getLastRuns, getLastRuns);
   const ember = useEmberState();
   const sync = useSyncState();
+  const notifications = useSyncExternalStore(subscribeNotificationConsole, getNotificationConsole, getNotificationConsole);
+  const notificationLine = formatNotificationLine(notifications);
   const actions = useSyncExternalStore(subscribeSpike, listSpikeActions, listSpikeActions);
   const flags = useDebugFlags();
   const edSafe = useEdSafeMode();
@@ -96,6 +109,12 @@ export default function SpikeConsoleScreen() {
       contentContainerStyle={styles.content}
     >
       <Text style={[styles.h1, { color: c.text }]}>Debug console</Text>
+      <View testID="debug:notifications:card" style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+        <Text style={[styles.cardTitle, { color: c.text }]}>Notifications</Text>
+        <Text testID="debug:notifications:state" style={[styles.status, { color: c.text2 }]}>
+          {notificationLine}
+        </Text>
+      </View>
       <View testID="debug:flags:card" style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
         <Text style={[styles.cardTitle, { color: c.text }]}>Flags</Text>
         <Text style={[styles.status, { color: c.text3 }]}>

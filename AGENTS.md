@@ -173,7 +173,7 @@ Not part of the gate and not run by `npm test`: `start-api.sh` (needs the API sl
 - **Xcode** is needed only for `expo prebuild`/`expo run:ios`, the Simulator and artifact checks. Evidence Simulator: `iPhone 17 Pro`, iOS 26.4, found by name (`scripts/rn/sim-udid.sh`), never by a written UDID.
 - **API**: Node + Hono + `postgres` + `jose`; PostgreSQL 17; deployment is Docker Compose + Caddy (`apps/api/deploy/`).
 - **Deno major 2** only for the legacy Supabase stack. Canonical lockfile is repo-root `deno.lock`; `supabase/functions/deno.json` sets `lock:false` — don't create a second lock.
-- Build-time env: `EXPO_PUBLIC_API_URL` (Metro inlines `EXPO_PUBLIC_*`). API env names are in `apps/api/.env.example`. Never commit a key, a token, a `.env` file or signing material.
+- Build-time env: `EXPO_PUBLIC_API_URL` (Metro inlines `EXPO_PUBLIC_*`). `EXPO_PUBLIC_CC_LOG_BOX=off` hides the LogBox overlay of the development client (`apps/mobile/src/debug/logBox.ts`; the evidence workflow sets it because its build has no entitlements). API env names are in `apps/api/.env.example`. Never commit a key, a token, a `.env` file or signing material.
 
 ## Testing & QA
 

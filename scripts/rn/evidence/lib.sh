@@ -218,8 +218,46 @@ link() {
 ui_dump() {
   axe describe-ui --udid "$UDID" >"$DUMP_FILE" 2>/dev/null || return 1
   [ -s "$DUMP_FILE" ] || return 1
+  # U-90 (PL-10): the first write of a fresh install makes the app ask for the notification
+  # permission, and iOS draws a system alert over every screen until it is answered. Every wait
+  # and tap of every flow reads the tree through this function, so the alert is answered here, once.
+  answer_notification_alert || true
   echo "$DUMP_FILE"
 }
+
+# The system alert "“CoachCal” Would Like to Send You Notifications" (U-90, PL-10). The Simulator has no
+# `simctl privacy` service for notifications, so the answer cannot be given before the install. The
+# alert is recognised by what the live dump holds, not by a frame: an element "Allow" together with an
+# element "Don't Allow" (the system's own labels; the typographic apostrophe is matched too).
+# NOTIFICATION_ALERT_ANSWER = "Allow" (default) or "Don't Allow". Prints the labels it saw into the
+# transcript (the proof of what the alert looked like) and appends one line to alerts.log, the count
+# a flow reads with notification_alerts_met. Returns 0 when it answered an alert, 1 when none was there.
+answer_notification_alert() {
+  [ -s "$DUMP_FILE" ] || return 1
+  grep -qF "Allow" "$DUMP_FILE" || return 1
+  local labels allow deny want line x y w h
+  labels="$(ui_labels 2>/dev/null)" || return 1
+  allow="$(awk -F'\t' '$1 == "Allow" {print; exit}' <<<"$labels")"
+  deny="$(awk -F'\t' -v a="Don't Allow" -v b="Don’t Allow" '$1 == a || $1 == b {print; exit}' <<<"$labels")"
+  [ -n "$allow" ] && [ -n "$deny" ] || return 1
+  want="${NOTIFICATION_ALERT_ANSWER:-Allow}"
+  if [ "$want" = "Allow" ]; then line="$allow"; else line="$deny"; fi
+  echo "  notification alert in the dump; labels:"
+  # head -12 cut the buttons off in run 46384952905 (they come after the scroll bars): keep the whole list.
+  # Written to a file too: ui_dump's stdout is discarded by most callers, so the flow prints the file.
+  awk -F'\t' '{printf "    %s (%s)\n", $1, $2}' <<<"$labels" | tee -a "$TMP_DIR/alert-labels.txt"
+  x="$(cut -f3 <<<"$line")"; y="$(cut -f4 <<<"$line")"; w="$(cut -f5 <<<"$line")"; h="$(cut -f6 <<<"$line")"
+  axe tap -x "$(awk -v x="$x" -v w="$w" 'BEGIN {printf "%d", x + w / 2}')" \
+          -y "$(awk -v y="$y" -v h="$h" 'BEGIN {printf "%d", y + h / 2}')" --udid "$UDID" >/dev/null 2>&1 || return 1
+  ok "answered the notification alert: $want"
+  echo "$want" >>"$TMP_DIR/alerts.log"
+  sleep 1.5
+  axe describe-ui --udid "$UDID" >"$DUMP_FILE" 2>/dev/null || true
+  return 0
+}
+
+# How many notification alerts this run has answered so far (alerts.log lives in the untracked tmp dir).
+notification_alerts_met() { [ -f "$TMP_DIR/alerts.log" ] && wc -l <"$TMP_DIR/alerts.log" | tr -d ' ' || echo 0; }
 
 # "label<TAB>type<TAB>x<TAB>y<TAB>w<TAB>h" for every labeled element, in tree order.
 ui_labels() {
@@ -304,6 +342,21 @@ shot() {
   fi
   echo "  screenshot: $out ($((size / 1024)) KB)"
   echo "  full-size (untracked): $full"
+}
+
+# What the screen holds when an expectation fails: the labels of the last dump, into the transcript, and a
+# picture under evidence/<parity-id>/ as a new (untracked) file, so the workflow's collect step uploads it.
+# evidence/tmp/ is ignored and never leaves the machine (run 46395653449: the artifact held the picture of
+# the FAIL, and it alone showed the LogBox screen over the app). Quiet about a missing dump.
+fail_dump() { # fail_dump <parity-id> <name>
+  local parity_id="$1" name="$2"
+  if [ ! -s "$DUMP_FILE" ]; then
+    echo "  FAIL dump ($parity_id/$name): no dump on file"
+    return 1
+  fi
+  echo "  FAIL dump ($parity_id/$name): labels in the last dump:"
+  ui_labels 2>/dev/null | head -40 | sed 's/^/    /'
+  shot "$parity_id" "fail-$name" || true
 }
 
 # --- Metro ---------------------------------------------------------------------------------------

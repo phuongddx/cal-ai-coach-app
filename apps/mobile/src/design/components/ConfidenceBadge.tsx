@@ -20,9 +20,12 @@ export type ConfidenceBadgeProps = {
   compact?: boolean;
   /**
    * `dish` (default) names a kind of dish ("High — single item"). `confidence` says the confidence
-   * and nothing about the meal ("High confidence"), as the scan Review frames do.
+   * and nothing about the meal ("High confidence"), as the scan Review frames do. `tier` is the word alone
+   * ("Low"), the mini pill of an item card.
    */
-  copy?: 'dish' | 'confidence';
+  copy?: 'dish' | 'confidence' | 'tier';
+  /** Forces the tier (an unresolved scan item wears Low whatever its number says); omitted, the number decides. */
+  tier?: ConfidenceTier;
 };
 
 // UI-SPEC lock: High ≥0.85, Medium ≥0.70, Low <0.70.
@@ -32,7 +35,11 @@ export function confidenceTier(confidence: number): ConfidenceTier {
   return 'low';
 }
 
-export function confidenceLabel(tier: ConfidenceTier, copy: 'dish' | 'confidence' = 'dish'): string {
+export function confidenceLabel(tier: ConfidenceTier, copy: 'dish' | 'confidence' | 'tier' = 'dish'): string {
+  if (copy === 'tier') {
+    // The mini pill of the Ember review frames: the tier word alone ("Low").
+    return tier === 'high' ? 'High' : tier === 'medium' ? 'Medium' : 'Low';
+  }
   if (copy === 'confidence') {
     switch (tier) {
       case 'high':
@@ -91,9 +98,9 @@ export function confidenceBadgeHeight(compact: boolean): number {
   return compact ? 22 : 28;
 }
 
-export function ConfidenceBadge({ confidence, compact = false, copy = 'dish' }: ConfidenceBadgeProps) {
+export function ConfidenceBadge({ confidence, compact = false, copy = 'dish', tier: forcedTier }: ConfidenceBadgeProps) {
   const { colors } = useTokens();
-  const tier = confidenceTier(confidence);
+  const tier = forcedTier ?? confidenceTier(confidence);
   const label = confidenceLabel(tier, copy);
   const height = confidenceBadgeHeight(compact);
   return (
