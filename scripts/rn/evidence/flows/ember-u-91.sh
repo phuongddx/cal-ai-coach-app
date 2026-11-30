@@ -151,28 +151,34 @@ shot "$EVID_FOLDER" "u-91-step7-before-ask"
 
 step "the real JIT ask: Connect Apple Health brings the system HealthKit sheet"
 tap_re "^Connect Apple Health\$" || true
+sheet_up=0
 if [ "$HAS_HEALTHKIT" = "1" ]; then
   if has_text "Don't Allow" 20; then
+    sheet_up=1
     ok "the system HealthKit sheet is up"
   else
     bad "the system HealthKit sheet did not come after the connect tap"
   fi
-  log_tree "the system sheet (labels read from the live dump)"
+  log_tree "after the connect tap (the system sheet when it came)"
   sleep 1.5
   shot "$EVID_FOLDER" "u-91-healthkit-sheet"
 
   step "allow the ask (never the Don't Allow button)"
-  if tap_re "^Allow All\$"; then
-    :
-  elif tap_re "^Allow\$"; then
-    :
+  if [ "$sheet_up" = "1" ]; then
+    if tap_re "^Allow All\$"; then
+      :
+    elif tap_re "^Allow\$"; then
+      :
+    else
+      bad "the sheet's Allow button did not match a label of the live dump"
+    fi
+    if has_text "Privacy & Health" 15; then
+      ok "the sheet closed, the app is back on step 7"
+    else
+      bad "the app did not come back after the allow tap"
+    fi
   else
-    bad "the sheet's Allow button did not match a label of the live dump"
-  fi
-  if has_text "Privacy & Health" 15; then
-    ok "the sheet closed, the app is back on step 7"
-  else
-    bad "the app did not come back after the allow tap"
+    echo "  note: no sheet came — the app never left step 7, nothing to allow"
   fi
 else
   log_tree "the footnote where the sheet would be"
@@ -182,8 +188,18 @@ else
 fi
 
 step "step 7 to 8 (Skip for now)"
-advance "Skip for now" "Creating your plan"
-log_tree "step 8 after the granted ask"
+# The plan screen bundles on demand and its first build can pass 15 s on a cold Metro;
+# this one transition gets a longer final wait (30 s) on both attempts.
+tap_re "^Skip for now\$" || true
+if has_text "Creating your plan" 8; then
+  ok "the screen 'Creating your plan' is up"; sleep 2
+else
+  echo "  'Creating your plan' did not come — one retap of 'Skip for now'"
+  tap_re "^Skip for now\$" || true
+  wait_for_text "Creating your plan" 30 || true
+  sleep 2
+fi
+log_tree "step 8 (after the ask — granted when the sheet allowed, skipped otherwise)"
 sleep 1.5
 shot "$EVID_FOLDER" "u-91-step8-after-allow"
 
