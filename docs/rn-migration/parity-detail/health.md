@@ -41,21 +41,47 @@ run by `npm test` in `apps/mobile`.
 
 ## What still has no caller
 
+State after U-91 (2026-11-30). The caller list of U-42, corrected line by line against
+`archive/swiftui-final`:
+
 - `refreshNotifications()` — Swift's caller is `AppEnvironment.notifyLocalMutation()` (the
   write/foreground seam). The RN write seam is a later unit; nothing calls it yet. Listed in
   findings U-10 §4 as this unit's hand-off; the wiring contract (deps + port) is final.
-- `healthKitService.todayStepCount()` / `enableBackgroundDeliveryIfAuthorized()` — Swift's
-  caller is `TodayModel.loadStepsIfNeeded()` (line 163). Binding steps into Today belongs to
-  the unit that owns Today.
-- `healthKitService.deleteMealSamples()` — Swift's caller is the diary delete flow. The RN
-  diary delete is a later unit; the spike console actions (`data/health/spikeActions.ts`) keep
-  using their own adapter until it lands.
-- `healthKitService.writeBurnedEnergy()` + `confirmEnergyEntry()` — Swift's caller is the
-  confirm sheet (and `burnAddBackEnabled` the Today budget math). Both belong to later units.
-- `exportCsvAndShare()` — the Swift `ShareLink` shares the FILE on tap; the RN view still
-  shares the export text (`Share.share(message:)`, U-41's approximation). Moving the tap to
-  the file share is a `features/profile` change — out of this unit's scope. Until then the
-  route binds `prepareCsvExport` (write + return text), so the row behaves exactly as before.
-- `healthKitService.burnAddBackEnabled()` has no route binding yet (Swift reads it in
-  `AppEnvironment`); until a caller passes `readBurnAddBack`, the service answers false — the
-  `NoOpHealthKitService` default. IN-01 parity: nothing consumes the flag yet on either side.
+- `todayStepCount()` / `enableBackgroundDeliveryIfAuthorized()` — **bound (U-91).** Swift's
+  caller is `TodayModel.loadStepsIfNeeded()` (TodayModel.swift 156-164: ask, then
+  `enableBackgroundDeliveryIfAuthorized` at 162, then the read). The RN route binds the same
+  service: `app/(tabs)/index.tsx` 40-47 (`stepsReader()`) and 88 (`steps: stepsReader() ??
+  undefined`); `todayModel.ts` `loadStepsIfNeeded` (235-256) gained the Swift order — the
+  background delivery is registered between the granted ask (247) and the read. The Today
+  screen still does not TRIGGER the ask: U-76 removed the Steps card from the frames (the
+  recorded decision in parity-detail/today.md; `TodayView.test.tsx` pins "does not ask
+  HealthKit for the steps when the screen appears"). Swift's trigger is `TodayView.swift` 248
+  (`.task`); the RN trigger returns with the card.
+- `deleteMealSamples()` — **none on either side; the U-42 note was stale.** health.md said
+  "the Swift delete lives in the diary flow": at `archive/swiftui-final` no method of that name
+  exists, and a grep of `native/App/Features/Diary` and `Features/Scan` at the tag finds no
+  HealthKit reference at all (the only mentions live in Features/Health, Onboarding, Today and
+  the Settings comment). Swift's diary delete is tombstone + detail rows only; the RN delete is
+  the same (`diaryDayModel.ts` 174-189). Neither app writes meal samples to HealthKit from the
+  diary — the correlation write exists only in the spike's console actions
+  (`data/health/spikeActions.ts` over `healthKitMeals.ts`) — so there is nothing to delete.
+  `deleteMealSamples` stays a service capability with a test and no caller, like Swift's
+  non-existent routine proven by the spike.
+- `writeBurnedEnergy()` + `confirmEnergyEntry()` — **none on either side.** Swift's only caller
+  is a test (`HealthKitServiceTests.swift` 118); `SettingsDetailView.swift` 163-167 says the
+  missing call site is by design (IN-01: "the toggle persists but nothing reads it yet (no
+  writeBurnedEnergy call site by design, 04-03-SUMMARY)"). The RN app calls neither. The
+  service and the branded `ConfirmedEnergyEntry` type stay as the invariant (no AI-scan type
+  converts into it).
+- `healthKitService.burnAddBackEnabled()` — **bound (U-91).** Swift reads the Settings
+  toggle's stored key in `AppEnvironment` (95-97 the property's didSet, 201 the init read,
+  311-314 the `burnAddBackToggle` binding, 333-334 the reset). The RN route binds the stored
+  read into the service: `app/(tabs)/profile.tsx` 77-94 (`readBurnAddBack` over
+  `platform/storedFlags.ts` `BURN_ADD_BACK_SETTING_KEY`, `profileHealthKitService()`) and the
+  mount read at 108-126 — the port of Swift's init read. The flag has no consumer yet on
+  either side (IN-01; the budget math is a later unit — not built here). The debug console's
+  Health line (`src/app/debug.tsx` 43-72, `spike:health:state` at 176) reads the same stored
+  key for evidence: authorization state, today's step count, the flag.
+- `exportCsvAndShare()` — **bound since U-77; the U-42 note was stale.** The Settings route
+  binds the tap to the file share (`app/settings.tsx` 68-79, `shareExport` over
+  `exportCsvAndShare`); opening the screen still only prepares the file (83-84).
