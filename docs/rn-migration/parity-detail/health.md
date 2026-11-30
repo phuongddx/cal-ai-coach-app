@@ -85,3 +85,27 @@ State after U-91 (2026-11-30). The caller list of U-42, corrected line by line a
 - `exportCsvAndShare()` — **bound since U-77; the U-42 note was stale.** The Settings route
   binds the tap to the file share (`app/settings.tsx` 68-79, `shareExport` over
   `exportCsvAndShare`); opening the screen still only prepares the file (83-84).
+
+## Machine evidence and the system-sheet exception (U-91b, 2026-11-30)
+
+The JIT ask ran on the machine (iPhone 17 Pro, iOS 26.4, shared dev client carrying
+`com.apple.developer.healthkit`, read from the `__TEXT,__entitlements` section): the tap on
+Connect brought the real system "Health Access" sheet —
+`docs/rn-migration/evidence/PL-13/u-91-healthkit-sheet.png` (15:52): Turn On All,
+Allow "CoachCal" to read with the Steps switch off, the app explanation, a dimmed Allow and
+Don't Allow. The sheet could not be driven in that attempt: it belongs to a process other
+than the app, so `axe describe-ui` returned only CoachCal's own tree (transcript
+`ember-u-91.txt` 92-136 — the FAILs and the false ok are quoted in
+`findings/U-91.md` §The machine run). The flow's two "Skip for now" taps then landed on the
+sheet and dismissed it — dismissing the sheet is a denial, which is what the console's
+`denied · steps 0` and the Health store's authorization row (15:52) recorded. The grant and
+the authorized read on the machine stay open; the driving plan is
+`findings/U-91.md` §The plan for driving the sheet.
+
+**Coordinate exception.** If no accessibility surface reaches a system sheet (it sits outside
+every tree the harness can read), the sheet's buttons may be tapped by coordinates read from
+a screenshot OF THE SAME RUN — never from the design frames — and only under the anchor that
+the console's Health line must read `authorized · steps <n>` afterwards, else the
+expectation fails. The transcript must name the image the coordinates came from. Recorded
+here and in `findings/U-91.md` as the justified exception for sheets no accessibility tree
+holds.
