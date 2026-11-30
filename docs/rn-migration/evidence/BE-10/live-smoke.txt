@@ -1,0 +1,27 @@
+$ op run --env-file=apps/api/.env.op -- bash scripts/rn/smoke-grounding.sh
+# 2026-11-30 21:55 +07, macOS 27.0.1, v26.8.1, npm 11.19.0, op 2.42.0, branch rn/be-10-fdc-live-smoke at bb3e736 (main c51940b)
+# USDA_FDC_API_KEY: resolved by the 1Password CLI (service account dev-secrets) from op://Work/FoodData Central API key/credential, 40 characters, never printed. Real requests went to api.nal.usda.gov and world.openfoodfacts.org.
+
+
+> @coachcal/api@0.0.0 test
+> NODE_OPTIONS=--experimental-vm-modules jest src/grounding/live-smoke.test.ts --verbose --reporters=default
+
+PASS src/grounding/live-smoke.test.ts (8.224 s)
+  grounding live: FoodData Central
+    ✓ fdc live: a search for "apple" grounds inside its plausibility band (1912 ms)
+    ✓ fdc live: a search for "white rice" grounds inside its plausibility band (652 ms)
+    ✓ fdc live: a search for "butter" grounds inside its plausibility band (901 ms)
+    ✓ fdc live: the same Branded product grounds from barcode 037600309806 (UPC-A or EAN-13) (330 ms)
+    ✓ fdc live: the same Branded product grounds from barcode 0037600309806 (UPC-A or EAN-13) (375 ms)
+    ✓ fdc live: a barcode outside the Branded data is a typed miss, never kcal 0 (302 ms)
+    ✓ cascade live: a FoodData Central hit is cached and the repeat lookup sends no request (374 ms)
+    ✓ cascade live: a barcode FoodData Central does not list falls through to Open Food Facts (2951 ms)
+  grounding live: Open Food Facts
+    ✓ off live: a known product grounds with its per-100g nutriments (277 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       9 passed, 9 total
+Snapshots:   0 total
+Time:        8.405 s, estimated 9 s
+Ran all test suites matching src/grounding/live-smoke.test.ts.
+# exit 0

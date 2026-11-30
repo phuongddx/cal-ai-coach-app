@@ -106,6 +106,12 @@ Cần cho đăng nhập Google: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (xem 
 Cần cho scan: `VLM_PROVIDER=gemini`, `GEMINI_API_KEY`, `USDA_FDC_API_KEY`; tuỳ chọn `GEMINI_MODEL`,
 `GEMINI_ESCALATION_MODEL`, `FATSECRET_CLIENT_ID`, `FATSECRET_CLIENT_SECRET`, `OFF_USER_AGENT`.
 
+`USDA_FDC_API_KEY` là key FoodData Central (grounding cho barcode và tìm món): đăng ký tại
+https://fdc.nal.usda.gov/api-key-signup. Key của dự án nằm trong 1Password
+(`op://Work/FoodData Central API key/credential`, xem `docs/engineering/infrastructure.md`). Trên VPS,
+đưa giá trị thật vào `apps/api/deploy/.env` (file này không nằm trong git); không gửi qua chat, không
+commit.
+
 Không đặt trên production: `AUTH_DEV_TOKENS` (token dev), `VLM_PROVIDER=fixture`, `OTP_SENDER=log`.
 Biến chỉ có ở `.env.example`, đọc ý nghĩa từng dòng ở đó.
 
