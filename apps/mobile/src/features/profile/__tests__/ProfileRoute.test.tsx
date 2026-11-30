@@ -10,9 +10,11 @@
  * and disposes its subscription on unmount. The test lives here, not under src/app, where every
  * file is a route. It mounts the real model over a controlled data environment: the mount refresh
  * reads an empty store, then the test writes the target and fires the signal (or the sheet's save,
- * which is what `notifyLocalMutation` drives) and the rows must follow without a relaunch.
+ * which is what `notifyLocalMutation` drives) and the rows must follow without a relaunch. The
+ * presentation case (U-102): tapping edit presents the sheet's stand-in inside a Modal, the way
+ * every other sheet (WeightTrendView's weight log) is presented — never the in-tree overlay.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 type RouteTarget = { dailyKcal: number; goalWeightKg: number };
 type RouteStats = { target: RouteTarget | null; latestKg: number | null };
@@ -195,6 +197,20 @@ describe('ProfileRoute stats refresh', () => {
 
     expect(screen.getByTestId('profile.routeKcal').props.children).toBe('2150');
     expect(screen.getByTestId('profile.routeGoalKg').props.children).toBe('74');
+  });
+
+  it('presents the edit sheet inside a Modal above the tab screen (U-102)', async () => {
+    mockStoredTarget = FIRST;
+    await render(<ProfileRoute />);
+    await signalRefresh();
+
+    await fireEvent.press(screen.getByTestId('profile.routeEditTargets'));
+
+    // The route presents the sheet in a Modal (the WeightTrendView way), and the
+    // sheet's stand-in lives inside the Modal's host subtree, on the screen —
+    // never an in-tree overlay.
+    const modal = screen.getByTestId('profile.targetEditModal');
+    expect(within(modal).getByTestId('profile.sheetSave')).toBeOnTheScreen();
   });
 
   it('leaves no listener on the sync runtime when the route unmounts', async () => {

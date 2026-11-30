@@ -71,6 +71,13 @@ The flow `scripts/rn/evidence/flows/ember-u-99.sh` on the machine (iPhone 17 Pro
   2026-11-29 limit below was the command, not the wheel: `axe swipe` leaves every frame
   unchanged, `axe drag` moves it. Row → done.
 
+## U-102 — the Edit goal sheet presented as the other sheets are (2026-12-01)
+
+The route now presents the sheet in a Modal (the WeightTrendView way) instead of the in-tree
+absolute overlay that laid it out from y=0 — the title under the status bar and the native tab
+bar over the sheet's foot in both DB-05 pictures (U-87's and U-99's); the fix's own picture is
+`DB-05/u102-edit-goal-sheet.png`, findings in `findings/U-102.md`.
+
 ## Differences that stay
 
 1. **The goal wheel scrolls under `axe drag`** — the "does not scroll under the harness"
@@ -97,6 +104,7 @@ The flow `scripts/rn/evidence/flows/ember-u-99.sh` on the machine (iPhone 17 Pro
 | 46256353754 | GitHub | c3077e0 | flow done — 31 failed (expected figures hardcoded wrong; DB-05 blocked by the U-77f defect, fixed) |
 | try 1–4 | machine, iPhone 17 Pro iOS 26.4 | 4973b95 → ea23721 | 17, 7, 13, 26 failed; try 2 holds the clean DB-01/05/06/07 transcript |
 | ember-u-99 | machine, iPhone 17 Pro iOS 26.4 | 369223d + this unit's flow | flow done — 0 failed; the wheel moved 74 → 75 kg under axe drag and the value stored across the relaunch |
+| ember-u-99 (U-102) | machine, iPhone 17 Pro iOS 26.4 | this branch (U-102's Modal presentation, uncommitted at run time) | flow done — 0 failed; the dump-driven taps followed the bottom-anchored sheet (value line y=625, rows 657/693/729) and the wheel again moved 74 → 75 kg, stored across the relaunch |
 
 The machine tries of one session overwrite each other's pictures; the pictures of the rows are
 from the GitHub round and from try 4, and every number quoted above is from a transcript that is

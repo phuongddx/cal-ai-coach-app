@@ -6,11 +6,13 @@
  * route's tests live beside the screens in the feature, never under src/app.
  */
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { sql } from 'drizzle-orm';
 
 import { dayKey } from '@coachcal/core';
+
+import { useTokens } from '../../design';
 
 import { getSessionStore } from '../../data/auth';
 import { createNativeHealthKitPort } from '../../data/health/healthKitNative';
@@ -98,6 +100,7 @@ function profileHealthKitService(): HealthKitService | null {
 
 export default function ProfileRoute() {
   const router = useRouter();
+  const { colors } = useTokens();
   const session = getSessionStore().getSession();
   const ownerId = session?.user.id ?? DEMO_USER_ID;
   // The account's name: the session carries no display name field (the
@@ -180,11 +183,29 @@ export default function ProfileRoute() {
         onEditTargets={target === null ? null : () => setEditingTargets(true)}
         onOpenSettings={() => router.push('/settings')}
       />
-      {editingTargets && editModel !== null && (
-        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
-          <TargetEditSheet model={editModel} onDismiss={() => setEditingTargets(false)} />
-        </View>
-      )}
+      {/* U-102: the sheet presents in a Modal, the way WeightTrendView presents the
+          weight log sheet. The in-tree absolute overlay laid the sheet out from y=0 —
+          the title under the status bar, the grabber over the Dynamic Island and the
+          native tab bar over the sheet's foot (DB-05/u87, DB-05/u99). A Modal presents
+          above the tab bar with its own layout; the sheet's content, model and Save
+          path are as they were. */}
+      <Modal
+        visible={editingTargets && editModel !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setEditingTargets(false)}
+        testID="profile.targetEditModal"
+      >
+        {editingTargets && editModel !== null && (
+          <View style={[styles.sheetBackdrop, { backgroundColor: colors.background }]}>
+            <TargetEditSheet model={editModel} onDismiss={() => setEditingTargets(false)} />
+          </View>
+        )}
+      </Modal>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  sheetBackdrop: { flex: 1, justifyContent: 'flex-end' },
+});
