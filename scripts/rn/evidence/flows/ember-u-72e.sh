@@ -177,7 +177,10 @@ tap_describe_chip() {
 open_scan_flow() {
   tap_label "Scan food" || tap_label_xy "Scan food" || return 1
   sleep 2
-  if ! wait_for_text "Fit the whole plate in the frame" 30; then
+  # A quiet look: a lost first tap is recovered below, and only the retry's miss reddens the flow.
+  if peek_text "Fit the whole plate in the frame" 30; then
+    ok "found text: Fit the whole plate in the frame"
+  else
     echo "  note: the capture screen did not mount after the first tap — tapping 'Scan food' again"
     tap_label_xy "Scan food" || true
     wait_for_text "Fit the whole plate in the frame" 30 || return 1
