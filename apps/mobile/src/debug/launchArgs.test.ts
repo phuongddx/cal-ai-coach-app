@@ -57,6 +57,22 @@ describe('debug flags', () => {
     expect(flagsFromArguments(['--ccFixedClock', 'not-a-date']).fixedClock).toBeNull();
   });
 
+  it('reads a scan delay in milliseconds from the next argument (U-93)', () => {
+    expect(flagsFromArguments(['--ccScanDelayMs', '4000']).scanDelayMs).toBe(4000);
+    expect(flagsFromArguments(['--ccFixtureCapture', '--ccScanDelayMs', '250']).scanDelayMs).toBe(250);
+    expect(flagsFromArguments([]).scanDelayMs).toBeNull();
+  });
+
+  it('ignores a scan delay that is not a whole number of milliseconds above zero', () => {
+    expect(flagsFromArguments(['--ccScanDelayMs']).scanDelayMs).toBeNull();
+    expect(flagsFromArguments(['--ccScanDelayMs', 'soon']).scanDelayMs).toBeNull();
+    expect(flagsFromArguments(['--ccScanDelayMs', '-5']).scanDelayMs).toBeNull();
+    expect(flagsFromArguments(['--ccScanDelayMs', '0']).scanDelayMs).toBeNull();
+    expect(flagsFromArguments(['--ccScanDelayMs', '1.5']).scanDelayMs).toBeNull();
+    expect(flagsFromArguments(['--ccScanDelayMs', '4000ms']).scanDelayMs).toBeNull();
+    expect(flagsFromArguments(['--ccScanDelayMs', '--ccEDSafe']).scanDelayMs).toBeNull();
+  });
+
   it('matches the switches by exact name, as Swift `contains` does', () => {
     expect(flagsFromArguments(['--ccEDSafe=1', '--ccedsafe', '--ccFreshStart2'])).toEqual(DEFAULT_DEBUG_FLAGS);
   });

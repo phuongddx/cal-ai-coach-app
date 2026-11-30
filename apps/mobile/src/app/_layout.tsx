@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
+import { applyLogBoxPolicy } from '../debug/logBox';
 import { useTokens } from '../design';
 import { AppEnvironmentProvider } from '../platform/appEnvironment';
 import { createAppEnvironment } from '../platform/appEnvironmentDeps';
@@ -12,6 +13,9 @@ import { registerBuiltinSpikeActions } from '../spike/builtinActions';
 import { startSpikeDeepLinks } from '../spike/deepLink';
 
 registerBuiltinSpikeActions();
+// Decided per bundle, before the launch sequence runs: the first refresh of the notifications touches
+// expo-notifications, which logs on a build without the keychain entitlement.
+applyLogBoxPolicy();
 
 // The tabs are the home of the app; every other route is pushed over them.
 export const unstable_settings = { anchor: '(tabs)' };

@@ -32,7 +32,7 @@ import { createDeviceCaptureService, createFixtureCaptureService, type ScanCaptu
 import { createScanModel, type ScanModel } from '../../features/scan/scanModel';
 import { createScanPersistence } from '../../features/scan/scanPersistence';
 import { MEAL_SLOTS, type MealSlot, type ScanMode } from '../../features/scan/scanTypes';
-import { scanClientKind } from '../../platform/appEnvironmentDeps';
+import { scanClientKind, withScanDelay } from '../../platform/appEnvironmentDeps';
 import { FixtureScanApi, resolveFixtureScenario } from '../../testing';
 
 const MODES: readonly ScanMode[] = ['photo', 'barcode', 'label', 'text'];
@@ -63,10 +63,13 @@ async function buildModel(mealSlot: MealSlot, scenarioParam: string | undefined,
   // `fixtureMode` is the camera seam (the capture service below); the scan client follows the
   // scenario alone — the rule lives in `scanClientKind`, shared with the composition root.
   const fixtureMode = scenario !== null || flags.fixtureCapture || forceFixture;
-  const api: CoachCalApi =
+  const base: CoachCalApi =
     scanClientKind({ scenario }) === 'fixture'
       ? new FixtureScanApi(resolveFixtureScenario(scenario === null ? [] : ['--ccScanScenario', scenario]))
       : new LiveScanApi({ auth: store.bearer, baseUrl: resolveBaseUrl() });
+  // This route builds its own seam (it also reads the `scenario`/`capture` query parameters), so it applies
+  // `--ccScanDelayMs` itself: the composition root's `createScanApi` is not on this path (found on the machine, U-93b).
+  const api: CoachCalApi = flags.scanDelayMs === null ? base : withScanDelay(base, flags.scanDelayMs);
   const diaryDetails = createDiaryDetailRepository(env.db);
   const persistence = createScanPersistence({
     entries: env.diaryEntries,

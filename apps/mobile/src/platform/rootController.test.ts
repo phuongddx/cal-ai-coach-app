@@ -41,6 +41,7 @@ function makeHarness(init: { flags?: Partial<DebugFlags>; session?: Session | nu
     },
     startDataBinding,
     wipeLocalData: async () => undefined,
+    refreshNotifications: async () => undefined,
     subscribeSession: (l) => {
       sessionListeners.add(l);
       return () => sessionListeners.delete(l);

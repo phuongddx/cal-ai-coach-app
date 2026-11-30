@@ -50,6 +50,12 @@ jobs:
       LC_ALL: en_US.UTF-8
       METRO_PORT: '8081'
       BUNDLE_ID: com.nextlabs.coachcal
+      # The build has no entitlements (CODE_SIGNING_ALLOWED=NO), so expo-notifications logs a Keychain error as
+      # soon as the app touches it (U-90). LogBox shows it as a toast over the bottom of the screen: in run
+      # 46395653449 the toast covered the shutter, the flow's tap opened the full-screen "Console Error" over
+      # the app and the scan never started. Metro inlines the value at bundle time;
+      # apps/mobile/src/debug/logBox.ts hides the overlay only, the Metro log keeps the line.
+      EXPO_PUBLIC_CC_LOG_BOX: 'off'
 
     steps:
       - name: Checkout
@@ -224,9 +230,21 @@ jobs:
           # 300 s is enough here because the bundle is warm (the step above): the poll waits
           # for the seed action, not for a bundle build.
           for i in $(seq 1 300); do
-            if axe describe-ui --udid "$SIM_UDID" 2>/dev/null | grep -qF "Spaghetti Bolognese"; then
+            dump="$(axe describe-ui --udid "$SIM_UDID" 2>/dev/null || true)"
+            if grep -qF "Spaghetti Bolognese" <<<"$dump"; then
               seeded=1
               break
+            fi
+            # The notification alert (U-90: the seed link is a write, so the refresher asks) stands
+            # over Today and hides the persona. Same recognition as answer_notification_alert in
+            # scripts/rn/evidence/lib.sh: an "Allow" and a "Don't Allow" (or "Don’t Allow") element
+            # in the dump. Tap Allow and print the labels the system drew.
+            if grep -qF '"Allow"' <<<"$dump" && grep -qE "\"Don['’]t Allow\"" <<<"$dump"; then
+              echo "seed: notification alert in the dump; labels:"
+              grep -o '"AXLabel" : "[^"]*"' <<<"$dump" | head -12 | sed 's/^/    /'
+              axe tap --label Allow --udid "$SIM_UDID" >/dev/null 2>&1 || true
+              sleep 1.5
+              continue
             fi
             # The seed link goes out from the first iterations, not only later: the app may sit
             # on Today while the persona still loads. Every 10 s: the dev URL (a slow first
@@ -242,7 +260,7 @@ jobs:
           done
           if [ "$seeded" -ne 1 ]; then
             echo "FAIL: the demo persona was not seeded within 300 s"
-            axe describe-ui --udid "$SIM_UDID" 2>/dev/null | head -40 || true
+            axe describe-ui --udid "$SIM_UDID" 2>/dev/null | grep -o '"AXLabel" : "[^"]*"' | head -60 || true
             exit 1
           fi
           echo "seed: the demo persona is on Today (Spaghetti Bolognese found)"

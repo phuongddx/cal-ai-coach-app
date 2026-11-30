@@ -3,7 +3,8 @@
  * a close glass button, 312 pt corner brackets in the accent, two guidance lines, the four mode chips
  * (Food / Barcode / Label / Describe) and the library / shutter / flip row. The fixture service paints the
  * bundled photo as the feed; the device service mounts the live `CameraView` (and its barcode reticle in
- * barcode mode). No flash button (the capture seam has no torch), no zoom readout, no free-scan chip.
+ * barcode mode). The flash button turns the torch on the back camera (`enableTorch`); no zoom readout, and no free-scan chip: the
+ * app holds no scans-left figure before a scan (the 402 envelope is the only source; U-93 names the follow-up).
  */
 import { useEffect, useRef, useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -67,6 +68,9 @@ export function CaptureViewfinderView({
   const [denied, setDenied] = useState(isCameraAccessDenied);
   const [isCapturing, setIsCapturing] = useState(false);
   const [facing, setFacing] = useState<CameraFacing>(capture.facing);
+  const [flash, setFlash] = useState(false);
+  // The torch lights the back camera only; flipping to the front puts the flash out (frame 01, U-93).
+  const torch = flash && facing === 'back';
   const scannedRef = useRef(false);
 
   // The fixture seam never reports denial; only the device service resolves permission (Swift `as? CameraService`).
@@ -124,6 +128,15 @@ export function CaptureViewfinderView({
           ) : (
             <View style={styles.topSlot} />
           )}
+          <GlassIconButton
+            icon="flash"
+            tone="overMedia"
+            accessibilityLabel="Flash"
+            accessibilityValueText={torch ? 'On' : 'Off'}
+            testID="scan.flash"
+            disabled={facing !== 'back' || denied}
+            onPress={() => setFlash((value) => !value)}
+          />
         </View>
         <View style={styles.spacer} />
         {denied ? (
@@ -135,6 +148,7 @@ export function CaptureViewfinderView({
                 <CameraView
                   style={StyleSheet.absoluteFill}
                   facing={facing}
+                  enableTorch={torch}
                   barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'qr'] }}
                   onBarcodeScanned={({ data }) => {
                     if (scannedRef.current || state.isAnalyzing) return;
@@ -156,7 +170,7 @@ export function CaptureViewfinderView({
                 <Text style={[typography.caption, { color: colors.emberText2 }]}>Pick a barcode photo</Text>
               </Pressable>
             ) : (
-              <AlignmentFrame capture={capture} facing={facing} />
+              <AlignmentFrame capture={capture} facing={facing} torch={torch} />
             )}
             {mode !== 'barcode' && (
               <View testID="scan.coachMark" style={styles.guidance}>
@@ -243,11 +257,11 @@ function FrameBrackets() {
   );
 }
 
-function AlignmentFrame({ capture, facing }: { capture: ScanCaptureService; facing: CameraFacing }) {
+function AlignmentFrame({ capture, facing, torch }: { capture: ScanCaptureService; facing: CameraFacing; torch: boolean }) {
   return (
     <View style={styles.frame} accessible={false} importantForAccessibility="no-hide-descendants">
       {capture.kind === 'device' ? (
-        <CameraView ref={(handle) => capture.attachCamera(handle)} style={StyleSheet.absoluteFill} facing={facing} />
+        <CameraView ref={(handle) => capture.attachCamera(handle)} style={StyleSheet.absoluteFill} facing={facing} enableTorch={torch} />
       ) : (
         <Image testID="scan.fixtureFeed" source={FIXTURE_MEAL_IMAGE} resizeMode="cover" style={StyleSheet.absoluteFill} />
       )}
@@ -312,7 +326,7 @@ export function ScanErrorCard({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   column: { flex: 1, alignItems: 'center', paddingBottom: space.xl3 },
-  topBar: { alignSelf: 'stretch', flexDirection: 'row', paddingHorizontal: space.lg, paddingTop: space.xl5 + space.md },
+  topBar: { alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.lg, paddingTop: space.xl5 + space.md },
   topSlot: { width: size.tap, height: size.tap },
   spacer: { flex: 1 },
   core: { alignItems: 'center', gap: space.lg },

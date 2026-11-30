@@ -46,4 +46,19 @@ describe('ChipOption', () => {
     expect(chip).toHaveStyle({ minHeight: chipHeight, minWidth: size.tap });
     expect(size.tap).toBe(44);
   });
+
+  it('takes its own identifier when a screen gives one (U-93)', async () => {
+    await render(<ChipOption title="+ Brand" isSelected={false} testID="scan.describe.chip.brand" />);
+    expect(screen.getByTestId('scan.describe.chip.brand')).toBeOnTheScreen();
+    expect(screen.queryByTestId('chip-option:+ Brand')).toBeNull();
+  });
+
+  it('a disabled chip ignores presses and says so (U-93)', async () => {
+    const onSelect = jest.fn();
+    await render(<ChipOption title="+ Amount" isSelected={false} onSelect={onSelect} disabled />);
+    const chip = screen.getByTestId('chip-option:+ Amount');
+    expect(chip).toHaveProp('accessibilityState', { selected: false, disabled: true });
+    await userEvent.press(chip);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
 });

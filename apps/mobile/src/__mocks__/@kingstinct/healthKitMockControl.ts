@@ -18,6 +18,10 @@ export type HealthKitMockState = {
   authorizationStatus: number;
   /** Args captured from `requestAuthorization` calls. */
   authRequests: Array<{ toShare: readonly string[]; toRead: readonly string[] }>;
+  /** `AuthorizationRequestStatus` value `getRequestStatusForAuthorization` reports. */
+  authorizationRequestStatus: number;
+  /** Args captured from `getRequestStatusForAuthorization` calls. */
+  requestStatusChecks: Array<{ toShare: readonly string[]; toRead: readonly string[] }>;
   /** Rows an app (other than the test's own saves) already stored in the fake store. */
   storedCorrelations: CorrelationSample[];
   /** Rows produced by mocked `saveCorrelationSample` calls. */
@@ -36,6 +40,7 @@ export type HealthKitMockState = {
   looseSamples: Array<{ uuid: string; quantityType: string }>;
   failNextSaveWith: Error | null;
   failNextQueryWith: Error | null;
+  failNextAuthWith: Error | null;
   nextUuid: number;
 };
 
@@ -43,6 +48,8 @@ const freshState = (): HealthKitMockState => ({
   available: true,
   authorizationStatus: 0, // AuthorizationStatus.notDetermined
   authRequests: [],
+  authorizationRequestStatus: 1, // AuthorizationRequestStatus.shouldRequest
+  requestStatusChecks: [],
   storedCorrelations: [],
   savedCorrelations: [],
   saveCalls: [],
@@ -50,6 +57,7 @@ const freshState = (): HealthKitMockState => ({
   looseSamples: [],
   failNextSaveWith: null,
   failNextQueryWith: null,
+  failNextAuthWith: null,
   nextUuid: 1,
 });
 

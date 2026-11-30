@@ -158,107 +158,63 @@ if [ "$HAS_HEALTHKIT" = "1" ]; then
   shot "$EVID_FOLDER" "u-91-healthkit-sheet"
   log_tree "after the connect tap (the app's own tree — the sheet is another process)"
 
-  step "drive the sheet by AXFrame centres: probe with describe-ui --point down the vertical centre, tap what it reads"
-  # The sheet belongs to HealthPrivacyService (attempt 2, pid 10873): describe-ui --point
-  # reads its elements, label taps and the agent dump do not. Probe points per the brief:
-  # x=201, y = 394, 565, 650, 750, 827. Every tap uses the centre of the AXFrame just read,
-  # never a screenshot proportion; every tap is followed by a fresh probe (frames move).
-
-  frame_centre() { # AXFrame string -> "x y" (floors; AXFrame carries fractions like 476.33333)
-    printf '%s' "$1" | awk '{ gsub(/[^0-9.]/, " "); if (NF >= 4) printf "%d %d\n", $1 + $3 / 2, $2 + $4 / 2 }'
-  }
-
-  probe_point() { # x y outfile
-    if axe describe-ui --point "$1,$2" --udid "$UDID" > "$3" 2>/dev/null && [ -s "$3" ]; then
-      local lb fr pd
-      lb="$(jq -r '.AXLabel // "(no label)"' "$3" 2>/dev/null | head -1)"
-      fr="$(jq -r '.AXFrame // ""' "$3" 2>/dev/null | head -1)"
-      pd="$(jq -r '.pid // ""' "$3" 2>/dev/null | head -1)"
-      echo "  probe (201,$2): AXLabel=[$lb] AXFrame=[$fr] pid=[$pd] proc=[$(ps -p "$pd" -o comm= 2>/dev/null | sed 's|.*/||' || echo gone)]"
-      return 0
-    fi
-    echo "  probe (201,$2): nothing came back"
-    return 1
-  }
-
-  tap_frame_centre() { # outfile -> ok when the tap landed
-    local fc
-    fc="$(frame_centre "$(jq -r '.AXFrame // ""' "$1" 2>/dev/null)")"
-    [ -n "$fc" ] || { echo "  tap: no frame to tap"; return 1; }
-    if axe tap -x "${fc% *}" -y "${fc#* }" --udid "$UDID" >/dev/null 2>&1; then
-      ok "tapped at ($fc) — the centre of the frame just read"
-      return 0
-    fi
-    echo "  tap at ($fc) failed"
-    return 1
-  }
-
-  echo "  probe pass 1: the sheet as it stands"
-  probe_point 201 394 "$TMP_DIR/point-394.json"
-  probe_point 201 455 "$TMP_DIR/point-455.json"
-  probe_point 201 565 "$TMP_DIR/point-565.json"
-  probe_point 201 650 "$TMP_DIR/point-650.json"
-  probe_point 201 750 "$TMP_DIR/point-750.json"
-  probe_point 201 827 "$TMP_DIR/point-827.json"
+  step "the sheet offset: AXFrames are sheet-relative, screen taps are screen points (owner 30/11)"
+  sleep 2
+  screen_h="$(axe displays --udid "$UDID" 2>/dev/null | grep -oE '[0-9]+ ?[x×] ?[0-9]+' | head -1 | sed -E 's/[^0-9]*([0-9]+)[^0-9]*([0-9]+).*/\2/')"
+  axe describe-ui --point 201,200 --udid "$UDID" > "$TMP_DIR/p-root.json" 2>/dev/null || true
+  rframe="$(jq -r '.AXFrame // ""' "$TMP_DIR/p-root.json" 2>/dev/null | head -1)"
+  read -r ry rh <<<"$(printf '%s' "$rframe" | awk '{ gsub(/[^0-9.]/, " "); print $2, $4 }')"
+  offset="$(awk -v s="$screen_h" -v y="$ry" -v h="$rh" 'BEGIN { printf "%d", s - (y + h) }' 2>/dev/null)"
+  echo "  screen height [$screen_h]; root AXFrame [$rframe]; OFFSET=[$offset] (expected 62 — the sheet starts at screen y=offset)"
 
   sheet_driven=0
 
-  step "sheet tap 1: Turn On All (its own AXFrame centre)"
-  axe describe-ui --point 201,455 --udid "$UDID" > "$TMP_DIR/p-turn.json" 2>/dev/null || true
-  if [ "$(jq -r '.AXLabel // ""' "$TMP_DIR/p-turn.json" 2>/dev/null | head -1)" != "Turn On All" ]; then
-    echo "  (201,455) is not the Turn On All element — probing the column y = 430, 440, 450, 460, 470:"
-    for py in 430 440 450 460 470; do
-      if axe describe-ui --point "201,$py" --udid "$UDID" > "$TMP_DIR/p-turn-$py.json" 2>/dev/null && [ -s "$TMP_DIR/p-turn-$py.json" ]; then
-        echo "  probe (201,$py): AXLabel=[$(jq -r '.AXLabel // "(no label)"' "$TMP_DIR/p-turn-$py.json" | head -1)] AXFrame=[$(jq -r '.AXFrame // ""' "$TMP_DIR/p-turn-$py.json" | head -1)]"
-        [ "$(jq -r '.AXLabel // ""' "$TMP_DIR/p-turn-$py.json" | head -1)" = "Turn On All" ] && cp "$TMP_DIR/p-turn-$py.json" "$TMP_DIR/p-turn.json" && break
-      fi
-    done
-  fi
-  if [ "$(jq -r '.AXLabel // ""' "$TMP_DIR/p-turn.json" 2>/dev/null | head -1)" = "Turn On All" ]; then
-    tap_frame_centre "$TMP_DIR/p-turn.json" && sleep 1.5
+  step "sheet tap 1: probe (201,456) — only Turn On All, then tap (201,456)"
+  axe describe-ui --point 201,456 --udid "$UDID" > "$TMP_DIR/p-turn.json" 2>/dev/null || true
+  tl="$(jq -r '.AXLabel // ""' "$TMP_DIR/p-turn.json" 2>/dev/null | head -1)"
+  tfr="$(jq -r '.AXFrame // ""' "$TMP_DIR/p-turn.json" 2>/dev/null | head -1)"
+  echo "  probe (201,456): AXLabel=[$tl] AXFrame=[$tfr]"
+  if [ "$tl" = "Turn On All" ]; then
+    if axe tap -x 201 -y 456 --udid "$UDID" >/dev/null 2>&1; then
+      ok "tapped Turn On All at (201,456)"
+    else
+      bad "the Turn On All tap at (201,456) failed"
+    fi
   else
-    echo "  no probe point on the column reads the Turn On All element itself — not tapping"
+    bad "the probe at (201,456) does not read Turn On All — nothing tapped"
   fi
 
-  step "sheet tap 2: the Steps switch, only if it still reads off"
-  if axe describe-ui --point 201,500 --udid "$UDID" > "$TMP_DIR/p-steps.json" 2>/dev/null && [ -s "$TMP_DIR/p-steps.json" ]; then
-    sv="$(jq -r '.AXValue // "?"' "$TMP_DIR/p-steps.json" 2>/dev/null | head -1)"
-    sl="$(jq -r '.AXLabel // ""' "$TMP_DIR/p-steps.json" 2>/dev/null | head -1)"
-    echo "  the element at (201,650): AXLabel=[$sl] AXValue=[$sv]"
-    if [ "$sv" = "0" ] || [ "$sv" = "?" ]; then
-      echo "  the switch still reads off — tapping the Steps row's frame centre"
-      tap_frame_centre "$TMP_DIR/p-steps.json" && sleep 1.5
-    else
-      echo "  the switch already reads on ($sv) — no Steps tap"
-    fi
-  fi
-
-  step "sheet tap 3: Allow (only when its element reads enabled), at its own AXFrame centre"
-  if axe describe-ui --point 201,686 --udid "$UDID" > "$TMP_DIR/p-allow.json" 2>/dev/null && [ -s "$TMP_DIR/p-allow.json" ]; then
+  step "sheet tap 2: probe (201,750) up to 5x1s until Allow reads enabled — only then tap (201,750)"
+  allowed=0
+  for i in 1 2 3 4 5; do
+    sleep 1
+    axe describe-ui --point 201,750 --udid "$UDID" > "$TMP_DIR/p-allow.json" 2>/dev/null || true
     al="$(jq -r '.AXLabel // ""' "$TMP_DIR/p-allow.json" 2>/dev/null | head -1)"
-    ae="$(jq -r '.enabled // "unreadable"' "$TMP_DIR/p-allow.json" 2>/dev/null | head -1)"
-    echo "  the element at (201,686): AXLabel=[$al] enabled=[$ae]"
+    ae="$(jq -r '.enabled // ""' "$TMP_DIR/p-allow.json" 2>/dev/null | head -1)"
+    echo "  allow probe $i at (201,750): AXLabel=[$al] enabled=[$ae]"
     if [ "$al" = "Allow" ] && [ -n "$ae" ] && [ "$ae" = "true" ]; then
-      tap_frame_centre "$TMP_DIR/p-allow.json" && sleep 1.5 && sheet_driven=1
-    else
-      echo "  Allow is not enabled (or not the element at (201,750)) — tapping it anyway would be a guess; not tapping"
+      if axe tap -x 201 -y 750 --udid "$UDID" >/dev/null 2>&1; then
+        ok "tapped Allow at (201,750) on poll $i"
+        allowed=1
+      else
+        bad "the Allow tap at (201,750) failed"
+      fi
+      break
     fi
-  fi
+  done
 
-  echo "  probe pass 2: the sheet after the taps"
-  probe_point 201 394 "$TMP_DIR/point2-394.json"
-  probe_point 201 650 "$TMP_DIR/point2-650.json"
-  probe_point 201 750 "$TMP_DIR/point2-750.json"
-
-  if [ "$sheet_driven" = "1" ]; then
+  if [ "$allowed" = "1" ]; then
+    sleep 2
+    sheet_driven=1
     if has_text "Privacy & Health" 8; then
       ok "the app tree reads Privacy & Health again"
     else
       echo "  note: the app tree does not show Privacy & Health right now (the grant may have advanced the screen)"
     fi
   else
-    bad "the sheet was not driven — the probes and taps above are the evidence"
-    echo "  note: the sheet is left untouched — no further taps, so nothing can dismiss it"
+    bad "Allow never read enabled at (201,750) — the sheet was not driven"
+    echo "  note: the sheet is left untouched — no taps below y=784, nothing can dismiss it"
+    echo "  this attempt's readings: OFFSET=[$offset] root=[$rframe] turn=[$tl/$tfr] allow=[$al frame $(jq -r '.AXFrame // ""' "$TMP_DIR/p-allow.json" 2>/dev/null | head -1)]"
   fi
 
 else
@@ -287,15 +243,15 @@ log_tree "step 8 (after the ask — granted when the sheet allowed, skipped othe
 sleep 1.5
 shot "$EVID_FOLDER" "u-91-step8-after-allow"
 
-step "the console's Health line reads authorized and a step count"
+step "the console's Health line reads determined and a step count"
 link "coachcal://debug" "Debug console" 25
 if has_text "burn add-back" 20; then
   line="$(ui_nodes | awk -F'\t' '$1 ~ /burn add-back/ { print $1; exit }')"
   echo "  Health line: $line"
   if [ "$HAS_HEALTHKIT" = "1" ]; then
     case "$line" in
-      "authorized · steps "*) ok "the Health line reads authorized with a step count" ;;
-      *) bad "the Health line is not 'authorized · steps <n>': [$line]" ;;
+      "determined · steps "*) ok "the Health line reads determined with a step count (steps 0 on a fresh simulator is normal)" ;;
+      *) bad "the Health line is not 'determined · steps <n>': [$line] — this attempt's OFFSET=[$offset], frames in the drive section above" ;;
     esac
   else
     echo "  note: no entitlement on this build — the line cannot read authorized here"
