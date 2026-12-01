@@ -15,7 +15,9 @@
 #
 # Launch arguments: --ccSeedNoTargets (Today without onboarding), then --ccFixtureCapture and
 # --ccScanScenario 200 (the golden scan fixture, 464 kcal) as ci-scan-kcal does.
-# Saves: PL-10/ember-u-90-before.png, PL-10/ember-u-90-after.png
+# Saves: PL-10/ember-u-90-before.png, PL-10/ember-u-90-after.png, and, for U-97 (the committed
+# picture pair plus the alert): PL-10/u97-notifications-before.png,
+# PL-10/u97-notifications-alert.png, PL-10/u97-notifications-after.png
 set -uo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib.sh"
 
@@ -100,6 +102,27 @@ notifications_line() {
   ui_labels | awk -F'\t' '$1 ~ /^permission / {print $1; exit}'
 }
 
+# U-97 (PL-10): the committed picture of the system alert. The helper inside ui_dump answers the
+# alert on the very dump that first shows it, so the watch here is passive: a bare
+# `axe describe-ui` (never ui_dump) answers nothing. At the first passive dump that holds the
+# alert's title the picture is taken while the alert still stands; the answering stays where it
+# was (inside ui_dump, on the flow's next read of the tree). Best-effort and echo-only: the
+# picture is extra evidence, so neither its success nor its absence counts a FAIL.
+u97_alert_picture() {
+  local i title="Would Like to Send You Notifications"
+  for i in $(seq 1 30); do
+    if axe describe-ui --udid "$UDID" >"$TMP_DIR/u97-alert-probe.json" 2>/dev/null \
+      && [ -s "$TMP_DIR/u97-alert-probe.json" ] \
+      && grep -qF -- "$title" "$TMP_DIR/u97-alert-probe.json"; then
+      ok "the notification alert stands (passive dump); taking its picture"
+      shot PL-10 u97-notifications-alert
+      return 0
+    fi
+    sleep 1
+  done
+  echo "  note: the notification alert never stood within 30 s of the seed write; no alert picture, the two console pictures remain"
+}
+
 # Open the debug console and wait until the line is the one a refresh published (not "unknown").
 read_console() { # read_console <expected-fragment> -> prints the line, returns 1 when the fragment never shows
   local want="$1" line="" i
@@ -135,10 +158,21 @@ fi
 expect "no notification alert before the first write" "0" "$(notification_alerts_met)"
 clear_logbox
 shot PL-10 ember-u-90-before
+shot PL-10 u97-notifications-before
 
 step "seed the demo persona (a write: the alert may come here, lib.sh answers it)"
 link "coachcal:///" "Today" 20 || true
-link "coachcal:///?seed=1" "Today" 25
+# U-97 (PL-10): link's title wait reads every dump through ui_dump, whose helper would answer the
+# alert before a picture could be taken. So the seed URL is opened directly, the alert is watched
+# for passively (u97_alert_picture, which answers nothing) and shot while it stands, then the
+# same "Today" title expectation follows that link would have made.
+step "deep link: coachcal:///?seed=1"
+xcrun simctl openurl "$UDID" "coachcal:///?seed=1" >/dev/null 2>&1 \
+  || { sleep 2; xcrun simctl openurl "$UDID" "coachcal:///?seed=1" >/dev/null 2>&1; } \
+  || bad "simctl openurl failed for coachcal:///?seed=1"
+u97_alert_picture
+dismiss_open_dialog || true
+expect_title "Today" 25
 wait_for_text "Spaghetti Bolognese" 30 || bad "the demo persona was not seeded"
 sleep 2
 echo "  alerts answered after the seed: $(notification_alerts_met)"
@@ -174,6 +208,7 @@ else
 fi
 clear_logbox
 shot PL-10 ember-u-90-after
+shot PL-10 u97-notifications-after
 
 step "relaunch plain, so the next flow starts clean and the permission is asked no more"
 app_relaunch "Today" 60

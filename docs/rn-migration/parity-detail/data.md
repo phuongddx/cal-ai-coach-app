@@ -1,4 +1,4 @@
-# Parity detail — the data area (U-87, 2026-11-29; U-92 update, 2026-11-30)
+# Parity detail — the data area (U-87, 2026-11-29; U-92 update, 2026-11-30; U-99 update, 2026-12-01)
 
 Worker: Worker-G2. Owner: CoachCal bot. Rows: DB-01 to DB-07 and PL-03 (U-87); DB-02 and DB-03
 against the live API (U-92).
@@ -58,15 +58,34 @@ recovered in-line). Findings: `findings/U-92.md`.
   itself persists across the relaunch; writes made while flagged in the same session stay
   pending.
 
+## U-99 — the goal wheel under a real drag (2026-12-01)
+
+The flow `scripts/rn/evidence/flows/ember-u-99.sh` on the machine (iPhone 17 Pro, iOS 26.4,
+05:05 ICT). Ends `flow done — 0 failed`. Findings: `findings/U-99.md`.
+
+- **DB-05 (the goal-weight half)**: the Edit goal sheet opened on the seeded 74 kg; one real
+  `axe drag` (selected row centre (200, 276) → (200, 240) — one 36 pt snap interval, 0.6 s,
+  60 touch moves) scrolled the wheel: the value line read 75 kg after the drag, the visible
+  band moved 73/74/75 → 74/75/76 (both from this run's dump), `Save goal` stored 75 kg and
+  the Profile row read "Goal weight, 75 kg" before and after a plain relaunch. The
+  2026-11-29 limit below was the command, not the wheel: `axe swipe` leaves every frame
+  unchanged, `axe drag` moves it. Row → done.
+
+## U-102 — the Edit goal sheet presented as the other sheets are (2026-12-01)
+
+The route now presents the sheet in a Modal (the WeightTrendView way) instead of the in-tree
+absolute overlay that laid it out from y=0 — the title under the status bar and the native tab
+bar over the sheet's foot in both DB-05 pictures (U-87's and U-99's); the fix's own picture is
+`DB-05/u102-edit-goal-sheet.png`, findings in `findings/U-102.md`.
+
 ## Differences that stay
 
-1. **The goal wheel does not scroll under the harness** (DB-05, partial). The picker (WheelField,
-   `apps/mobile/src/design/components/WheelField.tsx`) surfaces every item in the tree at a fixed
-   frame after PR 99/103, and `axe swipe` leaves every frame unchanged: 36/40/72/110 pt,
-   0.25/0.5/0.8/1.2 s, both directions, launched from the selected row's dumped frame — probed on
-   the machine 2026-11-29 21:05 ICT. The goal weight keeps 74 kg; the target step (the row's other
-   half) is proven. A drag mechanism (a harness action on the picker, or a wheel that exposes
-   increment/decrement actions) is the missing piece.
+1. **The goal wheel scrolls under `axe drag`** — the "does not scroll under the harness"
+   limit of 2026-11-29 is lifted in U-99. What stays of it is the recipe: `axe swipe`
+   (36/40/72/110 pt, 0.25/0.5/0.8/1.2 s, both directions) still leaves every picker frame
+   unchanged — the drag-and-momentum cycle of the ScrollView never starts — so a wheel move
+   goes through `axe drag` with the row centres read from the dump of the same run
+   (WheelField, `apps/mobile/src/design/components/WheelField.tsx`).
 2. **The DS Stepper's ± buttons carry no accessibility label** (design Stepper.tsx, testID only;
    the accessible container aggregates its children). The flow drives the plus by geometry read
    from the dump (138 pt from the container's left edge). A label like the review sheet's
@@ -84,6 +103,8 @@ recovered in-line). Findings: `findings/U-92.md`.
 | 46248422717 | GitHub | c3077e0 | the seed step never handed the app a tree (axe wedge class; app alive) |
 | 46256353754 | GitHub | c3077e0 | flow done — 31 failed (expected figures hardcoded wrong; DB-05 blocked by the U-77f defect, fixed) |
 | try 1–4 | machine, iPhone 17 Pro iOS 26.4 | 4973b95 → ea23721 | 17, 7, 13, 26 failed; try 2 holds the clean DB-01/05/06/07 transcript |
+| ember-u-99 | machine, iPhone 17 Pro iOS 26.4 | 369223d + this unit's flow | flow done — 0 failed; the wheel moved 74 → 75 kg under axe drag and the value stored across the relaunch |
+| ember-u-99 (U-102) | machine, iPhone 17 Pro iOS 26.4 | this branch (U-102's Modal presentation, uncommitted at run time) | flow done — 0 failed; the dump-driven taps followed the bottom-anchored sheet (value line y=625, rows 657/693/729) and the wheel again moved 74 → 75 kg, stored across the relaunch |
 
 The machine tries of one session overwrite each other's pictures; the pictures of the rows are
 from the GitHub round and from try 4, and every number quoted above is from a transcript that is

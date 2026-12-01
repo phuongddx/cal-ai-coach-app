@@ -4,6 +4,9 @@
  * `src/features` never reimplement a component or an ED-safe branch.
  */
 
+/** The Swift module name this barrel ports (`CoachCalDesignSystem.moduleName`). */
+export const moduleName = 'CoachCalDesignSystem' as const;
+
 export {
   colorsWithoutEmberCounterpart,
   darkColors,

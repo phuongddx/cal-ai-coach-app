@@ -70,6 +70,7 @@ export default function SettingsRoute() {
         await exportCsvAndShare({
           buildCsv: async () =>
             createCsvExportService((await getDataEnvironment()).db).buildFullExportCSV(ownerId),
+          failWrite: () => __DEV__ && environment.flags().failCsvWrite, // `--ccFailCsvWrite`, debug builds only (U-100)
           share: async (url) => {
             const result = await Share.share({ title: CSV_EXPORT_FILE_NAME, url });
             action = String(result.action);

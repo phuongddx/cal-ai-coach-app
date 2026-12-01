@@ -709,6 +709,9 @@ if grep -qF "outbox 1" <<<"$FLAGGED_CARD" \
   ok "PL-04: the op stayed pending across the relaunch with --ccForceOffline (outbox 1, cursor unchanged)"
   echo "    before the relaunch: $CARD_BEFORE_RELAUNCH"
   echo "    after the relaunch:  $FLAGGED_CARD"
+  sleep 1
+  scroll_sync_card
+  shot_u92 PL-04 u92-card-flagged-relaunch || true
 else
   bad "PL-04: the flagged relaunch moved the pending op (the flag must hold before the app-start trigger)"
   echo "    before the relaunch: $CARD_BEFORE_RELAUNCH"
@@ -892,8 +895,11 @@ if ! wait_for_text "kcal" 45; then
 fi
 sleep 1
 if ui_dump >/dev/null; then
-  REVIEW_KCALS="$(ui_labels | awk -F'\t' '$1 ~ /^[0-9]+ kcal$/ {print $1}' | sort -u | tr '\n' ' ')"
-  ok "the review shows the server's estimate; kcal labels on screen: ${REVIEW_KCALS:-none}"
+  # The labels keep their newlines here: a label is "163 kcal" and a `for` over a space-joined
+  # string would split it into the two tokens "163" and "kcal" (the run of 02:52 failed exactly
+  # that way). The loop below reads one label per line.
+  REVIEW_KCALS="$(ui_labels | awk -F'\t' '$1 ~ /^[0-9]+ kcal$/ {print $1}' | sort -u)"
+  ok "the review shows the server's estimate; kcal labels on screen: $(printf '%s' "$REVIEW_KCALS" | tr '\n' ' ')"
 else
   bad "ui_dump failed on the review"
 fi
@@ -917,9 +923,10 @@ if [ -n "$UID92" ] && [ -n "$REVIEW_KCALS" ]; then
     bad "NW-01: no scan row on the server — the live client did not reach the API (fixture capture must swap the camera only)"
   else
     MISSING=""
-    for k in $REVIEW_KCALS; do
+    while IFS= read -r k; do
+      [ -z "$k" ] && continue
       grep -qF "${k% kcal}" <<<" $SERVER_KCALS " || MISSING="$MISSING $k"
-    done
+    done <<<"$REVIEW_KCALS"
     if [ -z "$MISSING" ]; then
       ok "NW-01: the live API answered — every kcal on the review equals the kcal the server persisted (scan_items)"
     else

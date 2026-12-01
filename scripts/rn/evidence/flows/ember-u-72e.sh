@@ -259,7 +259,7 @@ paste_describe() {
   c="$(describe_field_xy)" || { bad "the describe field (TextArea) is not in the tree"; return 1; }
   axe tap -x "${c% *}" -y "${c#* }" --udid "$UDID" >/dev/null 2>&1 || { bad "the describe field did not tap"; return 1; }
   sleep 1.5
-  if keyboard_shows; then ok "the software keyboard shows (the Q key is on screen)"; else bad "the software keyboard is not on screen (hardware keyboard connected?)"; fi
+  if keyboard_shows; then ok "the software keyboard shows (the Q key is on screen)"; else bad "the software keyboard is not on screen (hardware keyboard connected? run-all.sh disconnects it with hwkbd_disconnect in lib.sh; a flow run alone does not)"; fi
   tap_paste_callout || {
     echo "  note: no Paste callout yet — tapping the field again"
     c="$(describe_field_xy)" && axe tap -x "${c% *}" -y "${c#* }" --udid "$UDID" >/dev/null 2>&1 || true

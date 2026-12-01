@@ -32,6 +32,16 @@ export interface CsvExportDeps {
   createFile?(name: string): CsvExportFilePort;
   /** Defaults to `expo-sharing`'s share sheet. */
   share?(url: string): Promise<void>;
+  /** The debug seam `--ccFailCsvWrite` (U-100): true makes the tap's write fail with `CsvExportWriteError`. */
+  failWrite?(): boolean;
+}
+
+/** The typed failure of the file write; Settings shows its message on the write-failed row. */
+export class CsvExportWriteError extends Error {
+  constructor() {
+    super('The file could not be written.');
+    this.name = 'CsvExportWriteError';
+  }
 }
 
 /** The share preview title of the Swift `ShareLink` — also the file name. */
@@ -46,8 +56,9 @@ function resolveShare(deps: CsvExportDeps): (url: string) => Promise<void> {
 }
 
 /** The bytes become the cache file; returns its URL and the exact text written. */
-async function writeCsvExportFile(deps: CsvExportDeps): Promise<{ url: string; csv: string }> {
+async function writeCsvExportFile(deps: CsvExportDeps, failWrite = false): Promise<{ url: string; csv: string }> {
   const csv = new TextDecoder().decode(await deps.buildCsv());
+  if (failWrite) throw new CsvExportWriteError();
   const file = resolveFile(deps);
   file.create({ overwrite: true });
   file.write(csv);
@@ -56,7 +67,7 @@ async function writeCsvExportFile(deps: CsvExportDeps): Promise<{ url: string; c
 
 /** Writes the generator's output to the cache file, then hands the URL to the share sheet. */
 export async function exportCsvAndShare(deps: CsvExportDeps): Promise<string> {
-  const { url } = await writeCsvExportFile(deps);
+  const { url } = await writeCsvExportFile(deps, deps.failWrite?.() === true);
   await resolveShare(deps)(url);
   return url;
 }

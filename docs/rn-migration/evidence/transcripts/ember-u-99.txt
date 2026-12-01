@@ -1,0 +1,58 @@
+  ok: simulator already booted
+  ok: simulator ready (7E987314-1960-4C46-A7DF-867FCB8D1424)
+  ok: appearance light
+
+=== DB-05: the Edit goal sheet on the seeded persona (74 kg) ===
+
+=== opening the app via the dev client URL ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  tap 'Profile' (RadioButton) at (329, 822) from frame x=282 y=795 w=95 h=54
+  ok: tap at (329, 822)
+  ok: found title 'PLAN' (Heading at y=370)
+  ok: found text: Goal weight, 74 kg
+  ok: Profile before the edit: the Goal weight row reads 74 kg
+  tap 'Goal weight, 74 kg' () at (201, 411) from frame x=17 y=387.66667175292969 w=368 h=48
+  ok: tap at (201, 411)
+  ok: found text: Edit goal
+
+=== the wheel's rows and the row height, read from this run's dump ===
+  ok: the sheet's value line before any drag: 74 kg
+  ok: the value line frame: y=198.66666030883789
+  ok: wheel rows from the dump (label x y w h):
+    73 kg	180	230.66665887832642	42	20.333333969116211
+    73 kg	180	230.66665887832642	42	20.333333969116211
+    74 kg	180	266.66665887832642	41.666667938232422	20.333333969116211
+    74 kg	180	266.66665887832642	41.666667938232422	20.333333969116211
+    75 kg	180	302.66665887832642	42	20.333333969116211
+    75 kg	180	302.66665887832642	42	20.333333969116211
+  ok: selected row: 74 kg at y=266.66665887832642 h=20.333333969116211; row above: 73 kg at y=230.66665887832642 h=20.333333969116211; value line at y=198.66666030883789
+  ok: drag plan: (200, 276) -> (200, 240), one row of the snap interval
+
+=== the drag variants (axe drag, selected row centre -> row above centre) ===
+--- variant a-slow-600ms: 0.6 s ---
+  drag: (200, 276) -> (200, 240) in 0.6 s, 60 steps
+  after a-slow-600ms: value line 75 kg; rows in the band: 74 kg@230 74 kg@230 75 kg@266 75 kg@266 76 kg@302 76 kg@302 
+  ok: variant a-slow-600ms moved the wheel: 74 kg -> 75 kg
+
+=== DB-05: the dragged sheet, Save goal, the Profile row, the relaunch ===
+  ok: the wheel landed on 75 kg (was 74 kg)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-99/docs/rn-migration/evidence/DB-05/u99-goal-wheel-dragged.png (274 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-99/docs/rn-migration/evidence/tmp/DB-05-u99-goal-wheel-dragged.png
+  tap 'Save goal' (Button) at (201, 376) from frame x=16 y=348 w=370 h=56
+  ok: tap at (201, 376)
+  ok: found text: Goal weight, 75 kg
+  ok: DB-05 after the save: the Profile row reads Goal weight, 75 kg (the dragged value)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-99/docs/rn-migration/evidence/DB-05/u99-goal-weight-row-after-drag.png (312 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-99/docs/rn-migration/evidence/tmp/DB-05-u99-goal-weight-row-after-drag.png
+
+=== relaunching the app ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: app relaunched, showing 'Today'
+  tap 'Profile' (RadioButton) at (329, 822) from frame x=282 y=795 w=95 h=54
+  ok: tap at (329, 822)
+  ok: found title 'PLAN' (Heading at y=370)
+  ok: found text: Goal weight, 75 kg
+  ok: DB-05 after the relaunch: Profile still reads Goal weight, 75 kg — the dragged value stored
+
+=== flow done — 0 failed ===
