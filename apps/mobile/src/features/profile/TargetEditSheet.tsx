@@ -11,6 +11,10 @@
  * clamps a goal under its flat minimum the caution card names the clamped
  * value — the frame's height-based healthy floor is an engine follow-up, so no
  * height claim is made (settingsCopy.goalFloorCopy).
+ *
+ * U-102: the route presents this sheet in a Modal (the WeightTrendView way),
+ * so the sheet here is content-height like WeightLogSheet — the overlay-era
+ * full-screen root View is gone; the route's backdrop paints the background.
  */
 import { useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -61,101 +65,98 @@ export function TargetEditSheet({ model, onDismiss }: TargetEditSheetProps) {
     : 'Save goal';
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <Sheet>
-        <View style={styles.titleRow}>
-          <Text style={[typography.title, styles.title, { color: colors.textPrimary }]}>
-            {settingsCopy.targetSheetTitle}
-          </Text>
-          <GlassIconButton
-            icon="x"
-            onPress={onDismiss}
-            accessibilityLabel="Close"
-            testID="settings.targetEdit.close"
-          />
-        </View>
-
-        <EdSafeCollapse>
-          <View style={styles.dailySection}>
-            <View style={styles.dailyHeadline}>
-              <Text style={[typography.headline, { color: colors.textPrimary }]}>Daily target</Text>
-              <View style={styles.steps}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Decrease daily target"
-                  testID="settings.targetEdit.kcalDown"
-                  onPress={() => model.adjustKcal(-50)}
-                  style={[styles.stepButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
-                >
-                  <Text style={[styles.stepSymbol, { color: colors.textPrimary }]}>−</Text>
-                </Pressable>
-                <Text
-                  testID="settings.targetEdit.kcal"
-                  style={[styles.kcalValue, { color: colors.accentInk }]}
-                >
-                  {`${grouped(snapshot.dailyKcal)} kcal`}
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Increase daily target"
-                  testID="settings.targetEdit.kcalUp"
-                  onPress={() => model.adjustKcal(50)}
-                  style={[styles.stepButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
-                >
-                  <Text style={[styles.stepSymbol, { color: colors.textPrimary }]}>+</Text>
-                </Pressable>
-              </View>
-            </View>
-            <Text style={[typography.footnote, { color: colors.textSecondary }]}>
-              {`Protein ${macros.proteinG} g · Carbs ${macros.carbsG} g · Fat ${macros.fatG} g`}
-            </Text>
-            {snapshot.isFloored && (
-              <View testID="settings.targetEdit.safetyFloor">
-                <BannerNote text={onboardingCopy.safetyFloorBanner} variant="success" markdown />
-              </View>
-            )}
-          </View>
-        </EdSafeCollapse>
-
-        {snapshot.goalClamped && (
-          <View testID="settings.targetEdit.goalFloor" style={styles.goalFloor}>
-            {/* The engine's flat clamp, shown with the design system's caution
-                banner — the height-based floor of the frame is an engine change
-                (follow-up). */}
-            <BannerNote
-              variant="caution"
-              markdown
-              text={goalFloorCopy(snapshot.goalWeightKg, snapshot.clampedGoalWeightKg)}
-            />
-          </View>
-        )}
-
-        <View testID="settings.targetEdit.goalWeight">
-          <WheelField<number>
-            label="Goal weight"
-            items={GOAL_WEIGHT_ITEMS}
-            selection={Math.round(snapshot.goalWeightKg)}
-            onSelectionChange={(kg) => model.setGoalWeight(kg)}
-            displayText={(kg) => `${kg} kg`}
-          />
-        </View>
-
-        <PrimaryButton
-          title={saveTitle}
-          disabled={saving}
-          testID="settings.targetEdit.save"
-          action={() => void savePressed()}
-        />
-        <Text style={[typography.footnote, styles.footnote, { color: colors.textSecondary }]}>
-          {settingsCopy.targetSaveFootnote}
+    <Sheet>
+      <View style={styles.titleRow}>
+        <Text style={[typography.title, styles.title, { color: colors.textPrimary }]}>
+          {settingsCopy.targetSheetTitle}
         </Text>
-      </Sheet>
-    </View>
+        <GlassIconButton
+          icon="x"
+          onPress={onDismiss}
+          accessibilityLabel="Close"
+          testID="settings.targetEdit.close"
+        />
+      </View>
+
+      <EdSafeCollapse>
+        <View style={styles.dailySection}>
+          <View style={styles.dailyHeadline}>
+            <Text style={[typography.headline, { color: colors.textPrimary }]}>Daily target</Text>
+            <View style={styles.steps}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Decrease daily target"
+                testID="settings.targetEdit.kcalDown"
+                onPress={() => model.adjustKcal(-50)}
+                style={[styles.stepButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              >
+                <Text style={[styles.stepSymbol, { color: colors.textPrimary }]}>−</Text>
+              </Pressable>
+              <Text
+                testID="settings.targetEdit.kcal"
+                style={[styles.kcalValue, { color: colors.accentInk }]}
+              >
+                {`${grouped(snapshot.dailyKcal)} kcal`}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Increase daily target"
+                testID="settings.targetEdit.kcalUp"
+                onPress={() => model.adjustKcal(50)}
+                style={[styles.stepButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              >
+                <Text style={[styles.stepSymbol, { color: colors.textPrimary }]}>+</Text>
+              </Pressable>
+            </View>
+          </View>
+          <Text style={[typography.footnote, { color: colors.textSecondary }]}>
+            {`Protein ${macros.proteinG} g · Carbs ${macros.carbsG} g · Fat ${macros.fatG} g`}
+          </Text>
+          {snapshot.isFloored && (
+            <View testID="settings.targetEdit.safetyFloor">
+              <BannerNote text={onboardingCopy.safetyFloorBanner} variant="success" markdown />
+            </View>
+          )}
+        </View>
+      </EdSafeCollapse>
+
+      {snapshot.goalClamped && (
+        <View testID="settings.targetEdit.goalFloor" style={styles.goalFloor}>
+          {/* The engine's flat clamp, shown with the design system's caution
+              banner — the height-based floor of the frame is an engine change
+              (follow-up). */}
+          <BannerNote
+            variant="caution"
+            markdown
+            text={goalFloorCopy(snapshot.goalWeightKg, snapshot.clampedGoalWeightKg)}
+          />
+        </View>
+      )}
+
+      <View testID="settings.targetEdit.goalWeight">
+        <WheelField<number>
+          label="Goal weight"
+          items={GOAL_WEIGHT_ITEMS}
+          selection={Math.round(snapshot.goalWeightKg)}
+          onSelectionChange={(kg) => model.setGoalWeight(kg)}
+          displayText={(kg) => `${kg} kg`}
+        />
+      </View>
+
+      <PrimaryButton
+        title={saveTitle}
+        disabled={saving}
+        testID="settings.targetEdit.save"
+        action={() => void savePressed()}
+      />
+      <Text style={[typography.footnote, styles.footnote, { color: colors.textSecondary }]}>
+        {settingsCopy.targetSaveFootnote}
+      </Text>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
