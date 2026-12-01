@@ -109,6 +109,8 @@ export type ScanState = {
   result: ScanResult | null;
   isAnalyzing: boolean;
   captureThumb: ThumbSource | null;
+  /** The digits of a barcode scan in flight (null for a photo, label or text scan): the Analyzing screen draws them. */
+  captureBarcode: string | null;
   mealTitle: string;
   mealSlot: MealSlot;
   describeText: string;

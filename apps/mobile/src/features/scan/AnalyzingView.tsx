@@ -1,14 +1,19 @@
 /**
- * Analyzing (Ember frame 02): a 200 pt thumb with a 3 pt accent ring and a soft glow, "Reading your plate",
+ * Analyzing (Ember frame 02; a barcode scan draws frame 120 instead, see below): a 200 pt thumb with a 3 pt accent ring and a soft glow, "Reading your plate",
  * "Usually under 5 seconds" and a pinned Cancel, over the blurred capture (`BACKDROP_BLUR` with the `mediaScrimStrong`
  * token over it; no capture, no backdrop: the flat dark surface stays). The model reports no stages (the scan API answers in one
  * request), so there is no checklist and no timer: only observed facts are shown.
+ *
+ * A barcode scan (frame 120 `a-barcode-nostages`) takes no photo: no backdrop and no thumb, the flat dark surface, the
+ * `BarcodeTile` in the same ring, and the title "Looking up the product". The time line and Cancel are the same.
  */
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { darkColors, radius, size, space, useTokens, withAlpha } from '../../design';
+import { BarcodeTile } from './BarcodeTile';
 import { ScanThumb } from './ScanThumb';
+import { ANALYZING_BARCODE_TITLE, ANALYZING_TITLE } from './scanCopy';
 import type { ScanModel } from './scanModel';
 import { useScanState } from './useScanModel';
 
@@ -28,6 +33,7 @@ export function AnalyzingView({ model, animationsDisabled = false }: AnalyzingVi
   const { colors } = useTokens();
   const state = useScanState(model);
   const pulse = useRef(new Animated.Value(0.6)).current;
+  const barcode = state.captureBarcode;
 
   useEffect(() => {
     if (animationsDisabled) return;
@@ -43,7 +49,7 @@ export function AnalyzingView({ model, animationsDisabled = false }: AnalyzingVi
 
   return (
     <View style={[styles.root, { backgroundColor: darkColors.bg }]}>
-      {state.captureThumb !== null ? (
+      {barcode === null && state.captureThumb !== null ? (
         <View testID="scan.analyzing.backdrop" pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
           <Image testID="scan.analyzing.backdropImage" source={state.captureThumb} blurRadius={BACKDROP_BLUR} resizeMode="cover" style={styles.backdropImage} />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: darkColors.mediaScrimStrong }]} />
@@ -51,7 +57,7 @@ export function AnalyzingView({ model, animationsDisabled = false }: AnalyzingVi
       ) : null}
       <View style={styles.column}>
         <View style={styles.spacer} />
-        <View testID="scan.analyzing.thumb" style={styles.thumbWrap}>
+        <View testID={barcode !== null ? 'scan.analyzing.ring' : 'scan.analyzing.thumb'} style={styles.thumbWrap}>
           <Animated.View
             pointerEvents="none"
             style={[
@@ -60,12 +66,16 @@ export function AnalyzingView({ model, animationsDisabled = false }: AnalyzingVi
             ]}
           />
           <View style={[styles.ring, { borderColor: colors.accent }]}>
-            <ScanThumb thumb={state.captureThumb} size={THUMB} cornerRadius={THUMB_RADIUS} tone="analyzing" />
+            {barcode !== null ? (
+              <BarcodeTile digits={barcode} />
+            ) : (
+              <ScanThumb thumb={state.captureThumb} size={THUMB} cornerRadius={THUMB_RADIUS} tone="analyzing" />
+            )}
           </View>
         </View>
         <View style={styles.headings}>
           <Text testID="scan.analyzing" accessibilityRole="header" style={[styles.heading, { color: colors.emberText }]}>
-            Reading your plate
+            {barcode !== null ? ANALYZING_BARCODE_TITLE : ANALYZING_TITLE}
           </Text>
           <Text style={[styles.subhead, { color: colors.emberText2 }]}>Usually under 5 seconds</Text>
         </View>
