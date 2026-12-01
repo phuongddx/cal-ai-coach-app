@@ -16,11 +16,19 @@ import { barcodeCacheKey, searchCacheKey, toEan13 } from './normalize';
  * Grounding cascade: cache-first, locked tier precedence (ported from
  * _shared/grounding/cascade.ts).
  *
- * Barcodes run fdc, then off, then fatsecret. Free-text search grounds from FDC
- * only, then types the miss: OFF exposes no search tier and FatSecret is
- * credential-gated. Every terminal resolution persists to food_cache under the
- * normalized key: positive per-100g payloads for 30 days (barcode) / 7 days
- * (search), {notFound:true} rows for 24 hours. Provider failures raise
+ * Barcodes run fdc, then off, then fatsecret. Free-text search runs fdc, then
+ * fatsecret, then types the miss: OFF exposes no search tier, and FatSecret is a
+ * credential-gated tier that never throws (a missing key or a failure is a miss,
+ * so a label nobody resolved is a 404, not a 502). FatSecret's barcode tier is a typed miss on the
+ * Basic edition (Premier Exclusive endpoint), so a barcode miss on fdc and off ends the cascade.
+ * Every terminal resolution persists to food_cache under the normalized key: positive payloads for
+ * 30 days (barcode) / 7 days (search), {notFound:true} rows for 24 hours.
+ *
+ * Deviation from the legacy Deno cascade: a positive row stores `{ per100g, source }` and a cache
+ * hit answers the stored provider (fdc | off | fatsecret) instead of the generic 'cache', so the
+ * client can show the "Powered by fatsecret" attribution on a cached FatSecret food. A row written
+ * before this change holds the bare per100g and still answers 'cache'. No migration, no contract
+ * change. Provider failures raise
  * UpstreamError and write no cache row, so a transient outage cannot poison the
  * cache. Tier resolvers are injectable so tests substitute recording stubs.
  *
@@ -48,7 +56,7 @@ export interface SearchTier {
 export interface CascadeTiers {
   fdc: BarcodeTier & SearchTier;
   off: BarcodeTier;
-  fatsecret: BarcodeTier;
+  fatsecret: BarcodeTier & SearchTier;
 }
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -80,7 +88,7 @@ export function resolveSearch(
   tiers: CascadeTiers = defaultTiers(),
 ): Promise<GroundingResult> {
   return resolveWithCache(cache, searchCacheKey(label), POSITIVE_SEARCH_TTL_MS, () =>
-    tiers.fdc.resolveSearch(label),
+    runSearchTiers(tiers, label),
   );
 }
 
@@ -90,6 +98,14 @@ export function resolveFood(
   tiers: CascadeTiers = defaultTiers(),
 ): Promise<GroundingResult> {
   return resolveSearch(cache, query, tiers);
+}
+
+async function runSearchTiers(tiers: CascadeTiers, label: string): Promise<GroundingResult> {
+  for (const tier of [tiers.fdc, tiers.fatsecret]) {
+    const result = await tier.resolveSearch(label);
+    if ('per100g' in result) return result;
+  }
+  return NOT_FOUND;
 }
 
 async function runBarcodeTiers(tiers: CascadeTiers, barcode: string): Promise<GroundingResult> {
@@ -125,11 +141,22 @@ async function lookupCache(cache: CacheStore, key: string): Promise<GroundingRes
   const payload = await cache.get(key);
   if (payload === null || payload === undefined) return null;
   if (isNegativePayload(payload)) return NOT_FOUND;
-  const parsed = Per100gSchema.safeParse(payload);
+  // New rows hold { per100g, source }; a legacy row holds the bare per100g and answers 'cache'.
+  const stored = isStoredFood(payload) ? payload : { per100g: payload, source: undefined };
+  const parsed = Per100gSchema.safeParse(stored.per100g);
   // A payload that no longer satisfies the contract is treated as a miss:
   // cache poisoning must never flow into arithmetic (T-02-09).
   if (!parsed.success) return null;
-  return { source: 'cache', cacheKey: key, per100g: parsed.data };
+  const source = PROVIDER_SOURCES.includes(stored.source as never)
+    ? (stored.source as 'fdc' | 'off' | 'fatsecret')
+    : 'cache';
+  return { source, cacheKey: key, per100g: parsed.data };
+}
+
+const PROVIDER_SOURCES: readonly string[] = ['fdc', 'off', 'fatsecret'];
+
+function isStoredFood(payload: unknown): payload is { per100g: unknown; source?: unknown } {
+  return typeof payload === 'object' && payload !== null && 'per100g' in payload;
 }
 
 function isNegativePayload(payload: unknown): boolean {
@@ -147,5 +174,5 @@ function writePositiveCache(
   per100g: Per100g,
   ttlMs: number,
 ): Promise<void> {
-  return cache.put(key, source, per100g, ttlMs);
+  return cache.put(key, source, { per100g, source }, ttlMs);
 }
