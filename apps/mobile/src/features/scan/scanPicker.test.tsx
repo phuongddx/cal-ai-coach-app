@@ -171,6 +171,70 @@ describe('ScanModel.addItem (the picked row becomes an item of the review)', () 
   });
 });
 
+describe('ScanModel.replaceItem (U-95: "Fix it now: search for the right food")', () => {
+  it('the picked row takes the place of the item, resolved, with the kcal of the new food at its serving', () => {
+    const model = reviewModel();
+    const id = model.replaceItem(0, rowFromFood(CHICKEN));
+    expect(id).toBe(2);
+    const items = model.getState().result?.items ?? [];
+    expect(items.map((item) => item.source.label)).toEqual(['Chicken Breast', 'house-dressing']);
+    expect(items[0]).toMatchObject({ id: 2, grams: 150, isUnresolved: false, correction: null, isPicked: true });
+    expect(model.itemKcal(2)).toBe(248);
+    // The old food's 464 kcal is gone from the total: nothing of the replaced item stays under the new name.
+    expect(model.mealKcal()).toBe(248 + 86);
+  });
+
+  it('an item that is not in the review is left alone', () => {
+    const model = reviewModel();
+    expect(model.replaceItem(9, rowFromFood(CHICKEN))).toBeNull();
+    expect(model.getState().result?.items).toHaveLength(2);
+  });
+
+  it('with no result there is nothing to replace', () => {
+    const model = makeModel({ api: new GateApi() });
+    expect(model.replaceItem(0, rowFromFood(CHICKEN))).toBeNull();
+  });
+});
+
+describe('Report a problem, Wrong food: Fix it now opens the food search to replace the item (U-95)', () => {
+  it('Wrong food offers "Fix it now: search for the right food", and the picked food replaces the item', async () => {
+    const model = reviewModel();
+    await render(<ReviewSheetView model={model} onClose={() => {}} renderPicker={renderPicker} />);
+    await userEvent.press(screen.getByTestId('scan.fixIssue.0'));
+    expect(screen.getByText('Fix it now: search for the right food')).toBeOnTheScreen();
+    expect(screen.queryByText(/rename/i)).toBeNull();
+    await userEvent.press(screen.getByTestId('scan.correction.fixNow'));
+    expect(screen.queryByTestId('scan.correction.sheet')).not.toBeOnTheScreen();
+    expect(await screen.findByTestId('search')).toBeOnTheScreen();
+    await userEvent.press(await screen.findByLabelText('Add food, Chicken Breast'));
+
+    expect(screen.queryByTestId('search')).not.toBeOnTheScreen();
+    expect(model.getState().result?.items.map((item) => item.source.label)).toEqual(['Chicken Breast', 'house-dressing']);
+    expect(screen.queryByText('chicken-rice')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('scan.itemKcal.2')).toHaveTextContent('248 kcal');
+    expect(screen.getByText('2 items · tap grams to type')).toBeOnTheScreen();
+  });
+
+  it('closing the picker after Fix it now leaves the item as it was, and the ghost row still adds', async () => {
+    const model = reviewModel();
+    await render(<ReviewSheetView model={model} onClose={() => {}} renderPicker={renderPicker} />);
+    await userEvent.press(screen.getByTestId('scan.fixIssue.0'));
+    await userEvent.press(screen.getByTestId('scan.correction.fixNow'));
+    await userEvent.press(await screen.findByTestId('search.back'));
+    expect(model.getState().result?.items.map((item) => item.source.label)).toEqual(['chicken-rice', 'house-dressing']);
+
+    await userEvent.press(screen.getByTestId('scan.addItem'));
+    await userEvent.press(await screen.findByLabelText('Add food, Chicken Breast'));
+    expect(model.getState().result?.items.map((item) => item.source.label)).toEqual(['chicken-rice', 'house-dressing', 'Chicken Breast']);
+  });
+
+  it('without a picker (no route search) the Wrong food reason has no Fix it now link', async () => {
+    await render(<ReviewSheetView model={reviewModel()} onClose={() => {}} />);
+    await userEvent.press(screen.getByTestId('scan.fixIssue.0'));
+    expect(screen.queryByTestId('scan.correction.fixNow')).not.toBeOnTheScreen();
+  });
+});
+
 describe('ReviewSheetView ghost row (scan.addItem)', () => {
   it('shows no ghost row when the route supplies no picker', async () => {
     await render(<ReviewSheetView model={reviewModel()} onClose={() => {}} />);

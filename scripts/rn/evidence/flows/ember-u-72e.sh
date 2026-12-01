@@ -339,7 +339,19 @@ tap_label_xy "Save report" || bad "Save report did not tap"
 require_text "Report saved on this device" 15
 sleep 1
 shot_u72e SC-06 u72e-report-saved
-tap_sheet_close || bad "the report sheet did not close"
+# U-95: the saved sheet's "Search for the right food" (Wrong food, the first reason) closes the report
+# sheet and opens the food search in a second Modal in the same render. The title "Add to <meal>"
+# proves the picker came up; the lowest "Close" is the picker's own X.
+tap_label_xy "Search for the right food" || bad "Search for the right food did not tap"
+if wait_for_text "Search foods" 15; then
+  sleep 1
+  shot_u72e SC-06 u95-fix-now-search
+  tap_sheet_close || bad "the food search did not close"
+  sleep 1
+else
+  bad "the food search did not open after the report sheet closed (two Modals)"
+  tap_sheet_close || bad "the report sheet did not close"
+fi
 # Settle: wait until the sheet's saved text is gone from the tree, then one more second; ONE tap
 # on the save; wait up to 60 s for "Saved to".
 settle_deadline=$((SECONDS + 20))

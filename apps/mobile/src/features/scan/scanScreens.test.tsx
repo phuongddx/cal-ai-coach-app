@@ -21,8 +21,8 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { buildScanRequest } from '../../data/api/scanClient';
 import { darkColors, setEdSafeMode } from '../../design';
 import { FixtureScanApi } from '../../testing';
-import { AnalyzingView } from './AnalyzingView';
-import { DescribeMealSheet } from './DescribeMealSheet';
+import { AnalyzingView, BACKDROP_BLUR } from './AnalyzingView';
+import { DescribeMealSheet, insertDescribePrompt } from './DescribeMealSheet';
 import { QuotaReachedView } from './QuotaReachedView';
 import { ReviewSheetView } from './ReviewSheetView';
 import { ScanFlowView } from './ScanFlowView';
@@ -74,6 +74,26 @@ describe('AnalyzingView (scan-analyzing)', () => {
     expect(screen.queryByTestId('scan.checklist')).not.toBeOnTheScreen();
     expect(screen.queryByText('Detecting food')).not.toBeOnTheScreen();
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
+  });
+
+  it('draws the blurred capture under a scrim token behind the thumb (frame 02)', async () => {
+    const model = makeModel({ api: new GateApi() });
+    model.analyze({ thumb: { uri: 'file:///capture.jpg' }, request: buildScanRequest({ kind: 'photo', imageBase64: 'bW9jaw==' }) });
+    await render(<AnalyzingView model={model} animationsDisabled />);
+    // The backdrop is decoration, hidden from accessibility: query it with the hidden elements included.
+    expect(screen.getByTestId('scan.analyzing.backdrop', { includeHiddenElements: true })).toBeTruthy();
+    const image = screen.getByTestId('scan.analyzing.backdropImage', { includeHiddenElements: true });
+    expect(image.props.blurRadius).toBe(BACKDROP_BLUR);
+    expect(image.props.source).toEqual({ uri: 'file:///capture.jpg' });
+    expect(screen.getByTestId('scan.analyzing.thumb')).toBeOnTheScreen();
+    expect(screen.getByText('Reading your plate')).toBeOnTheScreen();
+  });
+
+  it('draws no backdrop when there is no capture, so the flat dark surface stays', async () => {
+    const model = makeModel({ api: new GateApi() });
+    model.analyze({ thumb: null, request: buildScanRequest({ kind: 'photo', imageBase64: 'bW9jaw==' }) });
+    await render(<AnalyzingView model={model} animationsDisabled />);
+    expect(screen.queryByTestId('scan.analyzing.backdrop', { includeHiddenElements: true })).toBeNull();
   });
 
   it('Cancel returns to capture', async () => {
@@ -546,12 +566,34 @@ describe('DescribeMealSheet (s-describe-light / dark / estimating)', () => {
     await render(<DescribeMealSheet model={model} />);
     await userEvent.press(screen.getByTestId('scan.describe.chip.amount'));
     expect(model.getState().describeText).toBe('amount: ');
-    model.setDescribeText('two eggs on toast  ');
+    await act(async () => {
+      model.setDescribeText('two eggs on toast  ');
+    });
     await userEvent.press(screen.getByTestId('scan.describe.chip.cooked'));
     expect(model.getState().describeText).toBe('two eggs on toast, how it was cooked: ');
     await userEvent.press(screen.getByTestId('scan.describe.chip.brand'));
     expect(model.getState().describeText).toBe('two eggs on toast, how it was cooked:, brand: ');
     expect(screen.getByTestId('scan.describeField').props.value).toBe('two eggs on toast, how it was cooked:, brand: ');
+  });
+
+  it('a chip inserts its prompt at the caret and puts the caret after it (U-95)', async () => {
+    const model = makeModel({ api: new GateApi() });
+    await render(<DescribeMealSheet model={model} />);
+    const field = screen.getByTestId('scan.describeField');
+    await fireEvent.changeText(field, 'two eggs on toast');
+    await fireEvent(field, 'selectionChange', { nativeEvent: { selection: { start: 8, end: 8 } } });
+    await userEvent.press(screen.getByTestId('scan.describe.chip.brand'));
+    expect(model.getState().describeText).toBe('two eggs, brand:  on toast');
+    expect(screen.getByTestId('scan.describeField').props.selection).toEqual({ start: 'two eggs, brand: '.length, end: 'two eggs, brand: '.length });
+  });
+
+  it('insertDescribePrompt: empty field, caret at the end, caret past the end and the limit', () => {
+    expect(insertDescribePrompt('', 'amount: ', 0)).toEqual({ text: 'amount: ', caret: 8 });
+    expect(insertDescribePrompt('two eggs', 'brand: ', 8)).toEqual({ text: 'two eggs, brand: ', caret: 17 });
+    expect(insertDescribePrompt('two eggs', 'brand: ', 99)).toEqual({ text: 'two eggs, brand: ', caret: 17 });
+    const long = insertDescribePrompt('a'.repeat(495), 'brand: ', 495);
+    expect(long.text).toHaveLength(500);
+    expect(long.caret).toBe(500);
   });
 
   it('a chip never takes the description past 500 characters', async () => {

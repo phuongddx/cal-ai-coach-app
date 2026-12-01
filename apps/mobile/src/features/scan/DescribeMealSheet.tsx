@@ -6,7 +6,7 @@
  * The three suggestion chips add a prompt to the text. The free-scan line shows nothing: the app holds no
  * scans-left figure outside a 402 (follow-up, U-93).
  */
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ChipOption, darkColors, GlassIconButton, PrimaryButton, radius, Segment, Sheet, size, space, typography, useTokens } from '../../design';
@@ -29,8 +29,21 @@ export const DESCRIBE_CHIPS = [
 
 /** The description with a prompt added after a comma (none on an empty field), never past the limit. */
 export function appendDescribePrompt(text: string, prompt: string): string {
-  const base = text.trimEnd();
-  return `${base}${base.length === 0 ? '' : ', '}${prompt}`.slice(0, DESCRIBE_LIMIT);
+  return insertDescribePrompt(text, prompt, text.length).text;
+}
+
+/**
+ * The prompt inserted at the caret (frames 72-73: "insert a prompt at the caret"): after a comma when there is text
+ * before the caret, with the text after the caret kept as it was. Returns the new text (never past the limit) and
+ * the caret just after the prompt, where the user types the answer.
+ */
+export function insertDescribePrompt(text: string, prompt: string, caret: number): { text: string; caret: number } {
+  const at = Math.max(0, Math.min(caret, text.length));
+  const before = text.slice(0, at).trimEnd();
+  const after = text.slice(at);
+  const head = `${before}${before.length === 0 ? '' : ', '}${prompt}`;
+  const joined = `${head}${after}`.slice(0, DESCRIBE_LIMIT);
+  return { text: joined, caret: Math.min(head.length, joined.length) };
 }
 
 export type DescribeMealSheetProps = {
@@ -45,6 +58,13 @@ export function DescribeMealSheet({ model, onSearchManually, onBackToCamera }: D
   const { colors } = useTokens();
   const state = useScanState(model);
   const [focused, setFocused] = useState(false);
+  // The caret a chip inserts at. It is known only for the text the user typed in the field (or a chip wrote): with the
+  // field untouched, or the text set from outside (model, test), no caret is known and a chip inserts at the end.
+  const caretRef = useRef<number | null>(null);
+  const caretTextRef = useRef<string | null>(null);
+  // Set only to move the caret after a chip's prompt; cleared as soon as the field reports its selection.
+  const [forcedSelection, setForcedSelection] = useState<{ start: number; end: number } | undefined>(undefined);
+  const fieldRef = useRef<ComponentRef<typeof TextInput>>(null);
   const trimmed = state.describeText.trim();
   const estimating = state.phase.kind === 'analyzing';
   const failure = state.phase.kind === 'failed' ? state.phase.failure : null;
@@ -68,15 +88,25 @@ export function DescribeMealSheet({ model, onSearchManually, onBackToCamera }: D
             ) : null}
 
             <TextInput
+              ref={fieldRef}
               testID="scan.describeField"
               accessibilityLabel={DESCRIBE_PLACEHOLDER}
               placeholder={DESCRIBE_PLACEHOLDER}
               placeholderTextColor={colors.text3}
               value={state.describeText}
               editable={!estimating}
-              onChangeText={(text) => model.setDescribeText(text.slice(0, DESCRIBE_LIMIT))}
+              onChangeText={(text) => {
+                const next = text.slice(0, DESCRIBE_LIMIT);
+                caretTextRef.current = next;
+                model.setDescribeText(next);
+              }}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
+              selection={forcedSelection}
+              onSelectionChange={(event) => {
+                caretRef.current = event.nativeEvent.selection.start;
+                setForcedSelection(undefined);
+              }}
               multiline
               maxLength={DESCRIBE_LIMIT}
               selectionColor={colors.accent}
@@ -101,7 +131,15 @@ export function DescribeMealSheet({ model, onSearchManually, onBackToCamera }: D
                   isSelected={false}
                   disabled={estimating}
                   testID={`scan.describe.chip.${chip.id}`}
-                  onSelect={() => model.setDescribeText(appendDescribePrompt(state.describeText, chip.prompt))}
+                  onSelect={() => {
+                    const known = caretTextRef.current === state.describeText ? caretRef.current : null;
+                    const next = insertDescribePrompt(state.describeText, chip.prompt, known ?? state.describeText.length);
+                    caretTextRef.current = next.text;
+                    caretRef.current = next.caret;
+                    model.setDescribeText(next.text);
+                    setForcedSelection({ start: next.caret, end: next.caret });
+                    fieldRef.current?.focus();
+                  }}
                 />
               ))}
             </View>
