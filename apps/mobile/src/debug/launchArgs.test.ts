@@ -63,6 +63,13 @@ describe('debug flags', () => {
     expect(flagsFromArguments([]).scanDelayMs).toBeNull();
   });
 
+  it('reads --ccFailCsvWrite as a bare switch (U-100)', () => {
+    expect(flagsFromArguments(['--ccFailCsvWrite']).failCsvWrite).toBe(true);
+    expect(flagsFromArguments(['--ccFreshStart', '--ccFailCsvWrite']).failCsvWrite).toBe(true);
+    expect(flagsFromArguments([]).failCsvWrite).toBe(false);
+    expect(flagsFromArguments(['--ccFailCsvWrite=1']).failCsvWrite).toBe(false);
+  });
+
   it('ignores a scan delay that is not a whole number of milliseconds above zero', () => {
     expect(flagsFromArguments(['--ccScanDelayMs']).scanDelayMs).toBeNull();
     expect(flagsFromArguments(['--ccScanDelayMs', 'soon']).scanDelayMs).toBeNull();

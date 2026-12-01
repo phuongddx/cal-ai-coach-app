@@ -22,7 +22,7 @@ import { getLastRuns, listSpikeActions, runSpikeAction, subscribeSpike } from '.
 import type { SpikeItem } from '../spike/types';
 
 /** The switch flags of `getDebugFlags()`, in the order of Swift's `DebugLaunchArguments`; `--ccFixedClock` and `--ccScanScenario` take a value and are not switches. */
-const FLAG_SWITCHES: { flag: keyof Pick<DebugFlags, 'freshStart' | 'seedNoTargets' | 'forceOffline' | 'disableAnimations' | 'edSafe' | 'requireSignIn' | 'fixtureCapture'>; title: string; note: string }[] = [
+const FLAG_SWITCHES: { flag: keyof Pick<DebugFlags, 'freshStart' | 'seedNoTargets' | 'forceOffline' | 'disableAnimations' | 'edSafe' | 'requireSignIn' | 'fixtureCapture' | 'failCsvWrite'>; title: string; note: string }[] = [
   { flag: 'freshStart', title: '--ccFreshStart', note: 'read at launch: wipes the local data' },
   { flag: 'seedNoTargets', title: '--ccSeedNoTargets', note: 'read at launch: the tabs without a target' },
   { flag: 'forceOffline', title: '--ccForceOffline', note: 'the sync engine reports offline' },
@@ -30,6 +30,7 @@ const FLAG_SWITCHES: { flag: keyof Pick<DebugFlags, 'freshStart' | 'seedNoTarget
   { flag: 'edSafe', title: '--ccEDSafe', note: 'read at launch: forces ED-safe mode on' },
   { flag: 'requireSignIn', title: '--ccRequireSignIn', note: 'the root gate asks for a session now' },
   { flag: 'fixtureCapture', title: '--ccFixtureCapture', note: 'the camera uses the fixture feed' },
+  { flag: 'failCsvWrite', title: '--ccFailCsvWrite', note: 'read at the tap: the export file write fails' },
 ];
 
 const CARDS: { item: SpikeItem; title: string }[] = [

@@ -33,6 +33,13 @@ export type DebugFlags = {
    * fixture otherwise answers in the turn of the tap. Null means no delay.
    */
   scanDelayMs: number | null;
+  /**
+   * `--ccFailCsvWrite` (U-100; the Swift app has no twin): the export tap's file write fails with a typed
+   * `CsvExportWriteError`, so the write-failed row of Settings (round 3, frames 41 and 42) can be shot.
+   * Read when the row is tapped, not at launch; the write that prepares the export on open is untouched,
+   * or the row would stay disabled and the state could not be reached.
+   */
+  failCsvWrite: boolean;
 };
 
 export const DEFAULT_DEBUG_FLAGS: Readonly<DebugFlags> = Object.freeze({
@@ -46,6 +53,7 @@ export const DEFAULT_DEBUG_FLAGS: Readonly<DebugFlags> = Object.freeze({
   scanScenario: null,
   seedNoTargets: false,
   scanDelayMs: null,
+  failCsvWrite: false,
 });
 
 /** `ISO8601DateFormatter()` default: date, `T`, time to whole seconds, and `Z` or an offset. */
@@ -77,6 +85,7 @@ export function flagsFromArguments(argv: readonly string[]): DebugFlags {
   flags.forceOffline = has('--ccForceOffline');
   flags.requireSignIn = has('--ccRequireSignIn');
   flags.seedNoTargets = has('--ccSeedNoTargets');
+  flags.failCsvWrite = has('--ccFailCsvWrite');
 
   // Swift: `firstIndex(of:)` then `index + 1 < count`; an unparsable value leaves the real clock.
   const clockIndex = argv.indexOf('--ccFixedClock');

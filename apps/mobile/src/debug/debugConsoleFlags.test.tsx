@@ -43,6 +43,7 @@ describe('debug console Flags card', () => {
       'edSafe',
       'requireSignIn',
       'fixtureCapture',
+      'failCsvWrite',
       'edSafeMode',
     ];
     for (const name of switches) expect(screen.getByTestId(`debug:flag:${name}`)).toBeOnTheScreen();

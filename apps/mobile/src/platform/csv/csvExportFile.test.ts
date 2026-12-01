@@ -18,7 +18,7 @@ jest.mock('expo-sharing');
 
 import { createCsvExportService } from '../../data/repos/csvExport';
 import { createRepoFixture, type RepoFixture } from '../../data/repos/testing/fixtures';
-import { exportCsvAndShare, prepareCsvExport, CSV_EXPORT_FILE_NAME } from './csvExportFile';
+import { CsvExportWriteError, exportCsvAndShare, prepareCsvExport, CSV_EXPORT_FILE_NAME } from './csvExportFile';
 
 const USER_ID = '04bbb783-bbe3-4a11-be45-6b77e3d23b20';
 
@@ -108,6 +108,65 @@ describe('csvExportFile — the export row of SettingsDetailView', () => {
 
       expect(file.creates).toEqual([{ overwrite: true }, { overwrite: true }]);
       expect(file.writes).toHaveLength(2);
+    });
+  });
+
+  it('failWrite true (--ccFailCsvWrite) makes the tap fail with the typed error: no file, no share sheet', async () => {
+    await withFixture(async (fixture) => {
+      const generator = createCsvExportService(fixture.db);
+      const file = makeFileDouble();
+      const sharedUrls: string[] = [];
+
+      await expect(
+        exportCsvAndShare({
+          buildCsv: () => generator.buildFullExportCSV(USER_ID),
+          createFile: () => file.port,
+          share: async (shared) => {
+            sharedUrls.push(shared);
+          },
+          failWrite: () => true,
+        }),
+      ).rejects.toBeInstanceOf(CsvExportWriteError);
+
+      expect(file.creates).toEqual([]);
+      expect(file.writes).toEqual([]);
+      expect(sharedUrls).toEqual([]);
+    });
+  });
+
+  it('failWrite false writes and shares as before', async () => {
+    await withFixture(async (fixture) => {
+      const generator = createCsvExportService(fixture.db);
+      const file = makeFileDouble();
+      const sharedUrls: string[] = [];
+
+      const url = await exportCsvAndShare({
+        buildCsv: () => generator.buildFullExportCSV(USER_ID),
+        createFile: () => file.port,
+        share: async (shared) => {
+          sharedUrls.push(shared);
+        },
+        failWrite: () => false,
+      });
+
+      expect(file.writes).toHaveLength(1);
+      expect(sharedUrls).toEqual([url]);
+    });
+  });
+
+  it('failWrite never touches prepareCsvExport: the export on open still loads, so the row can be tapped', async () => {
+    await withFixture(async (fixture) => {
+      const generator = createCsvExportService(fixture.db);
+      const file = makeFileDouble();
+
+      const csv = await prepareCsvExport({
+        buildCsv: () => generator.buildFullExportCSV(USER_ID),
+        createFile: () => file.port,
+        failWrite: () => true,
+      });
+
+      expect(csv.length).toBeGreaterThan(0);
+      expect(file.writes).toEqual([csv]);
     });
   });
 });
