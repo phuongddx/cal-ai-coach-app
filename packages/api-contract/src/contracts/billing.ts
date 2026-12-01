@@ -35,8 +35,8 @@ export const ScanQuotaSchema = z.strictObject({
 export type ScanQuota = z.infer<typeof ScanQuotaSchema>;
 
 /**
- * GET /v1/entitlement, and the answer of POST /v1/billing/verify. Quota is a free-tier concept:
- * null while an entitlement is active, present on the free tier.
+ * GET /v1/entitlement. Quota is a free-tier concept: null while an entitlement is active,
+ * present on the free tier.
  */
 export const EntitlementResponseSchema = z.strictObject({
   entitlement: EntitlementSchema,
@@ -52,5 +52,9 @@ export const BillingVerifyRequestSchema = z.strictObject({
 });
 export type BillingVerifyRequest = z.infer<typeof BillingVerifyRequestSchema>;
 
-export const BillingVerifyResponseSchema = EntitlementResponseSchema;
+/**
+ * POST /v1/billing/verify answers with the entitlement the verified transaction bought. The quota
+ * figures come from GET /v1/entitlement, which the app calls right after a verification.
+ */
+export const BillingVerifyResponseSchema = z.strictObject({ entitlement: EntitlementSchema });
 export type BillingVerifyResponse = z.infer<typeof BillingVerifyResponseSchema>;

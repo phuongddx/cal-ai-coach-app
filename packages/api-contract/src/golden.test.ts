@@ -43,7 +43,6 @@ describe('golden fixtures parse with the relocated contracts', () => {
     const parsed = EntitlementResponseSchema.parse(golden('entitlement-free-200.golden.json'));
     expect(parsed.entitlement.tier).toBe('free');
     expect(parsed.quota).toEqual({ scansUsed: 1, scanLimit: 3, windowResetAt: '2026-12-08T02:15:00.000Z' });
-    expect(BillingVerifyResponseSchema.safeParse(golden('entitlement-free-200.golden.json')).success).toBe(true);
   });
 
   it('parses the entitlement read of an active subscriber, whose quota is null', () => {
@@ -57,6 +56,8 @@ describe('golden fixtures parse with the relocated contracts', () => {
     expect(BillingVerifyRequestSchema.parse(request).signedTransaction).toContain('not-a-real-token');
     expect(BillingVerifyRequestSchema.safeParse({ ...request, receipt: 'x' }).success).toBe(false);
     expect(BillingVerifyRequestSchema.safeParse({ signedTransaction: '' }).success).toBe(false);
+    expect(BillingVerifyResponseSchema.safeParse({ entitlement: { tier: 'premium', active: true, expiresAt: null } }).success).toBe(true);
+    expect(BillingVerifyResponseSchema.safeParse({ entitlement: { tier: 'free', active: true, expiresAt: null } }).success).toBe(false);
   });
 
   it('rejects an entitlement read whose quota carries a negative count or a free user marked active', () => {
