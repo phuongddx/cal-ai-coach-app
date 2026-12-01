@@ -15,7 +15,9 @@ jest.mock('react/jsx-runtime', () => {
   return jest.requireActual(`${root}/react/jsx-runtime`);
 });
 
-import { act, render, screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
+
+import type { GroundedFood, ScanResponse } from '@coachcal/api-contract';
 
 import type { CatalogRepository, CustomFood, Food } from '../../data/repos/catalogRepository';
 import { createDiaryDetailRepository } from '../../data/repos/diaryDetailRepository';
@@ -23,7 +25,7 @@ import { FoodSearchView } from '../diary/screens/FoodSearchView';
 import { rowFromCustom, rowFromFood } from '../diary/foodSearchModel';
 import { ReviewSheetView, type ReviewPickerRender } from './ReviewSheetView';
 import type { ScanModel } from './scanModel';
-import { GateApi, makeModel, makeRealPersistence, twoItemResponse, waitUntil } from './scanTestKit';
+import { GateApi, item, makeModel, makeRealPersistence, twoItemResponse, waitUntil } from './scanTestKit';
 
 const STAMP = new Date(2026, 8, 12, 9, 0, 0, 0);
 
@@ -171,17 +173,18 @@ describe('ScanModel.addItem (the picked row becomes an item of the review)', () 
   });
 });
 
-describe('ScanModel.replaceItem (U-95: "Fix it now: search for the right food")', () => {
-  it('the picked row takes the place of the item, resolved, with the kcal of the new food at its serving', () => {
+describe('ScanModel.replaceItem (U-95: "Fix it now: search for the right food"; U-110 keeps the grams)', () => {
+  it('the picked row takes the place of the item, resolved, keeping the item\'s grams: 320 g stays 320 g', () => {
     const model = reviewModel();
     const id = model.replaceItem(0, rowFromFood(CHICKEN));
     expect(id).toBe(2);
     const items = model.getState().result?.items ?? [];
     expect(items.map((item) => item.source.label)).toEqual(['Chicken Breast', 'house-dressing']);
-    expect(items[0]).toMatchObject({ id: 2, grams: 150, isUnresolved: false, correction: null, isPicked: true });
-    expect(model.itemKcal(2)).toBe(248);
+    expect(items[0]).toMatchObject({ id: 2, grams: 320, isUnresolved: false, correction: null, isPicked: true });
+    // The portion is the plate's, only the food was wrong: 165 x 320 / 100 = 528, recomputed from the kept grams.
+    expect(model.itemKcal(2)).toBe(528);
     // The old food's 464 kcal is gone from the total: nothing of the replaced item stays under the new name.
-    expect(model.mealKcal()).toBe(248 + 86);
+    expect(model.mealKcal()).toBe(528 + 86);
   });
 
   it('an item that is not in the review is left alone', () => {
@@ -211,7 +214,8 @@ describe('Report a problem, Wrong food: Fix it now opens the food search to repl
     expect(screen.queryByTestId('search')).not.toBeOnTheScreen();
     expect(model.getState().result?.items.map((item) => item.source.label)).toEqual(['Chicken Breast', 'house-dressing']);
     expect(screen.queryByText('chicken-rice')).not.toBeOnTheScreen();
-    expect(screen.getByTestId('scan.itemKcal.2')).toHaveTextContent('248 kcal');
+    // The pick kept the item's 320 g: 165 x 320 / 100 = 528, recomputed from the kept grams.
+    expect(screen.getByTestId('scan.itemKcal.2')).toHaveTextContent('528 kcal');
     expect(screen.getByText('2 items · tap grams to type')).toBeOnTheScreen();
   });
 
@@ -275,6 +279,223 @@ describe('ReviewSheetView ghost row (scan.addItem)', () => {
     await userEvent.press(await screen.findByTestId('search.back'));
     expect(screen.queryByTestId('search')).not.toBeOnTheScreen();
     expect(model.getState().result?.items).toHaveLength(2);
+  });
+});
+
+describe('U-110: "Search for this item" on a Review-needed item, through the food search', () => {
+  /** The golden 200-unresolved shape: one item "chicken-rice" at 320 g and 464 kcal that needs review. */
+  function unresolvedResponse(): ScanResponse {
+    return {
+      scanId: 'aa000000-0000-4000-8000-00000000aa02',
+      kind: 'photo',
+      items: [item({ label: 'chicken-rice', grams: 320, per100gKcal: 145, confidence: 0.92, hiddenFatLikely: false, unresolved: true })],
+      mealKcal: 464,
+      scanConfidence: 0.92,
+      note: null,
+    };
+  }
+
+  function unresolvedModel(): ScanModel {
+    const model = makeModel({ api: new GateApi() });
+    model.receive(unresolvedResponse());
+    return model;
+  }
+
+  /** The fixture food search as the picker sees it: a table keyed by the typed query. */
+  const CHICKEN_GROUNDED: GroundedFood = {
+    source: 'fdc',
+    cacheKey: 'fdc:search:chicken',
+    per100g: { kcal: 165, proteinG: 31, carbsG: 0, fatG: 3.6, fiberG: 0 },
+  };
+
+  const RICE_GROUNDED: GroundedFood = {
+    source: 'off',
+    cacheKey: 'off:search:rice',
+    per100g: { kcal: 130, proteinG: 2.7, carbsG: 28, fatG: 0.3, fiberG: 0.4 },
+  };
+
+  const renderPickerWithSearch =
+    (onSearch?: (query: string) => Promise<GroundedFood | null>): ReviewPickerRender =>
+    ({ onPick, onDismiss, query }) => (
+      <FoodSearchView
+        mealSlot="lunch"
+        catalog={catalog}
+        userId="user-1"
+        diaryEntries={{} as never}
+        diaryDetails={{} as never}
+        notify={() => undefined}
+        now={() => STAMP}
+        newId={() => '00000000-0000-4000-8000-000000000001'}
+        onPickRow={onPick}
+        onSearch={onSearch}
+        initialQuery={query}
+        onDescribe={onDismiss}
+        onSaved={onDismiss}
+        onDismiss={onDismiss}
+      />
+    );
+
+  it('the row shows on the unresolved item', async () => {
+    await render(<ReviewSheetView model={unresolvedModel()} onClose={() => {}} renderPicker={renderPickerWithSearch()} />);
+    expect(screen.getByTestId('scan.review.searchForItem.0')).toBeOnTheScreen();
+  });
+
+  it('the row is not drawn on a resolved item', async () => {
+    // Both items of the two-item response are resolved.
+    await render(<ReviewSheetView model={reviewModel()} onClose={() => {}} renderPicker={renderPickerWithSearch()} />);
+    expect(screen.queryByTestId('scan.review.searchForItem.0')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('scan.review.searchForItem.1')).not.toBeOnTheScreen();
+  });
+
+  it('without a picker (no route search) the row is not drawn', async () => {
+    await render(<ReviewSheetView model={unresolvedModel()} onClose={() => {}} />);
+    expect(screen.queryByText('Search for this item')).not.toBeOnTheScreen();
+  });
+
+  it('tapping the row opens the picker with the item\'s label as the first query', async () => {
+    const model = unresolvedModel();
+    await render(<ReviewSheetView model={model} onClose={() => {}} renderPicker={renderPickerWithSearch()} />);
+    await userEvent.press(screen.getByTestId('scan.review.searchForItem.0'));
+    expect(await screen.findByTestId('search')).toBeOnTheScreen();
+    expect(screen.getByPlaceholderText('Search foods').props.value).toBe('chicken-rice');
+  });
+
+  it('picking a local row replaces the nutrition and keeps the grams: 320 g stays 320 g, 464 becomes 528, Review needed and the Low pill clear', async () => {
+    const model = unresolvedModel();
+    await render(<ReviewSheetView model={model} onClose={() => {}} renderPicker={renderPickerWithSearch()} />);
+    await userEvent.press(screen.getByTestId('scan.review.searchForItem.0'));
+    await userEvent.press(await screen.findByLabelText('Add food, Chicken Breast'));
+
+    expect(screen.queryByTestId('search')).not.toBeOnTheScreen();
+    const items = model.getState().result?.items ?? [];
+    expect(items.map((candidate) => candidate.source.label)).toEqual(['Chicken Breast']);
+    expect(items[0]).toMatchObject({ id: 1, grams: 320, isUnresolved: false, isPicked: true, serving: null });
+    expect(model.itemKcal(1)).toBe(528);
+    expect(screen.getByTestId('scan.itemKcal.1')).toHaveTextContent('528 kcal');
+    expect(screen.queryByText('Review needed')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Low')).not.toBeOnTheScreen();
+    expect(model.hasUnresolved()).toBe(false);
+  });
+
+  it('closing the picker without a pick leaves id, grams and kcal untouched', async () => {
+    const model = unresolvedModel();
+    await render(<ReviewSheetView model={model} onClose={() => {}} renderPicker={renderPickerWithSearch()} />);
+    await userEvent.press(screen.getByTestId('scan.review.searchForItem.0'));
+    await userEvent.press(await screen.findByTestId('search.back'));
+
+    expect(screen.queryByTestId('search')).not.toBeOnTheScreen();
+    const only = model.getState().result?.items[0];
+    expect(only).toMatchObject({ id: 0, grams: 320, isUnresolved: true });
+    expect(model.itemKcal(0)).toBe(464);
+    expect(screen.getByTestId('scan.reviewNeeded.0')).toBeOnTheScreen();
+  });
+
+  it('the server row shows above the local rows for a query the fixture answers, and picking it replaces with the typed query as the label', async () => {
+    const search = jest.fn((query: string) => Promise.resolve(query === 'chicken' ? CHICKEN_GROUNDED : null));
+    const model = unresolvedModel();
+    await render(<ReviewSheetView model={model} onClose={() => {}} renderPicker={renderPickerWithSearch(search)} />);
+    await userEvent.press(screen.getByTestId('scan.review.searchForItem.0'));
+    const field = await screen.findByPlaceholderText('Search foods');
+    expect(field.props.value).toBe('chicken-rice');
+
+    // The typed query replaces the seeded label; the seed itself answers not_found and stays rowless.
+    await act(async () => {
+      fireEvent.changeText(field, 'chicken');
+    });
+
+    expect(await screen.findByTestId('search.serverRow')).toBeOnTheScreen();
+    expect(screen.getByText('165 kcal · 31g protein · 100g · FoodData Central')).toBeOnTheScreen();
+    // The local rows keep working under it.
+    expect(screen.getByLabelText('Add food, Chicken Breast')).toBeOnTheScreen();
+
+    await userEvent.press(screen.getByTestId('search.serverRow'));
+    const items = model.getState().result?.items ?? [];
+    // The server row's label is the typed query, its per-100g the answer's.
+    expect(items.map((candidate) => candidate.source.label)).toEqual(['chicken']);
+    expect(items[0]).toMatchObject({ grams: 320, isUnresolved: false, isPicked: true });
+    expect(items[0]?.source.per100g).toEqual(CHICKEN_GROUNDED.per100g);
+    expect(model.itemKcal(1)).toBe(528);
+    expect(search).toHaveBeenCalledWith('chicken');
+  });
+
+  it('the server row is absent for not_found and a network error, a one-character query asks nothing, and the local rows still work', async () => {
+    const search = jest.fn((query: string) =>
+      query === 'rice' ? Promise.reject(new TypeError('network dropped')) : query === 'chickenx' ? Promise.resolve(RICE_GROUNDED) : Promise.resolve(null),
+    );
+    const model = unresolvedModel();
+    await render(<ReviewSheetView model={model} onClose={() => {}} renderPicker={renderPickerWithSearch(search)} />);
+    await userEvent.press(screen.getByTestId('scan.review.searchForItem.0'));
+    const field = await screen.findByPlaceholderText('Search foods');
+
+    // The seeded label asked the server once its debounce passed; wait it out, then count fresh.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+    const seededCalls = search.mock.calls.length;
+    expect(seededCalls).toBeGreaterThanOrEqual(1);
+
+    // One character: no ask at all.
+    await act(async () => {
+      fireEvent.changeText(field, 'c');
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+    expect(search).toHaveBeenCalledTimes(seededCalls);
+    expect(screen.queryByTestId('search.serverRow')).not.toBeOnTheScreen();
+
+    // not_found: the ask happened, no row, no error text, the local rows carry on.
+    await act(async () => {
+      fireEvent.changeText(field, 'chicken');
+    });
+    await waitFor(() => expect(search).toHaveBeenCalledWith('chicken'));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.queryByTestId('search.serverRow')).not.toBeOnTheScreen();
+    expect(screen.queryByText(/error|failed/i)).not.toBeOnTheScreen();
+    expect(screen.getByLabelText('Add food, Chicken Breast')).toBeOnTheScreen();
+
+    // A network error is quiet the same way.
+    await act(async () => {
+      fireEvent.changeText(field, 'rice');
+    });
+    await waitFor(() => expect(search).toHaveBeenCalledWith('rice'));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.queryByTestId('search.serverRow')).not.toBeOnTheScreen();
+  });
+
+  it('the answer of an earlier query is dropped when a newer one has taken over', async () => {
+    // 'chi' answers late with kcal 999; every other query answers at once with kcal 130.
+    const search = jest.fn((query: string) =>
+      query === 'chi'
+        ? new Promise<GroundedFood | null>((resolve) => setTimeout(() => resolve({ ...RICE_GROUNDED, per100g: { ...RICE_GROUNDED.per100g, kcal: 999 } }), 500))
+        : Promise.resolve(RICE_GROUNDED),
+    );
+    const model = unresolvedModel();
+    await render(<ReviewSheetView model={model} onClose={() => {}} renderPicker={renderPickerWithSearch(search)} />);
+    await userEvent.press(screen.getByTestId('scan.review.searchForItem.0'));
+    const field = await screen.findByPlaceholderText('Search foods');
+
+    await act(async () => {
+      fireEvent.changeText(field, 'chi');
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+    expect(search).toHaveBeenCalledWith('chi');
+    await act(async () => {
+      fireEvent.changeText(field, 'chic');
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+    // The newer query's row is up, labelled with the newer query.
+    await waitFor(() => expect(screen.getByText('chic')).toBeOnTheScreen());
+    expect(screen.getByText('130 kcal · 3g protein · 100g · Open Food Facts')).toBeOnTheScreen();
+
+    // The late answer of 'chi' lands after the newer row is up: the generation token drops it.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+    expect(screen.getByText('chic')).toBeOnTheScreen();
+    expect(screen.getByText('130 kcal · 3g protein · 100g · Open Food Facts')).toBeOnTheScreen();
   });
 });
 

@@ -9,12 +9,15 @@ describe('networking module', () => {
         'apiRequest',
         'buildScanRequest',
         'createFetchSyncTransport',
+        'createLiveFoodSearchApi',
         'deleteAccount',
         'isAccountError',
         'isApiFailure',
+        'isFoodSearchError',
         'isScanApiError',
         'resolveApiConfig',
         'resolveBaseUrl',
+        'searchFood',
       ].sort(),
     );
   });

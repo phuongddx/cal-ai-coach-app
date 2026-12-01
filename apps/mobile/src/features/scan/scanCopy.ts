@@ -20,6 +20,9 @@ export function resetWeekday(iso: string): string {
   return date.toLocaleDateString('en-US', { weekday: 'long' });
 }
 
+/** U-110: the row under "Review needed" that opens the food search for that one item (replace mode). */
+export const SEARCH_FOR_ITEM = 'Search for this item';
+
 /** `Date.formatted(date: .abbreviated, time: .omitted)` in the en_US locale: "Nov 27, 2026". */
 export function abbreviatedDate(iso: string): string {
   const date = new Date(iso);

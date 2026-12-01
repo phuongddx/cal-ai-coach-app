@@ -12,8 +12,8 @@ jest.mock('./rootRuntime', () => ({ getRootController: jest.fn() }));
 import { LiveScanApi, type CoachCalApi } from '../data/api';
 import { buildScanRequest } from '../data/api/scanClient';
 import { resetDebugFlagsForTests, setDebugFlags } from '../debug/launchArgs';
-import { FixtureScanApi } from '../testing';
-import { createScanApi, scanClientKind, withScanDelay } from './appEnvironmentDeps';
+import { FixtureScanApi, createMockFetch } from '../testing';
+import { createFoodSearchApiFor, createScanApi, scanClientKind, withScanDelay } from './appEnvironmentDeps';
 
 const request = () => buildScanRequest({ kind: 'photo', imageBase64: 'bW9jaw==' });
 
@@ -118,5 +118,42 @@ describe('createScanApi with --ccScanDelayMs', () => {
     expect(settled).toBe(false);
     await jest.advanceTimersByTimeAsync(1);
     expect((await pending).kind).toBe('photo');
+  });
+});
+
+describe('createFoodSearchApiFor — the picker\'s server search follows the same flags (U-110)', () => {
+  let originalFetch: typeof fetch;
+  beforeEach(() => {
+    originalFetch = global.fetch;
+  });
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it('a scan scenario selects the fixture table: chicken grounds, anything else is the typed miss', async () => {
+    setDebugFlags({ scanScenario: '200-unresolved' });
+    const api = createFoodSearchApiFor('200-unresolved');
+    await expect(api.searchFood('chicken')).resolves.toMatchObject({ source: 'fdc', cacheKey: 'fdc:search:chicken' });
+    await expect(api.searchFood('chicken-rice')).resolves.toEqual({ kind: 'not_found' });
+  });
+
+  it('--ccForceOffline answers the typed miss and makes no request (the fake fetch counts calls)', async () => {
+    const fetchImpl = createMockFetch({ json: { results: [] } });
+    global.fetch = fetchImpl as typeof fetch;
+    setDebugFlags({ forceOffline: true });
+    const api = createFoodSearchApiFor(null);
+    await expect(api.searchFood('chicken')).resolves.toEqual({ kind: 'not_found' });
+    expect(fetchImpl.calls).toHaveLength(0);
+  });
+
+  it('no scenario picks the live client over the real fetch seam', async () => {
+    const fetchImpl = createMockFetch({ json: { results: [] } });
+    global.fetch = fetchImpl as typeof fetch;
+    setDebugFlags({});
+    const api = createFoodSearchApiFor(null);
+    // The live answer fails the empty contract, but the ask itself went out.
+    await api.searchFood('chicken').catch(() => undefined);
+    expect(fetchImpl.calls).toHaveLength(1);
+    expect(fetchImpl.calls[0]).toMatchObject({ method: 'POST', path: '/v1/foods/search' });
   });
 });

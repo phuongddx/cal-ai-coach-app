@@ -1,4 +1,4 @@
-import { ErrorEnvelopeSchema, GroundedFoodSchema } from '@coachcal/api-contract';
+import { ErrorEnvelopeSchema, FoodSearchResponseSchema, GroundedFoodSchema } from '@coachcal/api-contract';
 
 import { fdcFetch } from '../grounding/fdc';
 import { describeSql } from '../testing/sqlHarness';
@@ -56,6 +56,8 @@ describeSql('food-search (SQL-backed)', (harness) => {
       const res = await withFdcSeam(log, { foods: [] }, () => h.post('/v1/foods/search', searchBody('cheddar'), token));
       expect(res.status).toBe(200);
       const body = (await res.json()) as { results: unknown[] };
+      // U-110: the client parses the 200 body with the shared strict FoodSearchResponseSchema.
+      expect(FoodSearchResponseSchema.parse(body).results).toHaveLength(1);
       expect(body.results.length).toBe(1);
       const grounded = GroundedFoodSchema.parse(body.results[0]);
       expect(grounded.source).toBe('cache');
