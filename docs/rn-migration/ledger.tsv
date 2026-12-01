@@ -603,3 +603,9 @@ ts	unit	state	branch	pr	head	by	evidence
 2026-12-01T15:25:00Z	U-108	dispatched	rn/u-108-entitlement-read	-	-	Worker-G2	briefs/U-108.md; API slot after U-107, Simulator slot after U-110; PR (b)
 2026-12-01T15:25:00Z	U-109	dispatched	rn/u-109-fatsecret-adapter	-	-	Worker-S2	briefs/U-109.md; no slot; PR (d)
 2026-12-01T15:25:00Z	U-110	dispatched	rn/u-110-review-search-row	-	-	Worker-G1	briefs/U-110.md; Simulator slot first; PR (e)
+2026-12-01T16:05:00Z	U-107	running	rn/u-107-appstore-billing	-	-	Worker-S1	assignment 6af05de4 in its own thread; briefs/U-107.md
+2026-12-01T16:05:00Z	U-108	queued	rn/u-108-entitlement-read	-	-	Worker-G2	assignment b968ab4c, thread b721dbed; briefs/U-108.md
+2026-12-01T16:05:00Z	U-109	queued	rn/u-109-fatsecret-adapter	-	-	Worker-S2	assignment d9de5121, thread c2725f97; briefs/U-109.md
+2026-12-01T16:05:00Z	U-110	queued	rn/u-110-review-search-row	-	-	Worker-G1	assignment ec97261a, thread bd6394f3; briefs/U-110.md
+2026-12-01T16:05:00Z	U-111	brief drafted	-	-	-	owner	briefs/U-111.md (draft; dispatched after U-107 and U-108 merge)
+2026-12-01T16:05:00Z	U-106	evidence running	rn/u-106-billing-contract	134	81158aa	owner	RN CI green (run 46671338410); RN Evidence run 46671338422 in progress; merge by merge commit when green
