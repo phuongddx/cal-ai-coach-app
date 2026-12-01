@@ -12,8 +12,9 @@ jest.mock('./rootRuntime', () => ({ getRootController: jest.fn() }));
 import { LiveScanApi, type CoachCalApi } from '../data/api';
 import { buildScanRequest } from '../data/api/scanClient';
 import { resetDebugFlagsForTests, setDebugFlags } from '../debug/launchArgs';
-import { FixtureScanApi } from '../testing';
-import { createScanApi, scanClientKind, withScanDelay } from './appEnvironmentDeps';
+import { configureEntitlementStore, entitlementSnapshot, resetEntitlementStoreForTests } from '../features/billing/entitlementStore';
+import { FixtureEntitlementApi, FixtureScanApi } from '../testing';
+import { createEntitlementApi, createScanApi, entitlementClientKind, scanApiFromFlags, scanClientKind, withEntitlementRefresh, withScanDelay } from './appEnvironmentDeps';
 
 const request = () => buildScanRequest({ kind: 'photo', imageBase64: 'bW9jaw==' });
 
@@ -33,23 +34,23 @@ describe('scanClientKind — the rule both client builders share', () => {
   });
 });
 
-describe('createScanApi picks the scan client from the flags', () => {
+describe('scanApiFromFlags picks the scan client from the flags', () => {
   beforeEach(() => {
     resetDebugFlagsForTests();
   });
 
   it('returns the fixture client when --ccScanScenario names a scenario', () => {
     setDebugFlags({ scanScenario: '200' });
-    expect(createScanApi()).toBeInstanceOf(FixtureScanApi);
+    expect(scanApiFromFlags()).toBeInstanceOf(FixtureScanApi);
   });
 
   it('returns the live client when only --ccFixtureCapture is set (the camera swaps alone)', () => {
     setDebugFlags({ fixtureCapture: true });
-    expect(createScanApi()).toBeInstanceOf(LiveScanApi);
+    expect(scanApiFromFlags()).toBeInstanceOf(LiveScanApi);
   });
 
   it('returns the live client when no scan flag is set', () => {
-    expect(createScanApi()).toBeInstanceOf(LiveScanApi);
+    expect(scanApiFromFlags()).toBeInstanceOf(LiveScanApi);
   });
 });
 
@@ -118,5 +119,51 @@ describe('createScanApi with --ccScanDelayMs', () => {
     expect(settled).toBe(false);
     await jest.advanceTimersByTimeAsync(1);
     expect((await pending).kind).toBe('photo');
+  });
+});
+
+describe('entitlementClientKind — the rule the entitlement builder shares with the scan one', () => {
+  it('names the fixture client when a scenario is set, the live one otherwise', () => {
+    expect(entitlementClientKind({ scenario: 'free' })).toBe('fixture');
+    expect(entitlementClientKind({ scenario: null })).toBe('live');
+  });
+
+  it('createEntitlementApi picks the fixture table under --ccEntitlementScenario', () => {
+    setDebugFlags({ entitlementScenario: 'free-low' });
+    expect(createEntitlementApi()).toBeInstanceOf(FixtureEntitlementApi);
+  });
+
+  it('createEntitlementApi picks the live client when no scenario is set', () => {
+    expect(createEntitlementApi()).not.toBeInstanceOf(FixtureEntitlementApi);
+    expect(typeof createEntitlementApi().read).toBe('function');
+  });
+});
+
+describe('withEntitlementRefresh (U-108)', () => {
+  afterEach(() => {
+    resetEntitlementStoreForTests();
+  });
+
+  it('a settled analyze is followed by one entitlement refresh, and the answer passes through', async () => {
+    const refresh = jest.fn();
+    const answer = { scanId: 'x' } as unknown as Awaited<ReturnType<CoachCalApi['analyzeFood']>>;
+    const inner: CoachCalApi = { analyzeFood: jest.fn(async () => answer) };
+    await expect(withEntitlementRefresh(inner, refresh).analyzeFood(request())).resolves.toBe(answer);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failing analyze still refreshes (the 402 is exactly the answer the pill must re-read)', async () => {
+    const refresh = jest.fn();
+    const failure = { name: 'ScanApiError' };
+    const pending = withEntitlementRefresh({ analyzeFood: async () => Promise.reject(failure) }, refresh).analyzeFood(request());
+    await expect(pending).rejects.toBe(failure);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('createScanApi settles into a store read: a scan on the fixture updates the snapshot through the real refresh', async () => {
+    configureEntitlementStore({ api: new FixtureEntitlementApi('free'), session: () => ({ id: 'user-1' }) });
+    setDebugFlags({ fixtureCapture: true, scanScenario: '200' });
+    await createScanApi().analyzeFood(request());
+    expect(entitlementSnapshot().kind).toBe('ready');
   });
 });
