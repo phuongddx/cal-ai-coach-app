@@ -90,6 +90,7 @@ export {
   type InsightVariant,
 } from './components/InsightCard';
 export { BadgeTile, badgeA11yLabel, type BadgeTileProps } from './components/BadgeTile';
+export { FatSecretAttribution, badgeSource } from './components/FatSecretAttribution';
 export {
   StreakCard,
   streakA11yLabel,

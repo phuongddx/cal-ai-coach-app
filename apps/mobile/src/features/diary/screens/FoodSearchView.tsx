@@ -9,7 +9,7 @@
  */
 import type { GroundedFood } from '@coachcal/api-contract';
 import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
@@ -19,6 +19,7 @@ import type { DiaryDetailRepository } from '../../../data/repos/diaryDetailRepos
 import type { Clock, IdGenerator } from '../../../data/repos/sqlDb';
 import {
   EdSafeCollapse,
+  FatSecretAttribution,
   GlassIconButton,
   Icon,
   SearchField,
@@ -425,18 +426,10 @@ function ServerFoodRowCard({ row, onPick }: { row: { query: string; food: Ground
         </View>
       </Pressable>
       {row.food.source === 'fatsecret' ? (
-        // FatSecret Basic edition attribution (U-110 amendment): a quiet text
-        // line wherever FatSecret content shows, linked to the platform page.
-        // Text only: the badge is a Designer point.
-        <Pressable
-          accessibilityRole="link"
-          accessibilityLabel="Powered by fatsecret"
-          testID="foodSearch.attributionFatSecret"
-          onPress={() => void Linking.openURL('https://platform.fatsecret.com').catch(() => undefined)}
-          style={styles.attribution}
-        >
-          <Text style={[typography.caption, { color: colors.textSecondary }]}>Powered by fatsecret</Text>
-        </Pressable>
+        // The official fatsecret Web Badge (U-110 amendment 2): unmodified, on
+        // every surface that shows fatsecret-grounded nutrition. The white
+        // variant resolves on dark surfaces inside the component.
+        <FatSecretAttribution />
       ) : null}
     </View>
   );
@@ -519,6 +512,5 @@ const styles = StyleSheet.create({
   escapeManualText: { flex: 1, fontSize: 14, fontWeight: '500' },
   createCustomRow: { borderWidth: 1, borderStyle: 'dashed', padding: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
   createCustomText: { fontSize: 14, fontWeight: '500' },
-  attribution: { alignSelf: 'flex-start', paddingLeft: 12, paddingBottom: 4 },
   modalBackdrop: { flex: 1, justifyContent: 'flex-end' },
 });

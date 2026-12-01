@@ -8,7 +8,7 @@
  * report link and "Remove item"; Save names how many items still block it.
  */
 import { useContext, useState, type ReactNode } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import {
@@ -16,6 +16,7 @@ import {
   darkColors,
   EdSafeCollapse,
   EdSafeNote,
+  FatSecretAttribution,
   GramsField,
   GramsRuler,
   Icon,
@@ -388,18 +389,10 @@ function ItemCard({ model, item, kcal, expanded, onExpand, onReport, onSearchFor
       ) : null}
 
       {item.source.source === 'fatsecret' ? (
-        // FatSecret Basic edition attribution (U-110 amendment): a quiet text
-        // line wherever FatSecret content shows, linked to the platform page.
-        // Text only: the badge is a Designer point.
-        <Pressable
-          accessibilityRole="link"
-          accessibilityLabel="Powered by fatsecret"
-          testID="scan.attributionFatSecret"
-          onPress={() => void Linking.openURL('https://platform.fatsecret.com').catch(() => undefined)}
-          style={styles.attribution}
-        >
-          <Text style={[typography.caption, { color: colors.text3 }]}>Powered by fatsecret</Text>
-        </Pressable>
+        // The official fatsecret Web Badge (U-110 amendment 2): unmodified, on
+        // every surface that shows fatsecret-grounded nutrition. The white
+        // variant resolves on dark surfaces inside the component.
+        <FatSecretAttribution />
       ) : null}
     </View>
   );
@@ -449,7 +442,6 @@ const styles = StyleSheet.create({
   underline: { textDecorationLine: 'underline' },
   remove: { alignSelf: 'flex-start', minHeight: size.tap, justifyContent: 'center' },
   removeText: { fontWeight: '600' },
-  attribution: { alignSelf: 'flex-start' },
   dock: { padding: space.lg, gap: space.md, borderTopWidth: StyleSheet.hairlineWidth },
   backdrop: { flex: 1, justifyContent: 'flex-end' },
 });

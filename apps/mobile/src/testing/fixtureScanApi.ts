@@ -8,9 +8,9 @@ import { ErrorEnvelopeSchema, ScanResponseSchema, type ScanRequest, type ScanRes
 
 import type { CoachCalApi, ScanApiError } from '../data/api/scanClient';
 
-export type FixtureScenario = '200' | '200-unresolved' | '402' | '404' | '422';
+export type FixtureScenario = '200' | '200-unresolved' | '200-fatsecret' | '402' | '404' | '422';
 
-const SCENARIOS: readonly FixtureScenario[] = ['200', '200-unresolved', '402', '404', '422'];
+const SCENARIOS: readonly FixtureScenario[] = ['200', '200-unresolved', '200-fatsecret', '402', '404', '422'];
 
 export const SCENARIO_LAUNCH_ARGUMENT = '--ccScanScenario';
 
@@ -24,6 +24,7 @@ export function resolveFixtureScenario(argv: readonly string[]): FixtureScenario
 const GOLDEN = {
   'scan-response-200': require('../../../../packages/api-contract/golden/scan-response-200.golden.json'),
   'scan-response-200-unresolved': require('./fixtures/scan-response-200-unresolved.golden.json'),
+  'scan-response-200-fatsecret': require('./fixtures/scan-response-200-fatsecret.golden.json'),
   'error-402-free-limit': require('../../../../packages/api-contract/golden/error-402-free-limit.golden.json'),
   'error-404-barcode-not-found': require('../../../../packages/api-contract/golden/error-404-barcode-not-found.golden.json'),
   'error-422-vlm-schema': require('../../../../packages/api-contract/golden/error-422-vlm-schema.golden.json'),
@@ -62,8 +63,13 @@ export class FixtureScanApi implements CoachCalApi {
   ) {}
 
   async analyzeFood(_request: ScanRequest): Promise<ScanResponse> {
-    if (this.scenario === '200' || this.scenario === '200-unresolved') {
-      const name = this.scenario === '200' ? 'scan-response-200' : 'scan-response-200-unresolved';
+    if (this.scenario === '200' || this.scenario === '200-unresolved' || this.scenario === '200-fatsecret') {
+      const name =
+        this.scenario === '200'
+          ? 'scan-response-200'
+          : this.scenario === '200-unresolved'
+            ? 'scan-response-200-unresolved'
+            : 'scan-response-200-fatsecret';
       const parsed = ScanResponseSchema.safeParse(this.source.read(name));
       if (!parsed.success) {
         throw invalidResponse(`the fixture ${name} failed the scan contract`, parsed.error.issues);

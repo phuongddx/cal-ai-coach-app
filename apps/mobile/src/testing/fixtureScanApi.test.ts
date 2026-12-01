@@ -64,6 +64,17 @@ describe('fixture scan api', () => {
     expect(response.mealKcal).toBe(464);
   });
 
+  it('fatsecret 200 variant decodes strictly: the item is grounded from fatsecret (U-110 amendment 2)', async () => {
+    const response = await new FixtureScanApi('200-fatsecret').analyzeFood(photoRequest());
+    const item = response.items[0]!;
+
+    expect(item.label).toBe('greek-yogurt');
+    expect(item.source).toBe('fatsecret');
+    expect(item.unresolved).toBe(false);
+    expect(item.kcal).toBe(KcalArithmetic.mealKcal(61, 200));
+    expect(response.mealKcal).toBe(122);
+  });
+
   it('quota 402 decodes entitlement and throws envelope', async () => {
     const envelope = ErrorEnvelopeSchema.parse(goldenFixture('error-402-free-limit'));
     expect(envelope.error.code).toBe('FREE_LIMIT_REACHED');
@@ -126,6 +137,7 @@ describe('fixture scan api', () => {
   it('scenario resolves from launch arguments with default 200', () => {
     expect(resolveFixtureScenario([])).toBe('200');
     expect(resolveFixtureScenario(['--ccScanScenario', '200'])).toBe('200');
+    expect(resolveFixtureScenario(['--ccScanScenario', '200-fatsecret'])).toBe('200-fatsecret');
     expect(resolveFixtureScenario(['--ccScanScenario', '402'])).toBe('402');
     expect(resolveFixtureScenario(['--ccScanScenario', '404'])).toBe('404');
     expect(resolveFixtureScenario(['--ccScanScenario', '422'])).toBe('422');
