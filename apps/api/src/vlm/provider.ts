@@ -1,3 +1,4 @@
+import { CloudflareProvider } from './cloudflare';
 import { FixtureProvider } from './fixture';
 import { GeminiProvider } from './gemini';
 
@@ -35,6 +36,9 @@ export function getVlmProvider(): VlmProvider {
   const name = process.env.VLM_PROVIDER ?? 'fixture';
   if (name === 'gemini') {
     return new GeminiProvider();
+  }
+  if (name === 'cloudflare') {
+    return new CloudflareProvider();
   }
   return new FixtureProvider();
 }

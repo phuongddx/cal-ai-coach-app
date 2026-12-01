@@ -1,3 +1,4 @@
+import { CloudflareProvider } from './cloudflare.ts';
 import { FixtureProvider } from './fixture.ts';
 import { GeminiProvider } from './gemini.ts';
 
@@ -35,6 +36,9 @@ export function getVlmProvider(): VlmProvider {
   const name = Deno.env.get('VLM_PROVIDER') ?? 'fixture';
   if (name === 'gemini') {
     return new GeminiProvider();
+  }
+  if (name === 'cloudflare') {
+    return new CloudflareProvider();
   }
   return new FixtureProvider();
 }

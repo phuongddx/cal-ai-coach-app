@@ -21,5 +21,6 @@ then remove everything that belongs to the SwiftUI app. Android is skipped for n
 | `evidence/spike/` | the spike's evidence, frozen | frozen |
 | `deploy-vps.md` | the steps Phương runs to deploy the API (written in U-21) | U-21 |
 | `report.md` | the final report in Vietnamese | the owner |
+| `spike-vlm-cloudflare.md`, `spike-vlm-cloudflare.results.json` | the Cloudflare Workers AI VLM spike (2026-11-29): adapter, measurements on 40 Nutrition5k plates, verdict; a draft, not merged | CoachCal |
 
 Status today: see `parity.md` for the rows and `plan.md` for the waves.
