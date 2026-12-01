@@ -14,7 +14,7 @@ import { buildScanRequest } from '../data/api/scanClient';
 import { resetDebugFlagsForTests, setDebugFlags } from '../debug/launchArgs';
 import { configureEntitlementStore, entitlementSnapshot, resetEntitlementStoreForTests } from '../features/billing/entitlementStore';
 import { FixtureEntitlementApi, FixtureScanApi } from '../testing';
-import { createEntitlementApi, createScanApi, entitlementClientKind, scanApiFromFlags, scanClientKind, withEntitlementRefresh, withScanDelay } from './appEnvironmentDeps';
+import { createEntitlementApi, createScanApi, entitlementClientKind, entitlementSessionReader, scanApiFromFlags, scanClientKind, withEntitlementRefresh, withScanDelay } from './appEnvironmentDeps';
 
 const request = () => buildScanRequest({ kind: 'photo', imageBase64: 'bW9jaw==' });
 
@@ -136,6 +136,13 @@ describe('entitlementClientKind — the rule the entitlement builder shares with
   it('createEntitlementApi picks the live client when no scenario is set', () => {
     expect(createEntitlementApi()).not.toBeInstanceOf(FixtureEntitlementApi);
     expect(typeof createEntitlementApi().read).toBe('function');
+  });
+
+  it('the entitlement session reader reports a session under a scenario (the evidence persona) and the real session otherwise', () => {
+    setDebugFlags({ entitlementScenario: 'free' });
+    expect(entitlementSessionReader()()).toEqual({ id: 'fixture-persona' });
+    resetDebugFlagsForTests();
+    expect(entitlementSessionReader()()).toBeNull(); // the test wiring holds no session
   });
 });
 

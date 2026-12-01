@@ -25,8 +25,12 @@ export type EntitlementSnapshot =
   | { kind: 'failed' };
 
 export type EntitlementStoreDeps = {
-  /** The client the composition root chose (fixture under a scenario, live otherwise). */
-  api: EntitlementApi | null;
+  /**
+   * The client the composition root chose — or a factory, read at refresh time. The factory matters:
+   * the composition root configures the store before the launch sequence has applied the launch
+   * arguments, so a client built eagerly would be frozen on the no-flag choice.
+   */
+  api: EntitlementApi | null | (() => EntitlementApi | null);
   /** The session reader; null (signed out) holds the snapshot at `unknown`. */
   session: () => unknown;
 };
@@ -36,6 +40,12 @@ let snapshot: EntitlementSnapshot = { kind: 'unknown' };
 let generation = 0;
 let inFlight: { promise: Promise<void> } | null = null;
 const subscribers = new Set<() => void>();
+
+/** Resolves the client for one read: the factory (if any) is the flags' answer right now. */
+function currentApi(): EntitlementApi | null {
+  const api = deps.api;
+  return typeof api === 'function' ? api() : api;
+}
 
 function notify(): void {
   for (const listener of subscribers) listener();
@@ -80,7 +90,7 @@ export function refreshEntitlement(): Promise<void> {
     return Promise.resolve();
   }
   if (inFlight) return inFlight.promise;
-  const api = deps.api;
+  const api = currentApi();
   if (!api) return Promise.resolve();
   const gen = generation + 1;
   generation = gen;

@@ -106,15 +106,30 @@ export function withEntitlementRefresh(api: CoachCalApi, refresh: () => void = r
   };
 }
 
+/**
+ * The session reader the entitlement store uses. Under `--ccEntitlementScenario` the fixture client
+ * answers for an evidence persona, so the reader reports a session — a run past sign-in is exactly
+ * the state the scenarios represent, and without it the store would hold the snapshot at unknown and
+ * the flow could not shoot the pill at all. Without the flag it is the real session store.
+ */
+export function entitlementSessionReader(): () => unknown {
+  return () =>
+    getDebugFlags().entitlementScenario !== null
+      ? { id: 'fixture-persona' }
+      : getSessionStore().getSession();
+}
+
 /** `openScan` is the router's: the layout passes it in, because only a component can reach the router. */
 export function createAppEnvironment(openScan: () => void): AppEnvironment {
   const telemetry = createTelemetry();
   // The entitlement store's client and session reader (U-108): configured here where the flags and
-  // the session store are the composition root's own. The triggers (app start, foreground, sign-in,
-  // a settled scan) are wired in rootRuntime.ts and around createScanApi().
+  // the session store are the composition root's own. The client is a factory, read at refresh time —
+  // this configure runs before the launch sequence has applied the launch arguments, so an eagerly
+  // built client would be frozen on the no-flag choice. The triggers (app start, foreground,
+  // sign-in, a settled scan) are wired in rootRuntime.ts and around createScanApi().
   configureEntitlementStore({
-    api: createEntitlementApi(),
-    session: () => getSessionStore().getSession(),
+    api: () => createEntitlementApi(),
+    session: entitlementSessionReader(),
   });
   return {
     data: getDataEnvironment,

@@ -56,6 +56,18 @@ describe('entitlement store', () => {
     expect(entitlementSnapshot()).toEqual({ kind: 'ready', response: FREE });
   });
 
+  it('an api factory is read at refresh time, not at configure time (the flags land later)', async () => {
+    let client: EntitlementApi | null = null;
+    configureEntitlementStore({ api: () => client, ...signedIn });
+    await refreshEntitlement(); // before the flags land: no client, nothing changes
+    expect(entitlementSnapshot()).toEqual({ kind: 'unknown' });
+    client = new ParkedApi();
+    const parked = refreshEntitlement();
+    (client as ParkedApi).releaseAll();
+    await parked;
+    expect(entitlementSnapshot()).toEqual({ kind: 'ready', response: FREE });
+  });
+
   it('a failed read is a failed state, not an error', async () => {
     const failing: EntitlementApi = {
       read: () => Promise.reject({ name: 'EntitlementError', kind: 'network', message: 'offline' } satisfies EntitlementError),
