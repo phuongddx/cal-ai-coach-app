@@ -4,10 +4,10 @@ Cập nhật lúc 22:40 ngày 29/11/2026 (giờ Việt Nam; bản đầu 22:00) 
 giao ngày 27/11/2026 (phát biểu gốc của Phương: migrate toàn bộ CoachCal sang React Native + Expo,
 sau đó cleanup mọi thứ liên quan tới Swift của app SwiftUI cũ; tạm bỏ qua Android).
 
-**Bản thứ hai, cập nhật lúc 10:32 ngày 01/12/2026** (giờ Việt Nam) bởi CoachCal: bản 22:40 ngày 29/11
-đúng cho #2 đến #108 của chương trình đầu; bản này cộng phần đuôi của chương trình (#109 đến #131,
-chạy từ 30/11 12:00 tới 01/12), viết lại mục 5, mục 6 và phụ lục A, và lấy mọi số từ bảng parity
-trên `main` lúc push.
+**Bản thứ hai, cập nhật lúc 10:52 ngày 01/12/2026** (giờ Việt Nam) bởi CoachCal: bản 22:40 ngày 29/11
+đúng cho #2 đến #108 của chương trình đầu; bản này cộng phần đuôi của chương trình (#109 đến #132,
+chạy từ 30/11 12:00 tới 01/12 10:36), viết lại mục 5, mục 6 và phụ lục A, và lấy mọi số từ bảng
+parity trên `main` lúc push.
 
 ## Tóm tắt
 
@@ -15,14 +15,16 @@ trên `main` lúc push.
   `expo-sqlite` + Drizzle + outbox), backend mới ở `apps/api` (Hono + PostgreSQL 17), mã dùng chung ở
   `packages/core` và `packages/api-contract`. Chạy trên Simulator iOS 26.4/26.5 và trên máy của
   Phương (iPhone 17 Pro); Jest, typecheck và parity gate xanh trên GitHub Actions.
-- **129 pull request của toàn chương trình đã merge** (#2 đến #131, trừ #107 — spike Cloudflare còn
-  mở dưới dạng draft), từ 27/11 09:52 tới 01/12 10:15: 106 PR của chương trình đầu (#2–#106 và #108)
-  và 23 PR của phần đuôi (#109–#131, 30/11–01/12, bảng ở mục 2). PR #132 (U-103b) đang mở lúc viết.
+- **130 pull request của toàn chương trình đã merge** (#2 đến #106 và #108 đến #132; #107 — spike
+  Cloudflare — còn mở dưới dạng draft; #133 là PR của báo cáo này), từ 27/11 09:52 tới 01/12 10:36:
+  106 PR của chương trình đầu (#2–#106 và #108) và 24 PR của phần đuôi (#109–#132, 30/11–01/12,
+  bảng ở mục 2).
 - **App SwiftUI đã rời `main`** lúc 21:30 ngày 29/11 (PR #61, merge `4a97d08`). Tag
   `archive/swiftui-final` (có ký số) trỏ tới `9c5af06`, commit cuối còn `native/` (309 file).
-- **Bảng parity: 89 hàng, 71 done, 16 partial, 1 todo, 1 n/a** (PL-09 chờ Phương). QA-03 chuyển done
-  với U-103b (PR #132): 72 / 15 / 1. Toàn bộ 16 hàng partial đều còn lý do và chủ ghi trong bảng:
-  không hàng nào bị bỏ mà không ghi, và không hàng nào bị gạch — owner liệt kê, Phương quyết (mục 5).
+- **Bảng parity: 89 hàng, 72 done, 15 partial, 1 todo, 1 n/a** (PL-09 chờ Phương). QA-03 done qua
+  U-103b (PR #132, merge `0b91fc3`, 10:36 ICT). Toàn bộ 15 hàng partial đều còn lý do và chủ ghi
+  trong bảng: không hàng nào bị bỏ mà không ghi, và không hàng nào bị gạch — owner liệt kê, Phương
+  quyết (mục 5).
 - **Chưa làm, phải Phương tự chạy:** deploy backend lên VPS, thử trên máy thật, App Store Connect,
   telemetry Sentry/PostHog, hai quyết định sản phẩm còn mở (mục 5).
 
@@ -57,7 +59,7 @@ Trạng thái theo khu vực (bảng `parity.tsv` trên `main` lúc viết):
 | Backend (BE) | 13 | 10 | 3 | 0 | 0 | BE-10 done sau smoke live với FDC thật (PR 117); BE-06, BE-09, BE-12 chờ key và VPS thật |
 | Platform (PL) | 17 | 11 | 4 | 1 | 1 | PL-04, PL-05, PL-08, PL-10, PL-13, PL-14 done trong đuôi; PL-11/12/15/17 chờ máy thật hoặc Designer; PL-09 todo; PL-16 n/a |
 | Core | 8 | 7 | 1 | 0 | 0 | CO-05: rollover nửa đêm của widget chưa thấy trên device |
-| Tests (QA) | 4 | 3 | 1 | 0 | 0 | QA-01 done sau đếm lại (U-98, PR 124): 38/40 tệp test có twin đầy đủ; QA-03 chờ dispatch 3 base flows trên `main` hiện tại |
+| Tests (QA) | 4 | 4 | 0 | 0 | 0 | QA-01 done sau đếm lại (U-98, PR 124): 38/40 tệp test có twin đầy đủ; QA-03 done (U-103b, PR #132): bảy base flows xanh trên `main` hiện tại, ba flow cuối trong run 46556345106 |
 | Cleanup (CL) | 1 | 1 | 0 | 0 | 0 | CL-01 done (PR #106) |
 
 Bằng chứng của từng hàng nằm ở cột `evidence` của `parity.tsv`: tệp test, ảnh cạnh frame, transcript
@@ -89,7 +91,6 @@ phần còn thiếu và lý do; không có tính năng nào bị bỏ mà không
   - SC-04 — nếu chọn đường search cho answer chips, frame 04 cần đổi chips thành hàng "Search for this item".
   - SC-02/SC-05 — trạng thái Pro và unknown của quota pill/line chưa được vẽ trong frame nào.
   - SC-03 — blur radius 24 + scrim là phán đoán của U-95 trên Simulator, cần Designer xác nhận; biến thể checklist hai bước cho scan barcode chưa có frame.
-- **Worker còn mở được:** QA-03 — đợi dispatch ba base flows (02-tabs, 05-debug-console, 06-launch-args) xanh trên `main` hiện tại; U-103b (PR #132) chuyển done khi đủ.
 - **todo:** PL-09 — Sentry/PostHog chưa dựng; SDK trên RN 0.88 chưa verify (chờ Phương).
 - **n/a:** PL-16 — không có gì port: app cũ không có AppIntents, StoreKit, watch target, string catalog, OCR.
 
@@ -107,14 +108,14 @@ Activity bị cắt trên Lock Screen (PL-12); frame 88 (Lock Screen widget).
 
 ## 2. Danh sách pull request đã merge
 
-129 pull request của toàn chương trình, #2 đến #131 trừ #107 (spike Cloudflare, còn mở dưới dạng
-draft), đều merge commit vào `main` (không rebase, không force-push), không PR nào ghi AI làm author
-hay co-author. Bảng đầy đủ ở phụ lục A. Các mốc: #2–#3 đưa monorepo từ spike vào gốc repo (27/11);
-#4–#26 wave 1–3 (nền tảng, backend, màn hình); #27–#43 design Ember; #44–#58 CI trên GitHub, widget,
-Live Activity, harness evidence; #59–#105 restyle theo frame, bằng chứng trên Simulator, sửa lỗi,
-dọn Swift; #106–#109 báo cáo cuối bản đầu và sửa refresh Profile (#108).
+130 pull request của toàn chương trình, #2 đến #106 và #108 đến #132, trừ #107 (spike Cloudflare,
+còn mở dưới dạng draft), đều merge commit vào `main` (không rebase, không force-push), không PR nào
+ghi AI làm author hay co-author. Bảng đầy đủ ở phụ lục A. Các mốc: #2–#3 đưa monorepo từ spike vào
+gốc repo (27/11); #4–#26 wave 1–3 (nền tảng, backend, màn hình); #27–#43 design Ember; #44–#58 CI
+trên GitHub, widget, Live Activity, harness evidence; #59–#105 restyle theo frame, bằng chứng trên
+Simulator, sửa lỗi, dọn Swift; #106–#109 báo cáo cuối bản đầu và sửa refresh Profile (#108).
 
-**Phần đuôi của chương trình, #109–#131** (30/11–01/12, owner loop của Bo's; #109 merge tối 29/11
+**Phần đuôi của chương trình, #109–#132** (30/11–01/12, owner loop của Bo's; #109 merge tối 29/11
 như phần cuối của chương trình đầu):
 
 | PR | Unit | Nội dung | Merge commit |
@@ -142,6 +143,7 @@ như phần cuối của chương trình đầu):
 | #129 | U-102 | sheet Edit goal trình bày bằng Modal như các sheet khác | `ec18bb5` |
 | #130 | U-103 | notes QA-03 đọc lại theo harness hiện tại (row giữ partial) | `0cefbdf` |
 | #131 | U-104 | seed step chờ bundle mà Metro đã served mới tính là chậm | `1dec695` |
+| #132 | U-103b | QA-03 → done: run 46556345106 xanh ba base flows còn lại (02-tabs, 05-debug-console, 06-launch-args), bảy base flows đủ trên `main` hiện tại; bảng snapshot của audit mapped | `0b91fc3` |
 
 ## 3. Tag archive
 
@@ -289,21 +291,22 @@ nếu còn required check mang tên workflow Swift đã xoá; workflow Xcode Clo
 
 ## Chưa verify lúc viết báo cáo
 
-- PR #132 (U-103b) còn mở lúc viết: trong bảng của bản này QA-03 vẫn `partial`; câu số
-  "72 / 15 / 1" chỉ đúng sau khi PR đó merge. Owner gọi lại một lần khi U-103b merge để merge `main`
-  và ghi số chốt.
-- Dispatch ba base flows (02-tabs, 05-debug-console, 06-launch-args) trên `main` sau #131 (run
-  46556345106): trail ghi quy tắc seed được chứng minh hai chiều trên các run này, nhưng verdict
-  từng flow của run tôi chưa đọc lúc viết.
-- RN CI của PR báo cáo này: chưa có lúc viết; diff chỉ docs nhưng `rn-ci` vẫn chạy và là verdict.
-- Số parity và notes đọc từ `parity.tsv` @ `07c234a` (nhánh này trước khi sửa docs); không hàng nào
-  được đếm hay suy ra bằng tay.
+- Verdict của run 46556345106 (dispatch ba base flows trên `main` sau #131), đọc từ log bởi owner
+  lúc 10:36 ICT: 02-tabs, 05-debug-console và 06-launch-args — mỗi flow `flow done — 0 failed`,
+  khép kín bảy base flows trên `main` hiện tại (notes của QA-03). Chi tiết seed: relaunch launch 1
+  ở 121 s vì binding-started 0 và bundle served 0; seed xong ở launch 2. Tôi không đọc log trực
+  tiếp; verdict này lấy từ owner và từ notes của hàng QA-03.
+- RN CI của PR #133: lần chạy đầu (run 46569431116 trên `c22da95`) chưa được tôi đọc verdict; sau
+  push này có run mới trên head merge — id trong báo cáo, owner đọc verdict khi xanh.
+- Số parity đọc bằng `npm run parity:check` trên head merge của nhánh này (72 done, 15 partial,
+  1 todo, 1 n/a, 0 problem(s)); hàng QA-03 đọc trực tiếp từ `parity.tsv`. Không hàng nào được đếm
+  hay suy ra bằng tay.
 - Số liệu live smoke của BE-10 lấy từ `evidence/BE-10/live-smoke.txt` và notes hàng; smoke không
   chạy lại.
-- Merge commits và thời điểm merge của #109–#131 lấy từ `git log origin/main --merges` và metadata
-  PR trên GitHub lúc 01/12 10:2x ICT; không suy ra từ memory.
+- Merge commits và thời điểm merge của #109–#132 lấy từ `git log origin/main --merges` và metadata
+  PR trên GitHub (lần đọc 01/12 10:2x và 10:4x ICT); không suy ra từ memory.
 
-## Phụ lục A. Các pull request đã merge (#2–#131)
+## Phụ lục A. Các pull request đã merge (#2–#132)
 
 | PR | Merge (UTC) | Tiêu đề |
 |---|---|---|
@@ -436,3 +439,4 @@ nếu còn required check mang tên workflow Swift đã xoá; workflow Xcode Clo
 | #129 | 01/12 01:41 | fix(rn): present the edit goal sheet in a modal like the other sheets (u-102) |
 | #130 | 30/11 23:01 | docs(rn): the qa-03 notes read the current harness, row partial (u-103) |
 | #131 | 01/12 01:48 | fix(rn): the seed step waits for a bundle it has served (U-104) |
+| #132 | 01/12 03:36 | docs(rn): the qa-03 row done, the audit snapshot table mapped (u-103b) |
