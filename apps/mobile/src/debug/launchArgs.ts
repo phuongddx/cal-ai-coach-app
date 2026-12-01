@@ -34,6 +34,12 @@ export type DebugFlags = {
    */
   scanDelayMs: number | null;
   /**
+   * `--ccEntitlementScenario <free|free-low|free-exhausted|premium|error>` (U-108; the Swift app has no
+   * twin): the entitlement read is answered by the fixture table, so a flow can shoot the quota pill and
+   * the Describe line without a server. Null means the live client answers.
+   */
+  entitlementScenario: string | null;
+  /**
    * `--ccFailCsvWrite` (U-100; the Swift app has no twin): the export tap's file write fails with a typed
    * `CsvExportWriteError`, so the write-failed row of Settings (round 3, frames 41 and 42) can be shot.
    * Read when the row is tapped, not at launch; the write that prepares the export on open is untouched,
@@ -53,6 +59,7 @@ export const DEFAULT_DEBUG_FLAGS: Readonly<DebugFlags> = Object.freeze({
   scanScenario: null,
   seedNoTargets: false,
   scanDelayMs: null,
+  entitlementScenario: null,
   failCsvWrite: false,
 });
 
@@ -98,6 +105,9 @@ export function flagsFromArguments(argv: readonly string[]): DebugFlags {
   }
   const scenario = valueOf('--ccScanScenario');
   if (scenario !== null && scenario.length > 0) flags.scanScenario = scenario;
+  // Next argument like --ccScanScenario; anything unknown, missing or empty leaves the live client.
+  const entitlementScenario = valueOf('--ccEntitlementScenario');
+  if (entitlementScenario !== null && entitlementScenario.length > 0) flags.entitlementScenario = entitlementScenario;
 
   return flags;
 }

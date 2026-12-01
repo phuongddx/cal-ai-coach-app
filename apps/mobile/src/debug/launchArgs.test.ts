@@ -39,6 +39,13 @@ describe('debug flags', () => {
     expect(flagsFromArguments([]).scanScenario).toBeNull();
   });
 
+  it('reads an entitlement scenario written with an equals sign or as the next argument, and defaults to none (U-108)', () => {
+    expect(flagsFromArguments(['--ccEntitlementScenario=free']).entitlementScenario).toBe('free');
+    expect(flagsFromArguments(['--ccEntitlementScenario', 'premium']).entitlementScenario).toBe('premium');
+    expect(flagsFromArguments(['--ccEntitlementScenario']).entitlementScenario).toBeNull();
+    expect(flagsFromArguments([]).entitlementScenario).toBeNull();
+  });
+
   it('reads a fixed clock from the next argument as an ISO 8601 instant, as Swift does', () => {
     expect(flagsFromArguments(['--ccFixedClock', '2026-11-27T05:40:00Z']).fixedClock).toBe(
       Date.parse('2026-11-27T05:40:00Z'),
