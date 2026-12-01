@@ -10,11 +10,11 @@ môi trường ở `apps/api/.env.example` (chỉ có tên và ý nghĩa, không
 | Bước | Trạng thái |
 |---|---|
 | Build image, `docker compose up` với Caddy HTTPS trên `localhost`, migrate một lần, `/health`, đăng nhập bằng mã e-mail (log), backup, verify, restore đè lên DB đang chạy, quyền của role giữ nguyên | ĐÃ chạy trên máy Mac của bot (Docker Desktop), đã dọn container, volume và image sau khi xong |
-| Sync, scan, webhook, xoá tài khoản, mọi đường đăng nhập | ĐÃ có test tự động (Jest, SQL thật, PostgreSQL 17); smoke qua `scripts/rn/smoke-auth.sh` và `smoke-scan.sh` |
+| Sync, scan, App Store billing (webhook và verify), xoá tài khoản, mọi đường đăng nhập | ĐÃ có test tự động (Jest, SQL thật, PostgreSQL 17); smoke qua `scripts/rn/smoke-auth.sh` và `smoke-scan.sh` |
 | VPS thật, DNS, chứng chỉ Let's Encrypt thật, firewall | CHƯA chạy |
 | Apple (đổi authorization code, revoke token), Google (đổi code lấy ID token) | CHƯA gọi Apple/Google thật; test dùng khoá và JWKS giả |
 | Gửi mail thật qua Resend | CHƯA chạy (test dùng sender ghi log) |
-| RevenueCat gửi webhook thật | CHƯA chạy |
+| Apple gửi App Store Server Notification thật, và chuỗi chứng chỉ thật của Apple | CHƯA chạy (test dùng CA tạm sinh bằng openssl; chỉ kiểm tra file root checked-in nạp được) |
 | Cron backup trên VPS, restore trên máy khác | CHƯA chạy |
 | Giới hạn tốc độ (rate limit) | Nằm trong bộ nhớ, chỉ đúng khi chạy một bản API (compose chạy đúng một) |
 
@@ -92,7 +92,11 @@ Bắt buộc để compose chạy (thiếu là `docker compose` dừng ngay và 
 | `COACHCAL_API_PASSWORD` | Mật khẩu role `coachcal_api` | sinh ngẫu nhiên, chỉ chữ và số |
 | `AUTH_JWT_SECRET` | Ký access token (HS256), từ 32 ký tự. Đổi là mọi người bị đăng xuất | `openssl rand -hex 32` |
 | `AUTH_ENCRYPTION_KEY` | Khoá gốc mã hoá refresh token của Apple, khoá mã OTP và state Google. Mất hoặc đổi là token Apple đã lưu không đọc được | `openssl rand -hex 32` |
-| `RC_WEBHOOK_SIGNING_SECRET` | Bí mật RevenueCat dùng ký webhook | sinh ngẫu nhiên, dán cùng giá trị vào RevenueCat |
+| `APPSTORE_ENVIRONMENT` | `Sandbox` hoặc `Production`; `Xcode` và `LocalTesting` bị từ chối khi khởi động | `Production` khi lên store |
+| `APPSTORE_APP_APPLE_ID` | Apple ID của app trong App Store Connect (App Information, General); bắt buộc khi `Production` | số, ví dụ `1234567890` |
+| `APPSTORE_BUNDLE_ID` | Bundle id mà dữ liệu Apple ký phải mang | mặc định `com.nextlabs.coachcal` |
+| `APPSTORE_ONLINE_CHECKS` | `1` kiểm tra thu hồi chứng chỉ Apple qua mạng, `0` tắt | mặc định `1` |
+| `APPSTORE_ROOT_CA_FILE` | File DER của root Apple | mặc định `apps/api/deploy/apple/AppleRootCA-G3.cer` (đã nằm trong image) |
 | `OTP_SENDER` | `resend` trên production. `log` chỉ để thử cục bộ (mã in ra log) | `resend` |
 
 Cần khi `OTP_SENDER=resend`: `RESEND_API_KEY` (khoá Resend), `OTP_FROM` (địa chỉ gửi trên domain đã xác minh,
@@ -215,11 +219,17 @@ trình duyệt về `coachcal://auth/google?code=<mã dùng một lần>`, app �
 2. Tạo API key quyền gửi mail. Đặt `RESEND_API_KEY`, `OTP_FROM` (địa chỉ trên domain đã xác minh) và `OTP_SENDER=resend`.
 3. Khi mail không gửi được, API trả 503 `UPSTREAM_ERROR` cho `POST /v1/auth/otp/request`; xem `docker compose logs api`.
 
-## 13. RevenueCat webhook
+## 13. App Store Server Notifications V2
 
-Trong dashboard RevenueCat, Integrations, Webhooks: URL `https://api.example.com/webhooks/revenuecat`, và đặt bí mật ký trùng
-với `RC_WEBHOOK_SIGNING_SECRET`. API kiểm tra header `X-RevenueCat-Webhook-Signature` (`t=<giây>,v1=<hex>`,
-HMAC-SHA256 trên `t.` + body thô, lệch quá 300 giây bị từ chối). Event dùng `app_user_id` là id người dùng của API.
+Trong App Store Connect, App Information, App Store Server Notifications: đặt `Production Server URL` là
+`https://api.example.com/webhooks/appstore` và `Sandbox Server URL` cùng đường dẫn (chọn Version 2). Không có bí mật
+chung: API xác minh chữ ký JWS của Apple (chuỗi chứng chỉ tới Apple Root CA G3, bundle id, environment, và Apple ID của
+app khi `Production`). Mỗi `notificationUUID` được áp dụng đúng một lần; thông báo cũ hơn trạng thái đã có không ghi đè.
+App gửi giao dịch đã ký tới `POST /v1/billing/verify` sau khi mua hoặc khôi phục, và nên đặt `appAccountToken` là id
+người dùng của API khi mua.
+
+Lưu ý: verifier Production từ chối giao dịch Sandbox (TestFlight, App Review) bằng `400`. Khi cần thử bằng Sandbox, chạy
+API với `APPSTORE_ENVIRONMENT=Sandbox`.
 
 ## 14. Cập nhật phiên bản
 

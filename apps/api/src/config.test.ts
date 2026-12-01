@@ -4,7 +4,7 @@ const base = {
   DATABASE_URL: 'postgres://u:pw-in-url@h/db',
   AUTH_JWT_SECRET: 'j'.repeat(40),
   AUTH_ENCRYPTION_KEY: 'e'.repeat(40),
-  RC_WEBHOOK_SIGNING_SECRET: 'whsec-test',
+  APPSTORE_ENVIRONMENT: 'Sandbox',
   OTP_SENDER: 'log',
 };
 
@@ -17,7 +17,7 @@ describe('startup configuration', () => {
     expect(config.devTokens).toBe(false);
   });
 
-  it.each(['DATABASE_URL', 'AUTH_JWT_SECRET', 'AUTH_ENCRYPTION_KEY', 'RC_WEBHOOK_SIGNING_SECRET', 'OTP_SENDER'])(
+  it.each(['DATABASE_URL', 'AUTH_JWT_SECRET', 'AUTH_ENCRYPTION_KEY', 'APPSTORE_ENVIRONMENT', 'OTP_SENDER'])(
     'a missing %s is a startup error that names the variable',
     (name) => {
       const env: Record<string, string | undefined> = { ...base };
@@ -57,5 +57,47 @@ describe('startup configuration', () => {
   it('turns the dev tokens on only for AUTH_DEV_TOKENS=1', () => {
     expect(loadConfig({ ...base, AUTH_DEV_TOKENS: '1' }).devTokens).toBe(true);
     expect(loadConfig({ ...base, AUTH_DEV_TOKENS: 'true' }).devTokens).toBe(false);
+  });
+  it('reads the App Store settings with the bundle id, online checks and root file defaulted', () => {
+    const { appstore } = loadConfig({ ...base });
+    expect(appstore.environment).toBe('Sandbox');
+    expect(appstore.bundleId).toBe('com.nextlabs.coachcal');
+    expect(appstore.onlineChecks).toBe(true);
+    expect(appstore.appAppleId).toBeUndefined();
+    expect(appstore.rootCaFile).toMatch(/deploy[\\/]apple[\\/]AppleRootCA-G3\.cer$/);
+    const custom = loadConfig({
+      ...base,
+      APPSTORE_BUNDLE_ID: 'com.example.app',
+      APPSTORE_ONLINE_CHECKS: '0',
+      APPSTORE_ROOT_CA_FILE: '/etc/root.cer',
+      APPSTORE_APP_APPLE_ID: '1234567890',
+    }).appstore;
+    expect(custom).toMatchObject({ bundleId: 'com.example.app', onlineChecks: false, rootCaFile: '/etc/root.cer', appAppleId: 1234567890 });
+  });
+
+  it.each(['Xcode', 'LocalTesting', 'sandbox', ''])(
+    'refuses APPSTORE_ENVIRONMENT %j without echoing it, because the library skips verification there',
+    (value) => {
+      try {
+        loadConfig({ ...base, APPSTORE_ENVIRONMENT: value });
+        throw new Error('expected a ConfigError');
+      } catch (error) {
+        expect(error).toBeInstanceOf(ConfigError);
+        expect((error as Error).message).toContain('APPSTORE_ENVIRONMENT');
+        if (value) expect((error as Error).message).not.toContain(value);
+      }
+    },
+  );
+
+  it('requires the App Store Connect Apple ID in Production and a valid one when given', () => {
+    expect(() => loadConfig({ ...base, APPSTORE_ENVIRONMENT: 'Production' })).toThrow('APPSTORE_APP_APPLE_ID');
+    expect(loadConfig({ ...base, APPSTORE_ENVIRONMENT: 'Production', APPSTORE_APP_APPLE_ID: '42' }).appstore.environment).toBe('Production');
+    expect(() => loadConfig({ ...base, APPSTORE_APP_APPLE_ID: 'abc' })).toThrow('APPSTORE_APP_APPLE_ID');
+    expect(() => loadConfig({ ...base, APPSTORE_APP_APPLE_ID: '-1' })).toThrow('APPSTORE_APP_APPLE_ID');
+  });
+
+  it('accepts only 0 or 1 for APPSTORE_ONLINE_CHECKS', () => {
+    expect(loadConfig({ ...base, APPSTORE_ONLINE_CHECKS: '1' }).appstore.onlineChecks).toBe(true);
+    expect(() => loadConfig({ ...base, APPSTORE_ONLINE_CHECKS: 'no' })).toThrow('APPSTORE_ONLINE_CHECKS');
   });
 });

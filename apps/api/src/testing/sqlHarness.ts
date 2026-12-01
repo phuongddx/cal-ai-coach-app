@@ -15,6 +15,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+import type { SignedDataVerifier } from '@apple/app-store-server-library';
 import type { Hono } from 'hono';
 import postgres from 'postgres';
 
@@ -24,6 +25,7 @@ import type { AppleProvider } from '../auth/providers/apple';
 import type { GoogleProvider } from '../auth/providers/google';
 import type { OtpSender } from '../auth/otpSender';
 import { SessionService } from '../auth/session';
+import { buildAppStoreVerifier } from '../billing/verifier';
 import { loadConfig, type Config } from '../config';
 import { createDb, type Db } from '../db';
 import type { CascadeTiers } from '../grounding/cascade';
@@ -103,8 +105,7 @@ export function describeSql(
   });
 }
 
-/** Secrets the harness hands to the app; fixed so tests can sign webhook bodies and tokens. */
-export const TEST_WEBHOOK_SECRET = 'test-webhook-signing-secret-0123456789';
+/** Secrets the harness hands to the app; fixed so tests can sign tokens. */
 export const TEST_JWT_SECRET = 'test-jwt-secret-0123456789-0123456789';
 export const TEST_ENCRYPTION_KEY = 'test-encryption-key-0123456789-012345';
 
@@ -129,6 +130,8 @@ export interface HarnessOptions {
   google?: GoogleProvider;
   generateCode?: () => string;
   limits?: AuthLimits;
+  /** App Store verifier; defaults to the real one (Apple's root), tests pass one built on a throwaway CA. */
+  verifier?: SignedDataVerifier;
   /** Environment overrides for loadConfig (for instance provider variables). */
   env?: Record<string, string>;
 }
@@ -147,6 +150,7 @@ export class Harness {
   readonly #users = new Set<string>();
   readonly #emails = new Set<string>();
   readonly #eventIds = new Set<string>();
+  readonly #transactionIds = new Set<string>();
   readonly #cacheKeys = new Set<string>();
   readonly #savedDevTokens: string | undefined;
 
@@ -160,7 +164,7 @@ export class Harness {
       DATABASE_URL: env.apiUrl,
       AUTH_JWT_SECRET: TEST_JWT_SECRET,
       AUTH_ENCRYPTION_KEY: TEST_ENCRYPTION_KEY,
-      RC_WEBHOOK_SIGNING_SECRET: TEST_WEBHOOK_SECRET,
+      APPSTORE_ENVIRONMENT: 'Sandbox',
       OTP_SENDER: 'log',
       ...options.env,
     });
@@ -176,7 +180,7 @@ export class Harness {
         generateCode: options.generateCode,
         limits: options.limits,
       },
-      webhookSecret: this.config.webhookSecret,
+      verifier: options.verifier ?? buildAppStoreVerifier(this.config.appstore),
       tokens: this.tokens,
       tiers: options.tiers,
     }) as unknown as Hono<never>;
@@ -333,6 +337,11 @@ export class Harness {
     this.#eventIds.add(eventId);
   }
 
+  /** Remembers an App Store originalTransactionId so cleanup can remove its entitlement rows. */
+  trackTransaction(originalTransactionId: string): void {
+    this.#transactionIds.add(originalTransactionId);
+  }
+
   /** Deletes everything this harness created (idempotent); the connections stay open. */
   async cleanupData(): Promise<void> {
     for (const userId of this.#users) {
@@ -350,6 +359,9 @@ export class Harness {
     }
     for (const eventId of this.#eventIds) {
       await this.owner`DELETE FROM public.webhook_events WHERE event_id = ${eventId}`;
+    }
+    for (const oti of this.#transactionIds) {
+      await this.owner`DELETE FROM public.entitlements WHERE app_user_id = ${oti}`;
     }
     for (const key of this.#cacheKeys) {
       await this.owner`DELETE FROM public.food_cache WHERE cache_key = ${key}`;

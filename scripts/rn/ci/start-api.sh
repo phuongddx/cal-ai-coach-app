@@ -9,9 +9,8 @@
 #      before the migrations run: they grant EXECUTE to coachcal_api.
 #   2. Create the database `coachcal` owned by coachcal_owner and run apps/api/migrations/*.sql
 #      as coachcal_owner (npx tsx src/migrate.ts).
-#   3. Start the API on 8787 as coachcal_api: per-run AUTH_JWT_SECRET, AUTH_ENCRYPTION_KEY and
-#      RC_WEBHOOK_SIGNING_SECRET generated with openssl IN THIS JOB (never copied from a
-#      machine), OTP_SENDER=log (the code is printed to the API log), Apple and Google unset
+#   3. Start the API on 8787 as coachcal_api: per-run AUTH_JWT_SECRET, AUTH_ENCRYPTION_KEY
+#      (generated with openssl IN THIS JOB, never copied from a machine), APPSTORE_ENVIRONMENT=Sandbox, OTP_SENDER=log (the code is printed to the API log), Apple and Google unset
 #      (their routes answer 503), AUTH_DEV_TOKENS=1, VLM_PROVIDER=fixture.
 #   4. Write TEST_OWNER_URL, TEST_API_URL, API_BASE_URL and API_LOG into the env file the smoke
 #      scripts and the Jest SQL harness read. RN_API_ENV_FILE names the file; the workflow sets
@@ -72,7 +71,7 @@ echo "[start-api] starting the API on port $API_PORT"
     PORT="$API_PORT" AUTH_DEV_TOKENS=1 VLM_PROVIDER=fixture \
     AUTH_JWT_SECRET="$(openssl rand -hex 32)" \
     AUTH_ENCRYPTION_KEY="$(openssl rand -hex 32)" \
-    RC_WEBHOOK_SIGNING_SECRET="$(openssl rand -hex 32)" \
+    APPSTORE_ENVIRONMENT=Sandbox \
     OTP_SENDER=log \
     nohup npx tsx src/index.ts >"$LOG_FILE" 2>&1 &
   echo $! >"$PID_FILE"

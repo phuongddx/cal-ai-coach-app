@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Throwaway PostgreSQL 17 + the CoachCal API (auth, sync, scan, webhook).
+# Throwaway PostgreSQL 17 + the CoachCal API (auth, sync, scan, App Store billing).
 #
 #   scripts/rn/start-api.sh          # initdb into a temp dir, port 5433, API on 8787
 #   scripts/rn/start-api.sh stop     # stop both, delete the cluster dir, free both ports
@@ -10,8 +10,8 @@
 #      coachcal_api (the API connection: no table privileges, EXECUTE on the SQL functions).
 #   3. Create the database `coachcal` owned by coachcal_owner and run
 #      apps/api/migrations/*.sql as coachcal_owner (npx tsx src/migrate.ts).
-#   4. Start the API on 8787 as coachcal_api: random per-run AUTH_JWT_SECRET, AUTH_ENCRYPTION_KEY and
-#      RC_WEBHOOK_SIGNING_SECRET, OTP_SENDER=log (the code is printed to the API log), Apple and
+#   4. Start the API on 8787 as coachcal_api: random per-run AUTH_JWT_SECRET, AUTH_ENCRYPTION_KEY,
+#      APPSTORE_ENVIRONMENT=Sandbox, OTP_SENDER=log (the code is printed to the API log), Apple and
 #      Google unset (their routes answer 503), AUTH_DEV_TOKENS=1, VLM_PROVIDER=fixture.
 #   5. Write TEST_OWNER_URL, TEST_API_URL, API_BASE_URL and API_LOG into an env file other commands
 #      can source. Default $TMPDIR/coachcal-rn-api-<key>.env, where <key> is the first 12 hex digits
@@ -99,7 +99,7 @@ STATE
     cd "$ROOT/apps/api"
     DATABASE_URL="$API_URL" PORT="$API_PORT" AUTH_DEV_TOKENS=1 VLM_PROVIDER=fixture \
       AUTH_JWT_SECRET="$(openssl rand -hex 32)" AUTH_ENCRYPTION_KEY="$(openssl rand -hex 32)" \
-      RC_WEBHOOK_SIGNING_SECRET="$(openssl rand -hex 32)" OTP_SENDER=log \
+      APPSTORE_ENVIRONMENT=Sandbox OTP_SENDER=log \
       nohup npx tsx src/index.ts >"$LOG_DIR/api-dev.log" 2>&1 &
     echo $! >"$LOG_DIR/api-dev.pid"
   )
