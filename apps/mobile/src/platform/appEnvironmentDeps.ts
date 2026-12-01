@@ -46,15 +46,17 @@ export function scanClientKind({ scenario }: { scenario: string | null }): ScanC
 
 /**
  * The scan client the flags pick, before the entitlement wrap: the fixture when `--ccScanScenario`
- * names a scenario, else the live one (`scanClientKind` is the rule; the scan route applies it to
- * the client it builds itself), held back by `--ccScanDelayMs` when the flag asks.
+ * names a scenario (or the route's dev query parameter does — the Swift `--ccScanScenario` form),
+ * else the live one (`scanClientKind` is the rule the route no longer re-implements), held back by
+ * `--ccScanDelayMs` when the flag asks (U-93b).
  */
-export function scanApiFromFlags(): CoachCalApi {
+export function scanApiFromFlags(scenarioParam: string | null = null): CoachCalApi {
   const flags = getDebugFlags();
-  const scenario = scanClientKind({ scenario: flags.scanScenario }) === 'fixture' ? flags.scanScenario : null;
+  const scenario = flags.scanScenario ?? scenarioParam;
+  const fixture = scanClientKind({ scenario }) === 'fixture' ? scenario : null;
   const api: CoachCalApi =
-    scenario !== null
-      ? new FixtureScanApi(resolveFixtureScenario(['--ccScanScenario', scenario]))
+    fixture !== null
+      ? new FixtureScanApi(resolveFixtureScenario(['--ccScanScenario', fixture]))
       : new LiveScanApi({ auth: getSessionStore().bearer, baseUrl: resolveBaseUrl() });
   return flags.scanDelayMs === null ? api : withScanDelay(api, flags.scanDelayMs);
 }
@@ -62,10 +64,11 @@ export function scanApiFromFlags(): CoachCalApi {
 /**
  * The scan API of the current flags: `scanApiFromFlags()` wrapped so every settled scan response is
  * followed by one entitlement refresh (`withEntitlementRefresh`, U-108), so the pill of the next
- * screen reads what the scan just changed.
+ * screen reads what the scan just changed. The scan route takes this same client (its dev query
+ * parameter rides along); no view, route or model builds a scan client any more.
  */
-export function createScanApi(): CoachCalApi {
-  return withEntitlementRefresh(scanApiFromFlags());
+export function createScanApi(scenarioParam: string | null = null): CoachCalApi {
+  return withEntitlementRefresh(scanApiFromFlags(scenarioParam));
 }
 
 /** Which entitlement client the flags choose: the fixture one only under a named scenario, else the live one. */
