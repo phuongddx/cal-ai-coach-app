@@ -358,13 +358,19 @@ jobs:
               fi
             fi
             # The seed link goes out from the first iteration, not only later: the app may sit
-            # on Today while the persona still loads. Every 10 s: the dev URL (a slow first
-            # bundle), the seed link, and the "Open in CoachCal?" dialog tapped away when it is
-            # up. Silent when the dialog is not there.
+            # on Today while the persona still loads. Every 10 s: the seed link, and the
+            # "Open in CoachCal?" dialog tapped away when it is up. Silent when the dialog is
+            # not there. The dev URL goes out only while this launch has not been served its
+            # bundle, or again when the development client shows its error page: the dev URL
+            # makes the client reload the JavaScript, so sending it every 10 s restarted the
+            # app every 10 s (run 46671338422: 40 reloads in 7 minutes on a slow runner, each
+            # cut short before the seed action could land) and the step timed out unseeded.
             if [ "$SECONDS" -ge "$next_poke" ] && [ "$(left)" -gt 0 ]; then
               next_poke="$((SECONDS + 10))"
-              limited 20 xcrun simctl openurl "$SIM_UDID" "$DEV_URL" >/dev/null 2>&1 || true
-              limited 15 axe tap --label Open --udid "$SIM_UDID" >/dev/null 2>&1 || true
+              if [ "$(served)" -eq 0 ] || grep -q "problem loading the project" "$SEED_DUMP" 2>/dev/null; then
+                limited 20 xcrun simctl openurl "$SIM_UDID" "$DEV_URL" >/dev/null 2>&1 || true
+                limited 15 axe tap --label Open --udid "$SIM_UDID" >/dev/null 2>&1 || true
+              fi
               limited 20 xcrun simctl openurl "$SIM_UDID" "coachcal:///?seed=1" >/dev/null 2>&1 || true
               limited 15 axe tap --label Open --udid "$SIM_UDID" >/dev/null 2>&1 || true
             fi
