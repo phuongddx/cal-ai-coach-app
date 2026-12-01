@@ -222,26 +222,25 @@
   const fixSheet = (cls, state) => {
     if (state === "sent") return sheetPhone(cls, 520, `${sheetHead("")}
         <div style="width:64px;height:64px;border-radius:20px;background:var(--cc-success-tint);color:var(--cc-success-ink);display:grid;place-items:center;margin-top:4px">${ic("check", "lg")}</div>
-        <div style="font:700 26px/1.2 var(--cc-font);margin-top:16px">Thanks, report sent</div>
-        <div style="font:400 17px/1.45 var(--cc-font);color:var(--cc-text-2);margin-top:8px">We read every report to make estimates better. Your review hasn't changed: to fix this meal now, edit the item.</div>
-        ${pin(`<a class="btn primary">Back to review</a><a class="btn secondary" style="margin-top:10px">${ic("pencil", "md")}Rename Jasmine rice</a>`)}`);
+        <div style="font:700 26px/1.2 var(--cc-font);margin-top:16px">Report saved on this device</div>
+        <div style="font:400 17px/1.45 var(--cc-font);color:var(--cc-text-2);margin-top:8px">Nothing leaves it. Your review hasn't changed: to fix this meal now, edit the item.</div>
+        ${pin(`<a class="btn primary">Back to review</a><a class="btn secondary" style="margin-top:10px">${ic("search", "md")}Search for the right food</a>`)}`);
     return sheetPhone(cls, 786, `${sheetHead("Report a problem")}
       ${label("Which item?", 12)}
       <div role="radiogroup" aria-label="Item" style="display:flex;gap:8px;overflow:hidden;margin:0 -20px;padding:0 20px">${fixItems.map((t, i) => `<a class="chip tap${i === 0 ? " on" : ""}" role="radio" aria-checked="${i === 0}" style="flex:none;padding:0 14px">${t}</a>`).join("")}</div>
       ${label("What's wrong?", 14)}
       <div class="group" role="radiogroup" aria-label="Problem">${issues.map(([n, s], i) => `<div class="cell noicon" role="radio" aria-checked="${i === 0}" style="min-height:48px;padding:6px 14px"><span class="lbl" style="font-weight:${i === 0 ? 600 : 400}">${n}${s ? `<small>${s}</small>` : ""}</span>${i === 0 ? `<span style="color:var(--cc-accent-ink)">${ic("check")}</span>` : ""}</div>`).join("")}</div>
-      <a class="btn ghost" style="width:auto;justify-content:flex-start;padding:0 4px;font-size:15px;margin-top:2px">${ic("pencil", "sm")}Fix it now: rename the item</a>
+      <a class="btn ghost" style="width:auto;justify-content:flex-start;padding:0 4px;font-size:15px;margin-top:2px">${ic("search", "sm")}Fix it now: search for the right food</a>
       <div role="textbox" aria-label="Add a note, optional" style="margin-top:4px;min-height:64px;border-radius:14px;background:var(--cc-fill-elevated);padding:10px 14px;font:400 17px/1.4 var(--cc-font)">It's brown rice, not jasmine</div>
-      <div style="display:flex;gap:12px;align-items:center;margin-top:12px"><div style="flex:1;font:500 15px/1.35 var(--cc-font)">Include the photo<div style="font:400 13px var(--cc-font);color:var(--cc-text-2);margin-top:2px">Off by default. Only used to check this report.</div></div><span class="toggle" role="switch" aria-checked="false" aria-label="Include the photo"></span></div>
-      ${pin(`<a class="btn primary">Send report</a>`)}`);
+      ${pin(`<a class="btn primary">Save report</a>`)}`);
   };
   put("scanSheetsRow", [
-    fig("s-describe-light", "Describe a meal: typing (light)", "Opens from the Scan accessory (“Describe”) and from search (“Can't find it? Describe it”). Large detent with the keyboard up; the field is focused on open. Hint chips insert a prompt at the caret. Estimate rides above the keyboard with the meal (defaults to time of day) and the quota line; the count comes from the server and the line is hidden on Plus.", describeSheet("", "typing"), ["kind: text", "quota shown before spending"]),
+    fig("s-describe-light", "Describe a meal: typing (light)", "Opens from the Scan accessory (“Describe”) and from search (“Can't find it? Describe it”). Large detent with the keyboard up; the field is focused on open. Hint chips insert a prompt at the caret. Estimate rides above the keyboard with the meal (defaults to time of day) and the quota line. The quota half (“uses 1 of your 2 free scans left this week”) is drawn only for a free account whose count the server returned; with no entitlement endpoint yet, on Plus, or when the count is unknown, the line is the meal alone (section 18).", describeSheet("", "typing"), ["kind: text", "quota only when known"]),
     fig("s-describe-dark", "Describe a meal: typing (dark)", "iOS dark keyboard; field on ccFillElevated with the accent focus ring.", describeSheet("dark", "typing")),
     fig("s-describe-estimating", "Describe a meal: estimating (light)", "After Estimate the keyboard drops and the text stays visible. The steps are the same three the Live Activity shows (find foods, match each food, add it up), announced politely. Success pushes the normal Review screen with the confidence badge; a typed 422 shows the Review error state. Cancel stops the request and refunds nothing because the credit is only claimed server-side.", describeSheet("", "estimating"), ["same steps as Live Activity"]),
-    fig("s-fix-light", "Report a problem (light)", "Replaces the old “Fix Issue”. Entry points: the per-item ⋯ menu (item preselected) and “Something wrong? Report it” under Save (preselects Whole meal). Five reasons, one optional note, and the photo is off by default. Where a direct fix exists, it is offered first (“Fix it now”), so a report is never the only way to correct a number.", fixSheet("", "form"), ["honest label", "photo opt-in", "fix first"]),
-    fig("s-fix-dark", "Report a problem (dark)", "Item chips and the reason group sit on ccFillElevated; the selected chip is accent with a black label.", fixSheet("dark", "form")),
-    fig("s-fix-sent", "Report sent (light)", "Confirms in plain words and says the review is unchanged, then offers the matching direct fix. Network failure keeps the form and queues the report (it is sent with the next sync).", fixSheet("", "sent")),
+    fig("s-fix-light", "Report a problem (light)", "Replaces the old “Fix Issue”. Entry points: the per-item ⋯ menu (item preselected) and “Something wrong? Report it” under Save (preselects Whole meal). Five reasons and one optional note. The report is saved on this device only (no report endpoint, no photo toggle until an endpoint with storage exists), so the dock says “Save report”. Where a direct fix exists, it is offered first: Wrong food → “Fix it now: search for the right food” (a rename would keep the old food's kcal), Wrong amount → “Fix it now: edit the grams”, Shouldn't be here → “Fix it now: remove the item”. Nutrition looks off and Something else have no link. v2.1 (01/12): Send → Save, rename → search, photo toggle removed.", fixSheet("", "form"), ["saved on device", "fix first", "v2.1"]),
+    fig("s-fix-dark", "Report a problem (dark)", "Item chips and the reason group sit on ccFillElevated; the selected chip is accent with a black label. Wrong food is selected, so the link reads “Fix it now: search for the right food”: it closes this sheet and opens the food search, and the picked food replaces the item (kcal follows the new food's grams). v2.1 (01/12).", fixSheet("dark", "form"), ["v2.1"]),
+    fig("s-fix-sent", "Report saved (light)", "Says in plain words that the report stays on this device and that the review is unchanged, then offers the direct fix for the chosen reason: Wrong food → “Search for the right food”, Wrong amount → “Edit grams of Jasmine rice”, Shouldn't be here → “Remove Jasmine rice”; no second button for the other reasons. Nothing is sent, so there is no network state. v2.1 (01/12): was “Thanks, report sent / We read every report…”.", fixSheet("", "sent"), ["saved on device", "v2.1"]),
   ].join(""));
 
   /* ======================= 15 · PAYWALL WITHOUT PRICES ======================= */
@@ -329,5 +328,61 @@
       cap.innerHTML = `${meta[i][1]}<span>${meta[i][2]}</span>`;
       return c.outerHTML;
     }).join("");
+  }
+
+  /* ======================= 18 · v2.1 FOLLOW-UPS (01/12/2026) ======================= */
+  {
+    const row = document.getElementById("followUpsRow");
+    const vfSrc = document.querySelector("#scan figure.frame .phone");
+    if (row && vfSrc) {
+      // Viewfinder with no quota pill: frame 01 minus the pill (the close and flash buttons keep their places).
+      const vf = vfSrc.cloneNode(true);
+      const pill = [...vf.querySelectorAll(".chip")].find((c) => /free scans/.test(c.textContent));
+      if (pill) pill.replaceWith(Object.assign(document.createElement("span"), { ariaHidden: "true" }));
+      // Describe with the meal alone in the dock line.
+      const describeNone = describeSheet("", "typing").replace("Breakfast · uses 1 of your 2 free scans left this week", "Breakfast");
+
+      // Analyzing for a barcode: no capture, so no backdrop; a barcode tile in the ring; two steps.
+      const step = (state, t) => {
+        const dot = state === "done"
+          ? `<span style="width:28px;height:28px;border-radius:50%;background:#FF6A00;color:#0B0A09;display:grid;place-items:center">${ic("check", "sm").replace('class="i sm"', 'class="i sm" style="stroke-width:3"')}</span>`
+          : `<span style="width:28px;height:28px;border-radius:50%;border:3px solid #FF6A00;border-right-color:transparent"></span>`;
+        return `<div style="display:flex;gap:12px;align-items:center;color:#F7F5F2">${dot}${t}</div>`;
+      };
+      const bars = "3,1,2,1,1,3,2,1,1,2,3,1,1,1,2,2,1,3,1,1,2,1,3,2,1,1,2,1,1,3,1,2".split(",").map(Number);
+      let x = 0; const rects = bars.map((w, i) => { const r = i % 2 === 0 ? `<rect x="${x}" y="0" width="${w * 2}" height="78"/>` : ""; x += w * 2; return r; }).join("");
+      const tile = `<div style="position:absolute;left:95px;top:180px;width:200px;height:200px;border-radius:32px;overflow:hidden;background:#F7F5F2;box-shadow:0 0 0 3px #FF6A00, 0 0 60px rgba(255,106,0,.45);display:grid;place-items:center">
+          <div style="text-align:center"><svg width="${x}" height="78" viewBox="0 0 ${x} 78" fill="#1A1714" aria-hidden="true">${rects}</svg>
+          <div class="num" style="font:500 13px/1 var(--cc-font);letter-spacing:.12em;color:#1A1714;margin-top:8px">4 006381 333931</div></div></div>`;
+      const analyzingBarcode = (withSteps) => `<div class="phone dark on-dark" style="background:#0B0A09" data-sb>
+          ${tile}
+          <div style="position:absolute;top:420px;left:24px;right:24px;text-align:center">
+            <div role="heading" style="font:700 28px/1.15 var(--cc-font);color:#F7F5F2">Looking up the product</div>
+            <div style="font:400 15px/1.4 var(--cc-font);color:#ABA6A0;margin-top:6px">Usually under 5 seconds</div>
+          </div>
+          ${withSteps ? `<div style="position:absolute;top:510px;left:40px;right:40px;display:flex;flex-direction:column;gap:14px;font:600 17px/1.2 var(--cc-font)">${step("done", "Barcode read")}${step("active", "Finding the product")}</div>` : ""}
+          <div style="position:absolute;bottom:46px;left:16px;right:16px"><a class="btn" style="background:rgba(42,39,36,.9);color:#F7F5F2">Cancel</a></div>
+        </div>`;
+
+      const cell = (t, strong) => `<td style="padding:10px 12px;border-top:1px solid var(--cc-border);vertical-align:top;${strong ? "font-weight:600" : "color:var(--cc-text-2)"}">${t}</td>`;
+      const table = `<div style="width:390px;box-sizing:border-box;border-radius:28px;background:var(--cc-card);border:1px solid var(--cc-border);color:var(--cc-text);padding:22px 18px 18px">
+          <div style="font:700 20px/1.2 var(--cc-font)">Quota: what each state draws</div>
+          <div style="font:400 14px/1.45 var(--cc-font);color:var(--cc-text-2);margin-top:6px">The count is read from the server before a scan. The app never guesses it and never shows a stale one.</div>
+          <table style="width:100%;border-collapse:collapse;margin-top:14px;font:400 14px/1.35 var(--cc-font);color:var(--cc-text)">
+            <tr>${cell("State", true)}${cell("Viewfinder pill · Describe line", true)}</tr>
+            <tr>${cell("<b style='color:var(--cc-text)'>No endpoint yet</b><br>(today)")}${cell("Nothing · meal only. A scan over the limit still gets the server's 402 and opens the Quota sheet (frame 17).")}</tr>
+            <tr>${cell("<b style='color:var(--cc-text)'>Free, count known</b>")}${cell("“2 of 3 free scans left this week” · “uses 1 of your 2 free scans left this week” (frames 01, 72).")}</tr>
+            <tr>${cell("<b style='color:var(--cc-text)'>Plus</b>")}${cell("Nothing · meal only. No “unlimited” badge: Plus needs no reminder on every scan.")}</tr>
+            <tr>${cell("<b style='color:var(--cc-text)'>Unknown</b><br>(loading, offline, error)")}${cell("Nothing · meal only. No skeleton, no last-known number; the scan button stays enabled.")}</tr>
+          </table></div>`;
+
+      row.innerHTML = [
+        fig("q-vf-none", "Viewfinder: no quota pill", "What frame 01 draws when there is no count to show: no entitlement endpoint yet (today), a Plus account, or the count is unknown (still loading, offline, the read failed). Nothing replaces the pill; close and flash keep their places. When the server says the free limit is reached, the scan opens the Quota sheet as before. v2.1 (01/12).", vf.outerHTML, ["no endpoint", "Plus", "unknown", "v2.1"]),
+        fig("q-describe-none", "Describe a meal: meal only, no quota", "Frame 72 for the same three cases: the line above the keyboard is the meal alone (“Breakfast”), with Estimate unchanged. v2.1 (01/12).", describeNone, ["no endpoint", "Plus", "unknown", "v2.1"]),
+        `<figure class="frame" id="q-states" data-frame="q-states">${table}<figcaption>Quota states<span>One table for engineering: the pill (frame 01) and the line (frame 72) share the same rule.</span><i class="fix">v2.1</i></figcaption></figure>`,
+        fig("a-barcode", "Analyzing: barcode (two steps)", "Barcode variant of frame 02. No photo is taken, so there is no blurred backdrop: the flat dark surface (#0B0A09) stays. The ring holds the barcode and its digits instead of the plate. Two steps, no “reading the photo” step: “Barcode read” is known on the device; “Finding the product” is ticked when the server answers. Title “Looking up the product”. v2.1 (01/12).", analyzingBarcode(true), ["no backdrop", "2 steps", "v2.1"]),
+        fig("a-barcode-nostages", "Analyzing: barcode, no server stages", "What the app should draw today (the scan API answers in one request, so there are no stages): title, the time line and Cancel. The title is “Looking up the product”, not “Reading your plate”: the photo copy is wrong for a barcode. v2.1 (01/12).", analyzingBarcode(false), ["today's honest state", "v2.1"]),
+      ].join("");
+    }
   }
 })();
