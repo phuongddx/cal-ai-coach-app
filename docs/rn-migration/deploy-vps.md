@@ -112,6 +112,11 @@ https://fdc.nal.usda.gov/api-key-signup. Key của dự án nằm trong 1Passwor
 đưa giá trị thật vào `apps/api/deploy/.env` (file này không nằm trong git); không gửi qua chat, không
 commit.
 
+FatSecret là tier cuối của cascade tìm món (sau FDC); scope cố định là `basic` (edition Basic), barcode luôn là
+miss vì endpoint barcode chỉ có ở Premier. Thiếu id hoặc secret thì tier không gọi mạng và không làm hỏng scan. Endpoint token của FatSecret chỉ trả lời địa chỉ IP đã nằm trong
+whitelist: vào "Manage API Keys" trên https://platform.fatsecret.com và thêm địa chỉ egress của VPS (đổi IP
+có thể mất tới 24 giờ mới có hiệu lực). Chi tiết: `docs/rn-migration/findings/U-109.md`.
+
 Không đặt trên production: `AUTH_DEV_TOKENS` (token dev), `VLM_PROVIDER=fixture`, `OTP_SENDER=log`.
 Biến chỉ có ở `.env.example`, đọc ý nghĩa từng dòng ở đó.
 
