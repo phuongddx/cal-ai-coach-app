@@ -1,4 +1,5 @@
 /** Display strings shared by the scan screens (ManualLogSheet.mealName, with the fourth slot named "Snack" as the Ember frames do, and the abbreviated reset date). */
+import type { EntitlementSnapshot } from '../billing/entitlementStore';
 import type { MealSlot } from './scanTypes';
 
 export function mealName(slot: MealSlot): string {
@@ -12,6 +13,33 @@ export const MEAL_SEGMENT_OPTIONS: ReadonlyArray<{ value: MealSlot; label: strin
   { value: 'dinner', label: 'Dinner' },
   { value: 'snacks', label: 'Snack' },
 ];
+
+/**
+ * The free-scan quota a view may draw (U-108), or null when nothing may be drawn: the read is
+ * unknown or failed, the user is premium (quota null), or the window holds no scans at all
+ * (scanLimit 0). `remaining` is the one figure the client computes, scanLimit - scansUsed; every
+ * other figure is the endpoint's own.
+ */
+export function drawableQuota(snapshot: EntitlementSnapshot): { remaining: number; limit: number } | null {
+  if (snapshot.kind !== 'ready') return null;
+  const quota = snapshot.response.quota;
+  if (quota === null || quota.scanLimit <= 0) return null;
+  return { remaining: quota.scanLimit - quota.scansUsed, limit: quota.scanLimit };
+}
+
+/** The viewfinder chip (frame 01): "2 of 3 free scans left this week". */
+export function quotaPillText(quota: { remaining: number; limit: number }): string {
+  return `${quota.remaining} of ${quota.limit} free scans left this week`;
+}
+
+/**
+ * The Describe dock line (frame 72): "Breakfast · uses 1 of your 2 free scans left this week".
+ * The meal name is the slot's, the remaining count is the endpoint's, and the 1 is the frame's own
+ * constant: this estimate spends one scan.
+ */
+export function quotaLineText(meal: string, quota: { remaining: number; limit: number }): string {
+  return `${meal} · uses 1 of your ${quota.remaining} free scans left this week`;
+}
 
 /** The weekday the quota window resets on, in the user's time zone: "Monday". Empty when the date is unreadable. */
 export function resetWeekday(iso: string): string {
