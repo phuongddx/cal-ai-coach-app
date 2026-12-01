@@ -49,6 +49,9 @@ CC_FIRST_RENDER_CAP="${CC_FIRST_RENDER_CAP:-240}"
 CC_LAUNCH_ATTEMPTS="${CC_LAUNCH_ATTEMPTS:-3}"
 # U-94: seconds after a launch without a first-render before app_open / app_relaunch start a fresh
 # process (trigger "no-first-render"; the last attempt keeps waiting up to CC_FIRST_RENDER_CAP).
+# U-104: that trigger fires at this limit only for a process that never asked for the bundle (no
+# binding-started and no "iOS Bundled" line since the launch); a process whose bundle was served is
+# given CC_FIRST_RENDER_CAP before the trigger fires.
 CC_RENDER_RELAUNCH="${CC_RENDER_RELAUNCH:-120}"
 # U-94: the empty-tree trigger: the tree is empty on two dumps this many seconds apart, and at least
 # CC_EMPTY_AFTER_RENDER seconds after the first-render line.
@@ -234,6 +237,9 @@ metro_mark() { METRO_MARK="$(metro_lines)"; }
 metro_new_lines() { [ -f "$METRO_LOG" ] || return 0; tail -n +"$((${1:-$METRO_MARK} + 1))" "$METRO_LOG"; }
 # metro_count <event> [mark]: how many `"event":"<event>"` lines came after the marker.
 metro_count() { metro_new_lines "${2:-$METRO_MARK}" | grep -ac "\"event\":\"$1\"" || true; }
+# U-104: how many entry bundles Metro served after the marker ("iOS Bundled 513ms ..." lines). A
+# process that asked for the bundle is slow, not wedged.
+metro_served() { metro_new_lines "${1:-$METRO_MARK}" | grep -ac 'iOS Bundled' || true; }
 
 # The evidence a launch that never showed its screen leaves behind: the Metro lines since the mark
 # (tail 40), the counts of binding-started and first-render, whether the app process is alive, and a
@@ -318,8 +324,11 @@ dismiss_open_dialog() {
 #
 # Two triggers end the wait early with rc 2 and WAIT_TRIGGER set, for a caller that relaunches
 # (WAIT_TRIGGERS, set by _wait_launched; empty for expect_title, link and the rest):
-#   no-first-render  no first-render CC_RENDER_RELAUNCH s (120) after the launch (LAUNCH_AT); only
-#                    when WAIT_TRIGGERS is "both", i.e. an attempt remains.
+#   no-first-render  no first-render CC_RENDER_RELAUNCH s (120) after the launch (LAUNCH_AT), when
+#                    neither binding-started nor a served bundle ("iOS Bundled") was seen since
+#                    the marker (U-104: the process never asked for the bundle); if one of them was
+#                    seen, CC_FIRST_RENDER_CAP s (240) after the launch. Only when WAIT_TRIGGERS is
+#                    "both", i.e. an attempt remains.
 #   empty-tree       first-render came, and tree_is_empty held on two consecutive dumps at least
 #                    CC_EMPTY_GAP s (10) apart, and CC_EMPTY_AFTER_RENDER s (30) have passed since the
 #                    first-render line. The app rendered; the tree axe returns does not show it (the
@@ -327,7 +336,7 @@ dismiss_open_dialog() {
 # rc 1 = the limit passed (WAIT_TRIGGER=timeout), rc 0 = the title is there.
 _wait_title() {
   local text="$1" sec="${2:-15}" start="$SECONDS" deadline="$((SECONDS + ${2:-15}))" hit tabs dump_ok
-  local cap="$CC_FIRST_RENDER_CAP" bound_at="" rendered_at="" noted=0 dump_start empty_first="" empty_n=0
+  local cap="$CC_FIRST_RENDER_CAP" bound_at="" served_at="" rendered_at="" noted=0 dump_start empty_first="" empty_n=0 limit
   WAIT_POLLS=0
   WAIT_SLOWEST=0
   WAIT_TRIGGER=""
@@ -343,15 +352,26 @@ _wait_title() {
         if [ -z "$bound_at" ] && [ "$(metro_count binding-started)" -gt 0 ]; then
           bound_at="$((SECONDS - start))"
         fi
-        if [ -n "$bound_at" ]; then
+        if [ -z "$served_at" ] && [ "$(metro_served)" -gt 0 ]; then
+          served_at="$((SECONDS - start))"
+        fi
+        if [ -n "$bound_at" ] || [ -n "$served_at" ]; then
           if (( deadline < start + cap )); then deadline="$((start + cap))"; fi
-          if [ "$noted" -eq 0 ] && (( SECONDS - start - bound_at >= 5 )); then
-            echo "  note: bundle started at +${bound_at}s, waiting for the first render (up to ${cap}s)"
-            noted=1
+          if [ "$noted" -eq 0 ]; then
+            if [ -n "$bound_at" ] && (( SECONDS - start - bound_at >= 5 )); then
+              echo "  note: bundle started at +${bound_at}s, waiting for the first render (up to ${cap}s)"
+              noted=1
+            elif [ -z "$bound_at" ]; then
+              echo "  note: bundle served at +${served_at}s, waiting for the first render (up to ${cap}s)"
+              noted=1
+            fi
           fi
         fi
-        if [ "$WAIT_TRIGGERS" = "both" ] && (( SECONDS - LAUNCH_AT >= CC_RENDER_RELAUNCH )); then
-          echo "  note: no first render ${CC_RENDER_RELAUNCH}s after the launch (binding-started $(metro_count binding-started)): relaunch"
+        # U-104: a process that asked for the bundle gets the cap before this trigger fires.
+        limit="$CC_RENDER_RELAUNCH"
+        if [ -n "$bound_at" ] || [ -n "$served_at" ]; then limit="$cap"; fi
+        if [ "$WAIT_TRIGGERS" = "both" ] && (( SECONDS - LAUNCH_AT >= limit )); then
+          echo "  note: no first render $((SECONDS - LAUNCH_AT))s after the launch (binding-started $(metro_count binding-started), bundle served $(metro_served)): relaunch"
           WAIT_TRIGGER="no-first-render"
           return 2
         fi
@@ -396,6 +416,14 @@ _wait_title() {
     fi
     sleep 1
   done
+  # U-104: a bundle that was served (or a JavaScript that started) and still gave no first render by
+  # the end of its cap is the no-first-render case of a slow launch: name it so, for a caller that
+  # relaunches (the relaunch itself follows either way).
+  if [ "$WAIT_TRIGGERS" = "both" ] && [ -z "$rendered_at" ] && { [ -n "$bound_at" ] || [ -n "$served_at" ]; }; then
+    echo "  note: no first render $((SECONDS - LAUNCH_AT))s after the launch (binding-started $(metro_count binding-started), bundle served $(metro_served)): relaunch"
+    WAIT_TRIGGER="no-first-render"
+    return 2
+  fi
   WAIT_TRIGGER="timeout"
   return 1
 }

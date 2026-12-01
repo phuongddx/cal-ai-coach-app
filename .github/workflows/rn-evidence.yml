@@ -230,18 +230,34 @@ jobs:
         # is marked before every launch, and a fresh process (terminate, launch with
         # --ccSeedNoTargets, then the URL sequence again; at most 3 launches) follows either
         # trigger, if 60 s of the step remain:
-        #   no-first-render  no "first-render" 120 s after a launch;
+        #   no-first-render  no "first-render" 120 s after a launch whose process never asked for
+        #                    the bundle (no "binding-started" and no "iOS Bundled" line since the
+        #                    launch: the wedge the relaunch was built for). U-104: a launch whose
+        #                    bundle was served is slow, not wedged (runs 46529538110 and
+        #                    46529209133: served in 0.5 s, first render only after ~120 s on a busy
+        #                    runner), and waits up to CC_FIRST_RENDER_CAP (240 s) before this
+        #                    trigger fires; the last launch keeps waiting to the end of the step.
         #   empty-tree       "first-render" came, and tree_is_empty (scripts/rn/evidence/tree.sh,
         #                    the same helper as lib.sh) held on two consecutive dumps at least 10 s
         #                    apart, at least 30 s after the first "first-render" of the launch.
-        # 300 s is a wall-clock limit (SECONDS), checked on every pass and before every call; each
+        # SEED_LIMIT is a wall-clock limit (SECONDS), checked on every pass and before every call; each
         # axe, simctl openurl and tap is cut off at the time left. At FAIL the triggers that fired,
         # the new Metro lines, the counts and a screenshot are printed.
         run: |
           DEV_URL="exp+coachcal://expo-development-client/?url=http%3A%2F%2Flocalhost%3A${METRO_PORT}"
           SEED_LOG="$RUNNER_TEMP/metro-seed.log"
           SEED_DUMP="$RUNNER_TEMP/seed-ui.json"
-          SEED_LIMIT=300
+          # Seconds the step may take, wall-clock. U-104: 480 = a slow launch that needs 120 s to
+          # reach its first render (runs 46529538110 / 46529209133) + the seed poke (the dev URL, the
+          # seed link and two taps, about 15 s) + three axe calls of up to 45 s each (135 s, a slow
+          # runner's worst pass) + about 200 s of margin so a second launch can still be tried
+          # (the relaunch needs 60 s left). The job has the headroom: a cold run measured 64 of its
+          # 120 minutes.
+          SEED_LIMIT=480
+          # A launch whose bundle was served waits this long for its first render before the
+          # no-first-render trigger fires (the same default as CC_FIRST_RENDER_CAP in lib.sh).
+          SEED_FIRST_RENDER_CAP="${CC_FIRST_RENDER_CAP:-240}"
+          SEED_RENDER_RELAUNCH="${CC_RENDER_RELAUNCH:-120}"
           mkdir -p docs/rn-migration/evidence/tmp
           # _bounded and tree_is_empty: one definition, shared with scripts/rn/evidence/lib.sh.
           # shellcheck source=scripts/rn/evidence/tree.sh
@@ -250,6 +266,8 @@ jobs:
           mark() { MARK="$(wc -l < "$SEED_LOG" | tr -d ' ')"; }
           newlines() { tail -n +"$((${1:-$MARK} + 1))" "$SEED_LOG"; }
           count() { newlines "${2:-$MARK}" | grep -ac "\"event\":\"$1\"" || true; }
+          # U-104: entry bundles Metro served after the mark ("iOS Bundled 513ms ..." lines).
+          served() { newlines "${1:-$MARK}" | grep -ac 'iOS Bundled' || true; }
           left() { echo "$((SEED_LIMIT - (SECONDS - STEP_START)))"; }
           # A call cut off at 'cap' seconds, or at the time the step has left if that is less.
           limited() {
@@ -265,6 +283,7 @@ jobs:
             mark
             LAUNCHED_AT="$SECONDS"
             RENDERED_AT=""
+            SERVED_AT=""
             EMPTY_FIRST=""
             EMPTY_N=0
             xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
@@ -287,8 +306,8 @@ jobs:
           sleep 2
           seeded=0
           next_poke=0
-          # 300 s is enough here because the bundle is warm (the step above): the poll waits
-          # for the seed action, not for a bundle build.
+          # The limit is enough here because the bundle is warm (the step above): the poll waits
+          # for the JavaScript of a slow runner and for the seed action, not for a bundle build.
           while [ "$(left)" -gt 0 ]; do
             limited 45 axe describe-ui --udid "$SIM_UDID" >"$SEED_DUMP" 2>/dev/null || true
             if grep -qF "Spaghetti Bolognese" "$SEED_DUMP" 2>/dev/null; then
@@ -297,6 +316,11 @@ jobs:
             fi
             # The first render of this launch, and the run of empty trees after it.
             if [ -z "$RENDERED_AT" ] && [ "$(count first-render)" -gt 0 ]; then RENDERED_AT="$SECONDS"; fi
+            # U-104: the entry bundle was served after this launch (the process asked for it).
+            if [ -z "$RENDERED_AT" ] && [ -z "$SERVED_AT" ] && [ "$(served)" -gt 0 ]; then
+              SERVED_AT="$SECONDS"
+              echo "note: bundle served at +$((SERVED_AT - LAUNCHED_AT))s, waiting for the first render (launch ${LAUNCHES})"
+            fi
             if [ -n "$RENDERED_AT" ] && tree_is_empty "$SEED_DUMP"; then
               if [ -z "$EMPTY_FIRST" ]; then EMPTY_FIRST="$SECONDS"; fi
               EMPTY_N=$((EMPTY_N + 1))
@@ -322,8 +346,12 @@ jobs:
             fi
             # A fresh process needs room: at most 3 launches, and 60 s of the step left.
             if [ "$LAUNCHES" -lt 3 ] && [ "$(left)" -ge 60 ]; then
-              if [ -z "$RENDERED_AT" ] && [ "$((SECONDS - LAUNCHED_AT))" -ge 120 ]; then
-                relaunch no-first-render "no first-render 120 s after the launch at +$((LAUNCHED_AT - STEP_START))s (binding-started: $(count binding-started))"
+              # No first render: 120 s after a launch that never asked for the bundle (no
+              # binding-started, nothing served), SEED_FIRST_RENDER_CAP s after one that did.
+              render_wait="$SEED_RENDER_RELAUNCH"
+              if [ -n "$SERVED_AT" ] || [ "$(count binding-started)" -gt 0 ]; then render_wait="$SEED_FIRST_RENDER_CAP"; fi
+              if [ -z "$RENDERED_AT" ] && [ "$((SECONDS - LAUNCHED_AT))" -ge "$render_wait" ]; then
+                relaunch no-first-render "no first-render $((SECONDS - LAUNCHED_AT)) s after the launch at +$((LAUNCHED_AT - STEP_START))s (binding-started: $(count binding-started), bundle served: $(served))"
               elif [ -n "$RENDERED_AT" ] && [ "$EMPTY_N" -ge 2 ] && [ "$((SECONDS - EMPTY_FIRST))" -ge 10 ] \
                 && [ "$((SECONDS - RENDERED_AT))" -ge 30 ]; then
                 relaunch empty-tree "first render came at +$((RENDERED_AT - LAUNCHED_AT))s, the tree is still empty"
@@ -344,7 +372,7 @@ jobs:
           done
           if [ "$seeded" -ne 1 ]; then
             echo "FAIL: the demo persona was not seeded within ${SEED_LIMIT} s (the step took $((SECONDS - STEP_START)) s)"
-            echo "launches: ${LAUNCHES} of 3; relaunch triggers fired: ${TRIGGERS:-none}"
+            echo "launches: ${LAUNCHES} of 3; bundles served since the step began: $(served "$STEP_MARK"); relaunch triggers fired: ${TRIGGERS:-none}"
             echo "the last accessibility dump is an empty tree: $(if tree_is_empty "$SEED_DUMP"; then echo yes; else echo no; fi)"
             echo "binding-started since the step began: $(count binding-started "$STEP_MARK"); first-render: $(count first-render "$STEP_MARK")"
             xcrun simctl spawn "$SIM_UDID" launchctl list 2>/dev/null | grep -i coachcal || echo "app process: not in launchctl list"
@@ -352,6 +380,11 @@ jobs:
             newlines "$STEP_MARK" | tail -n 40 | cut -c1-300 | sed 's/^/  | /'
             _bounded 30 xcrun simctl io "$SIM_UDID" screenshot docs/rn-migration/evidence/tmp/FATAL-seed-demo-persona.png >/dev/null 2>&1 \
               && echo "screenshot: docs/rn-migration/evidence/tmp/FATAL-seed-demo-persona.png" || true
+            # U-104: the first 15 labels of the last dump, whether the tree is empty or not, so the
+            # next failure shows what stood on the screen (onboarding, Today without the persona,
+            # an alert the recognition missed).
+            echo "the first 15 labels of the last accessibility dump:"
+            jq -r '[.. | objects | select((.AXLabel // "") != "") | "\(.type // "?"): \(.AXLabel)"] | .[:15][]' "$SEED_DUMP" 2>/dev/null | sed 's/^/    /' || true
             head -40 "$SEED_DUMP" 2>/dev/null || true
             exit 1
           fi
