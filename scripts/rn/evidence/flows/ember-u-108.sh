@@ -2,8 +2,11 @@
 # Flow ember-u-108 — the U-108 evidence: the quota pill of the viewfinder (frame 01, SC-02) and the
 # quota line of the Describe dock (frame 72, SC-05), drawn from GET /v1/entitlement.
 #
-# State: the seeded Today of the workflow (this flow never wipes and never installs). The camera of
-# the Simulator shows no picture, so every phase runs on the fixture capture: --ccFixtureCapture
+# State: the demo persona of the workflow, re-seeded by this flow (a run past midnight finds Today
+# empty — the seeded meals carry the seed day's date, hit by the U-110 run of 2026-12-02 — so the
+# flow wipes and seeds the way 01-first-launch's part 2 and U-110 do: --ccFreshStart, then the seed
+# deep link, then Today holds today's meals). The camera of the Simulator shows no picture, so every
+# phase runs on the fixture capture: --ccFixtureCapture
 # with --ccScanScenario 200-unresolved (the review never advances; the viewfinder stays shootable).
 # The entitlement read is answered by the fixture table (--ccEntitlementScenario, U-108):
 #   free          = 1 of 3 used  -> pill "2 of 3 free scans left this week", Describe line
@@ -44,6 +47,61 @@ shot_u108() {
   fi
 }
 
+# Poll the dump for a text without FAIL bookkeeping: a phase the fixture can resolve before it
+# renders (analyzing, estimating) is a derived row, not a failed expectation. Dumps stay a second
+# apart. Copied from ember-u-72e.sh.
+peek_text() {
+  local text="$1" deadline=$((SECONDS + ${2:-5}))
+  while (( SECONDS < deadline )); do
+    if ui_dump >/dev/null && grep -qF -- "$text" "$DUMP_FILE"; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+
+# The bounds of the screen from the dump itself (the capture screen exposes no identifier; the
+# largest right/bottom over the framed elements). Copied from ember-u-72e.sh.
+screen_size() {
+  ui_dump >/dev/null || return 1
+  mkdir -p "$EV_DIR/SC-01"
+  cp "$DUMP_FILE" "$EV_DIR/SC-01/ui-dump.json" 2>/dev/null || true
+  ui_labels | awk -F'\t' '{r = $3 + $5; b = $4 + $6; if (r > mw) mw = r; if (b > mb) mb = b} END {if (mw > 0 && mb > 0) print mw, mb; else exit 1}'
+}
+
+# The Describe chip: label, then the fourth of the four chips inside the "Scan mode" segment (evenly
+# spaced: centers at 1/8, 3/8, 5/8, 7/8 of its width), then the screen fraction measured off the
+# fixture viewfinder screenshot (0.809 width, 0.833 height). Copied from ember-u-72e.sh.
+tap_describe_chip() {
+  tap_label_xy "Describe" && return 0
+  ui_dump >/dev/null || return 1
+  local row
+  row="$(ui_labels | awk -F'\t' -v l="Scan mode" '$1 == l {print; exit}')"
+  if [ -n "$row" ]; then
+    local x y w h
+    x="$(cut -f3 <<<"$row")"; y="$(cut -f4 <<<"$row")"; w="$(cut -f5 <<<"$row")"; h="$(cut -f6 <<<"$row")"
+    tap_xy "$(( x + w * 875 / 1000 ))" "$(( y + h / 2 ))" && return 0
+  fi
+  local bounds w h
+  bounds="$(screen_size)" || { bad "neither the mode segment nor the screen bounds are in the tree"; return 1; }
+  w="${bounds% *}"; h="${bounds#* }"
+  tap_xy "$(( w * 809 / 1000 ))" "$(( h * 833 / 1000 ))"
+}
+
+# The camera FAB of Today; the first tap after a launch can be lost, so the guidance text is the
+# retry's judge. Copied from ember-u-72e.sh.
+open_scan_flow() {
+  tap_label "Scan food" || tap_label_xy "Scan food" || return 1
+  sleep 2
+  # A quiet look: a lost first tap is recovered below, and only the retry's miss reddens the flow.
+  if peek_text "Fit the whole plate in the frame" 30; then
+    ok "found text: Fit the whole plate in the frame"
+  else
+    echo "  note: the capture screen did not mount after the first tap — tapping 'Scan food' again"
+    tap_label_xy "Scan food" || true
+    wait_for_text "Fit the whole plate in the frame" 30 || return 1
+  fi
+}
+
 # The pill text is (or is not) in the tree; a dump that fails at all is a FAIL.
 pill_state() {  # pill_state present|absent
   ui_dump >/dev/null || { bad "no ui dump on the viewfinder"; return 1; }
@@ -61,13 +119,21 @@ open_viewfinder() {  # open_viewfinder <entitlement scenario>
 
 # ---- (a) the viewfinder with the pill, light (frame 01) ------------------------------------
 
-step "setup: the workflow's seeded Today, light, contrast off"
+step "setup: a fresh persona (today-dated meals), light, contrast off"
 sim_boot
 sim_appearance light
 xcrun simctl ui "$UDID" increase_contrast disabled >/dev/null 2>&1 || true
+# The demo persona seeds once and its meals date at the seed moment: a run past midnight finds Today
+# empty (the U-110 run of 2026-12-02 hit exactly that). Re-seed the way 01-first-launch's part 2
+# and U-110 do: the wiped launch, the shell, the seed deep link — then Today holds today's meals.
+app_open "Track calories with a photo" 150 --ccFreshStart || bad "the wiped launch did not reach the gate"
+app_open "Today" 120 --ccSeedNoTargets
+link "coachcal:///?seed=1" "Today" 25
+wait_for_text "Spaghetti Bolognese" 30 || bad "the demo persona was not re-seeded"
 
 step "(a) SC-02: the viewfinder with the quota pill, light (frame 01, --ccEntitlementScenario free)"
 open_viewfinder free || bad "the capture screen did not mount (free phase)"
+ui_dump >/dev/null && { echo "  labels on the viewfinder:"; ui_labels | cut -f1 | sed 's/^/    /' | head -40; }
 require_text "$PILL_FREE" 15
 pill_state present
 sleep 1

@@ -1,0 +1,109 @@
+
+=== setup: a fresh persona (today-dated meals), light, contrast off ===
+  ok: simulator already booted
+  ok: simulator ready (7E987314-1960-4C46-A7DF-867FCB8D1424)
+  ok: appearance light
+
+=== opening the app via the dev client URL with launch arguments: --ccFreshStart ===
+  ok: launched com.nextlabs.coachcal with: --ccFreshStart (attempt 1)
+  ok: found title 'Track calories with a photo' (StaticText at y=370)
+  ok: app is showing 'Track calories with a photo' (attempt 1)
+
+=== opening the app via the dev client URL with launch arguments: --ccSeedNoTargets ===
+  ok: launched com.nextlabs.coachcal with: --ccSeedNoTargets (attempt 1)
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal:///?seed=1 ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: found text: Spaghetti Bolognese
+
+=== (a) SC-02: the viewfinder with the quota pill, light (frame 01, --ccEntitlementScenario free) ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200-unresolved --ccEntitlementScenario free ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200-unresolved --ccEntitlementScenario free (attempt 1)
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  labels on the viewfinder:
+    CoachCal
+    Close
+    2 of 3 free scans left this week
+    Flash
+    2 of 3 free scans left this week
+    2 of 3 free scans left this week
+    Fit the whole plate in the frame
+    Fit the whole plate in the frame
+    Good light helps the estimate
+    Good light helps the estimate
+    Scan mode
+    Food
+    Barcode
+    Label
+    Describe
+    Take photo
+    Choose from library
+    Switch camera
+  ok: found text: 2 of 3 free scans left this week
+  ok: the pill is in the tree
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-108/docs/rn-migration/evidence/SC-02/u108-viewfinder-pill-light.png (155 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-108/docs/rn-migration/evidence/tmp/SC-02-u108-viewfinder-pill-light.png
+
+=== (b) SC-02: the viewfinder with the pill, dark ===
+  ok: appearance dark
+  ok: the pill is in the tree
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-108/docs/rn-migration/evidence/SC-02/u108-viewfinder-pill-dark.png (161 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-108/docs/rn-migration/evidence/tmp/SC-02-u108-viewfinder-pill-dark.png
+  ok: appearance light
+
+=== (c) SC-05: the Describe dock with the quota line (frame 72, the slot is Lunch) ===
+  tap 'Describe' () at (322, 728) from frame x=276.33333969116211 y=706 w=92 h=44
+  ok: tap at (322, 728)
+  ok: found text: What did you eat? Describe the dish, portions, and anything hidden in it.
+  ok: found text: Lunch · uses 1 of your 2 free scans left this week
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-108/docs/rn-migration/evidence/SC-05/u108-describe-line.png (189 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-108/docs/rn-migration/evidence/tmp/SC-05-u108-describe-line.png
+
+=== (d) SC-02: premium draws no pill ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200-unresolved --ccEntitlementScenario premium ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200-unresolved --ccEntitlementScenario premium (attempt 1)
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  ok: no pill in the tree
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-108/docs/rn-migration/evidence/SC-02/u108-premium-no-pill.png (145 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-108/docs/rn-migration/evidence/tmp/SC-02-u108-premium-no-pill.png
+
+=== (e) SC-02: a failed read draws no pill ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200-unresolved --ccEntitlementScenario error ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200-unresolved --ccEntitlementScenario error (attempt 1)
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  ok: no pill in the tree
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-108/docs/rn-migration/evidence/SC-02/u108-error-no-pill.png (145 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-108/docs/rn-migration/evidence/tmp/SC-02-u108-error-no-pill.png
+
+=== (f) SC-02: the exhausted pill reads 0 of 3 ===
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200-unresolved --ccEntitlementScenario free-exhausted ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200-unresolved --ccEntitlementScenario free-exhausted (attempt 1)
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  ok: found text: 0 of 3 free scans left this week
+  ok: the pill is in the tree
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-108/docs/rn-migration/evidence/SC-02/u108-exhausted-pill.png (155 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-108/docs/rn-migration/evidence/tmp/SC-02-u108-exhausted-pill.png
+
+=== put the Simulator back: terminate the app, light, contrast off ===
+  ok: appearance light
+  ok: increase_contrast after: disabled
+
+=== flow done — 0 failed ===
