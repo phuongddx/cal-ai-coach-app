@@ -1,4 +1,4 @@
-import type { JWSTransactionDecodedPayload, ResponseBodyV2DecodedPayload } from '@apple/app-store-server-library';
+import type { JWSRenewalInfoDecodedPayload, JWSTransactionDecodedPayload, ResponseBodyV2DecodedPayload } from '@apple/app-store-server-library';
 
 import { buildApplyEvent, decide, userIdFromToken, type Decision } from './notificationPolicy';
 
@@ -26,7 +26,7 @@ describe('App Store notification policy', () => {
     ['RENEWAL_EXTENDED', 'grant'],
     ['REFUND_REVERSED', 'grant'],
     ['EXPIRED', 'revoke'],
-    ['DID_FAIL_TO_RENEW', 'revoke'],
+    ['DID_FAIL_TO_RENEW', 'retain'],
     ['GRACE_PERIOD_EXPIRED', 'revoke'],
     ['REVOKE', 'revoke'],
     ['REFUND', 'revoke'],
@@ -40,6 +40,14 @@ describe('App Store notification policy', () => {
     ['SOMETHING_APPLE_ADDS_NEXT_YEAR', 'ledger'],
   ])('%s is %s', (type, expected) => {
     expect(decide(type)).toBe(expected);
+  });
+
+  it.each<[string | undefined, Decision]>([
+    [undefined, 'retain'],
+    ['GRACE_PERIOD', 'retain'],
+    ['GRACE_PERIOD_EXPIRED', 'revoke'],
+  ])('DID_FAIL_TO_RENEW with subtype %s is %s', (subtype, expected) => {
+    expect(decide('DID_FAIL_TO_RENEW', subtype)).toBe(expected);
   });
 
   it('a notification without a type is ledger-only', () => {
@@ -67,9 +75,46 @@ describe('App Store notification policy', () => {
     expect(buildApplyEvent(note('REFUND_REVERSED'), 'n-1', tx({ revocationDate: SIGNED - 1 }))?.active).toBe(false);
   });
 
-  it('DID_FAIL_TO_RENEW revokes with or without the grace-period subtype', () => {
-    expect(buildApplyEvent(note('DID_FAIL_TO_RENEW'), 'n-1', tx())?.active).toBe(false);
-    expect(buildApplyEvent(note('DID_FAIL_TO_RENEW', 'GRACE_PERIOD'), 'n-1', tx())?.active).toBe(false);
+  const renewal = (extra: Partial<JWSRenewalInfoDecodedPayload> = {}): JWSRenewalInfoDecodedPayload => ({ ...extra });
+
+  it('DID_FAIL_TO_RENEW keeps access to the transaction expiry when no grace period is stated', () => {
+    for (const subtype of [undefined, 'GRACE_PERIOD']) {
+      expect(buildApplyEvent(note('DID_FAIL_TO_RENEW', subtype), 'n-1', tx())).toMatchObject({
+        active: true,
+        expiresAt: new Date(SIGNED + 86_400_000).toISOString(),
+      });
+      expect(buildApplyEvent(note('DID_FAIL_TO_RENEW', subtype), 'n-1', tx(), renewal())).toMatchObject({ active: true });
+    }
+  });
+
+  it('DID_FAIL_TO_RENEW extends access to a later gracePeriodExpiresDate and ignores an earlier one', () => {
+    const later = SIGNED + 5 * 86_400_000;
+    expect(buildApplyEvent(note('DID_FAIL_TO_RENEW', 'GRACE_PERIOD'), 'n-1', tx(), renewal({ gracePeriodExpiresDate: later }))).toMatchObject({
+      active: true,
+      expiresAt: new Date(later).toISOString(),
+    });
+    expect(buildApplyEvent(note('DID_FAIL_TO_RENEW', 'GRACE_PERIOD'), 'n-1', tx(), renewal({ gracePeriodExpiresDate: SIGNED }))).toMatchObject({
+      expiresAt: new Date(SIGNED + 86_400_000).toISOString(),
+    });
+  });
+
+  it('DID_FAIL_TO_RENEW for a revoked transaction does not keep access', () => {
+    expect(buildApplyEvent(note('DID_FAIL_TO_RENEW'), 'n-1', tx({ revocationDate: SIGNED - 1 }))?.active).toBe(false);
+  });
+
+  it('DID_FAIL_TO_RENEW with GRACE_PERIOD_EXPIRED revokes like the notification type of that name', () => {
+    expect(buildApplyEvent(note('DID_FAIL_TO_RENEW', 'GRACE_PERIOD_EXPIRED'), 'n-1', tx())).toMatchObject({ active: false, expiresAt: null });
+    expect(buildApplyEvent(note('GRACE_PERIOD_EXPIRED'), 'n-1', tx())).toMatchObject({ active: false, expiresAt: null });
+  });
+
+  it('a DID_FAIL_TO_RENEW with no expiry anywhere degrades to ledger-only instead of granting forever', () => {
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      expect(buildApplyEvent(note('DID_FAIL_TO_RENEW'), 'n-1', tx({ expiresDate: undefined }))).toMatchObject({ active: null });
+      expect(spy).toHaveBeenCalledTimes(1);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('a ledger-only notification has active null and no ids', () => {

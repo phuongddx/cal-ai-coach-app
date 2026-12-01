@@ -15,7 +15,6 @@ import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import type { SignedDataVerifier } from '@apple/app-store-server-library';
 import type { Hono } from 'hono';
 import postgres from 'postgres';
 
@@ -25,7 +24,7 @@ import type { AppleProvider } from '../auth/providers/apple';
 import type { GoogleProvider } from '../auth/providers/google';
 import type { OtpSender } from '../auth/otpSender';
 import { SessionService } from '../auth/session';
-import { buildAppStoreVerifier } from '../billing/verifier';
+import { buildAppStoreVerifiers, type AppStoreVerifiers } from '../billing/verifier';
 import { loadConfig, type Config } from '../config';
 import { createDb, type Db } from '../db';
 import type { CascadeTiers } from '../grounding/cascade';
@@ -130,8 +129,8 @@ export interface HarnessOptions {
   google?: GoogleProvider;
   generateCode?: () => string;
   limits?: AuthLimits;
-  /** App Store verifier; defaults to the real one (Apple's root), tests pass one built on a throwaway CA. */
-  verifier?: SignedDataVerifier;
+  /** App Store verifiers by environment; default to the real ones (Apple's root), tests pass ones built on a throwaway CA. */
+  verifiers?: AppStoreVerifiers;
   /** Environment overrides for loadConfig (for instance provider variables). */
   env?: Record<string, string>;
 }
@@ -164,7 +163,7 @@ export class Harness {
       DATABASE_URL: env.apiUrl,
       AUTH_JWT_SECRET: TEST_JWT_SECRET,
       AUTH_ENCRYPTION_KEY: TEST_ENCRYPTION_KEY,
-      APPSTORE_ENVIRONMENT: 'Sandbox',
+      APPSTORE_ENVIRONMENTS: 'Sandbox',
       OTP_SENDER: 'log',
       ...options.env,
     });
@@ -180,7 +179,7 @@ export class Harness {
         generateCode: options.generateCode,
         limits: options.limits,
       },
-      verifier: options.verifier ?? buildAppStoreVerifier(this.config.appstore),
+      verifiers: options.verifiers ?? buildAppStoreVerifiers(this.config.appstore),
       tokens: this.tokens,
       tiers: options.tiers,
     }) as unknown as Hono<never>;

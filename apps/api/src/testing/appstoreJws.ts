@@ -16,13 +16,20 @@ import { join } from 'node:path';
 import { Environment, SignedDataVerifier } from '@apple/app-store-server-library';
 import { importPKCS8, SignJWT } from 'jose';
 
+import type { AppStoreVerifiers } from '../billing/verifier';
+import type { AppStoreEnvironmentName } from '../config';
+
 export const TEST_BUNDLE_ID = 'com.nextlabs.coachcal';
+/** The App Store Connect Apple id the test Production verifier and notifications use. */
+export const TEST_APP_APPLE_ID = 1234567890;
 
 export interface TestCa {
   /** DER of the throwaway root: what the verifier trusts. */
   rootDer: Buffer;
   /** Builds a verifier on this root, online checks off, in the given environment. */
   verifier(environment?: Environment, bundleId?: string, appAppleId?: number): SignedDataVerifier;
+  /** One verifier per environment on this root, online checks off: what the routes take. */
+  verifiers(environments?: AppStoreEnvironmentName[]): AppStoreVerifiers;
   /** Signs a payload as a JWS whose x5c chain is leaf, intermediate, root. */
   sign(payload: Record<string, unknown>, options?: { chain?: 'valid' | 'short' }): Promise<string>;
   /** A JWS signed by a second, unrelated CA: the library must refuse it. */
@@ -113,6 +120,16 @@ export function createTestCa(): TestCa {
     rootDer: chain.rootDer,
     verifier: (environment = Environment.SANDBOX, bundleId = TEST_BUNDLE_ID, appAppleId) =>
       new SignedDataVerifier([chain.rootDer], false, environment, bundleId, appAppleId),
+    verifiers: (environments = ['Sandbox']) => {
+      const out: AppStoreVerifiers = {};
+      for (const environment of environments) {
+        out[environment] =
+          environment === 'Production'
+            ? new SignedDataVerifier([chain.rootDer], false, Environment.PRODUCTION, TEST_BUNDLE_ID, TEST_APP_APPLE_ID)
+            : new SignedDataVerifier([chain.rootDer], false, Environment.SANDBOX, TEST_BUNDLE_ID);
+      }
+      return out;
+    },
     sign: (payload, options = {}) => signJws(chain, payload, options.chain === 'short' ? chain.x5c.slice(0, 2) : chain.x5c),
     signWithOtherCa: (payload) => signJws(other, payload, other.x5c),
     dispose: () => {
@@ -133,12 +150,21 @@ export async function signedNotification(
     transaction?: Record<string, unknown>;
     environment?: 'Sandbox' | 'Production';
     bundleId?: string;
+    /** The renewal info, signed into `data.signedRenewalInfo`. */
+    renewal?: Record<string, unknown>;
+    /** Signs the renewal info with a CA the verifier does not trust. */
+    renewalFromOtherCa?: boolean;
   },
 ): Promise<string> {
   const environment = options.environment ?? 'Sandbox';
   const bundleId = options.bundleId ?? TEST_BUNDLE_ID;
   const data: Record<string, unknown> = { environment, bundleId };
+  // Apple states the app's Apple id in Production notifications; the Production verifier checks it.
+  if (environment === 'Production') data['appAppleId'] = TEST_APP_APPLE_ID;
   if (options.transaction) data['signedTransactionInfo'] = await ca.sign(options.transaction);
+  if (options.renewal) {
+    data['signedRenewalInfo'] = options.renewalFromOtherCa ? await ca.signWithOtherCa(options.renewal) : await ca.sign(options.renewal);
+  }
   return ca.sign({
     notificationType: options.type,
     ...(options.subtype ? { subtype: options.subtype } : {}),
@@ -171,5 +197,14 @@ export function transactionPayload(fields: {
     ...(fields.expiresDate !== undefined ? { expiresDate: fields.expiresDate } : {}),
     ...(fields.revocationDate !== undefined ? { revocationDate: fields.revocationDate } : {}),
     ...(fields.appAccountToken !== undefined ? { appAccountToken: fields.appAccountToken } : {}),
+  };
+}
+
+export function renewalInfoPayload(fields: { gracePeriodExpiresDate?: number; environment?: 'Sandbox' | 'Production'; signedDate?: number }): Record<string, unknown> {
+  return {
+    autoRenewStatus: 1,
+    environment: fields.environment ?? 'Sandbox',
+    signedDate: fields.signedDate ?? Date.now(),
+    ...(fields.gracePeriodExpiresDate !== undefined ? { gracePeriodExpiresDate: fields.gracePeriodExpiresDate } : {}),
   };
 }

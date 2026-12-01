@@ -92,8 +92,8 @@ Bắt buộc để compose chạy (thiếu là `docker compose` dừng ngay và 
 | `COACHCAL_API_PASSWORD` | Mật khẩu role `coachcal_api` | sinh ngẫu nhiên, chỉ chữ và số |
 | `AUTH_JWT_SECRET` | Ký access token (HS256), từ 32 ký tự. Đổi là mọi người bị đăng xuất | `openssl rand -hex 32` |
 | `AUTH_ENCRYPTION_KEY` | Khoá gốc mã hoá refresh token của Apple, khoá mã OTP và state Google. Mất hoặc đổi là token Apple đã lưu không đọc được | `openssl rand -hex 32` |
-| `APPSTORE_ENVIRONMENT` | `Sandbox` hoặc `Production`; `Xcode` và `LocalTesting` bị từ chối khi khởi động | `Production` khi lên store |
-| `APPSTORE_APP_APPLE_ID` | Apple ID của app trong App Store Connect (App Information, General); bắt buộc khi `Production` | số, ví dụ `1234567890` |
+| `APPSTORE_ENVIRONMENTS` | Danh sách phân cách bằng dấu phẩy, gồm `Sandbox` và/hoặc `Production` (ít nhất một); `Xcode` và `LocalTesting` bị từ chối khi khởi động. Mỗi payload đi qua verifier của environment nằm trong chính payload; environment không có trong danh sách bị từ chối (webhook `401`, verify `400`). Tên cũ `APPSTORE_ENVIRONMENT` (một giá trị) API vẫn đọc khi biến này để trống, nhưng compose chỉ truyền tên mới | `Sandbox,Production` trên VPS |
+| `APPSTORE_APP_APPLE_ID` | Apple ID của app trong App Store Connect (App Information, General); bắt buộc khi danh sách có `Production` | số, ví dụ `1234567890` |
 | `APPSTORE_BUNDLE_ID` | Bundle id mà dữ liệu Apple ký phải mang | mặc định `com.nextlabs.coachcal` |
 | `APPSTORE_ONLINE_CHECKS` | `1` kiểm tra thu hồi chứng chỉ Apple qua mạng, `0` tắt | mặc định `1` |
 | `APPSTORE_ROOT_CA_FILE` | File DER của root Apple | mặc định `apps/api/deploy/apple/AppleRootCA-G3.cer` (đã nằm trong image) |
@@ -228,8 +228,9 @@ app khi `Production`). Mỗi `notificationUUID` được áp dụng đúng một
 App gửi giao dịch đã ký tới `POST /v1/billing/verify` sau khi mua hoặc khôi phục, và nên đặt `appAccountToken` là id
 người dùng của API khi mua.
 
-Lưu ý: verifier Production từ chối giao dịch Sandbox (TestFlight, App Review) bằng `400`. Khi cần thử bằng Sandbox, chạy
-API với `APPSTORE_ENVIRONMENT=Sandbox`.
+API chạy một lúc cả hai môi trường (`APPSTORE_ENVIRONMENTS=Sandbox,Production`): giao dịch TestFlight và App Review là
+Sandbox, giao dịch trên store là Production. `appAccountToken` của giao dịch phải trùng id người dùng đang đăng nhập, nếu
+không `POST /v1/billing/verify` trả `400`. Family Sharing chưa được hỗ trợ ở bản đầu.
 
 ## 14. Cập nhật phiên bản
 

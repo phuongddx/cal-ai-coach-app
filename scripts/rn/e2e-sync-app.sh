@@ -106,7 +106,7 @@ api_up() {
     cd "$ROOT/apps/api"
     DATABASE_URL="postgres://coachcal_api@127.0.0.1:5433/coachcal" PORT=8787 AUTH_DEV_TOKENS=1 VLM_PROVIDER=fixture \
       AUTH_JWT_SECRET="$(openssl rand -hex 32)" AUTH_ENCRYPTION_KEY="$(openssl rand -hex 32)" \
-      APPSTORE_ENVIRONMENT=Sandbox OTP_SENDER=log \
+      APPSTORE_ENVIRONMENTS=Sandbox OTP_SENDER=log \
       nohup npx tsx src/index.ts >>"$LOG_DIR/api-dev.log" 2>&1 &
     echo $! >"$LOG_DIR/api-dev.pid"
   )

@@ -2,17 +2,17 @@
  * The Hono app, built without a listener so tests can drive it with `app.request(...)` and
  * `index.ts` can serve it.
  *
- * Deps are injected (database, session service, providers, mail sender, App Store verifier) so tests run
+ * Deps are injected (database, session service, providers, mail sender, App Store verifiers) so tests run
  * against the real SQL functions with stub providers. Every route except /health, /v1/auth/* sign-in
  * routes and /webhooks/appstore sits behind `requireUser`.
  */
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 
-import type { SignedDataVerifier } from '@apple/app-store-server-library';
 import { registerAuthRoutes, type AuthDeps } from './auth/routes';
 import type { TokenMap } from './auth/devTokens';
 import { registerAppStoreWebhook } from './billing/appstoreWebhook';
+import type { AppStoreVerifiers } from './billing/verifier';
 import { registerBillingVerify } from './billing/verify';
 import type { CascadeTiers } from './grounding/cascade';
 import { preflight } from './http';
@@ -23,7 +23,7 @@ import { registerSyncRoutes } from './sync';
 export type AppDeps = {
   auth: AuthDeps;
   /** Verifies App Store signed data (notifications and transactions); built from APPSTORE_* in bootstrap. */
-  verifier: SignedDataVerifier;
+  verifiers: AppStoreVerifiers;
   /** Test seam: the dev-token map (honoured only while AUTH_DEV_TOKENS=1). */
   tokens?: TokenMap;
   /** Test seam: substitutes the grounding tiers of the scan routes. */
@@ -41,8 +41,8 @@ export function createApp(deps: AppDeps) {
   registerAuthRoutes(app, deps.auth, guard);
   registerSyncRoutes(app, { db }, guard);
   registerScanRoutes(app, { db, tiers: deps.tiers }, guard);
-  registerAppStoreWebhook(app, { db, verifier: deps.verifier });
-  registerBillingVerify(app, { db, verifier: deps.verifier }, guard);
+  registerAppStoreWebhook(app, { db, verifiers: deps.verifiers });
+  registerBillingVerify(app, { db, verifiers: deps.verifiers }, guard);
 
   app.notFound((c) => c.json({ error: { code: 'VALIDATION_ERROR', details: ['route'] } }, 404));
 

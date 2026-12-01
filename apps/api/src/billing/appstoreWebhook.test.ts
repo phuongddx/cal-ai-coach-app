@@ -1,7 +1,5 @@
-import { Environment } from '@apple/app-store-server-library';
-
 import { getEntitlementState } from '../entitlement';
-import { createTestCa, signedNotification, transactionPayload, type TestCa } from '../testing/appstoreJws';
+import { createTestCa, renewalInfoPayload, signedNotification, transactionPayload, type TestCa } from '../testing/appstoreJws';
 import { describeSql, type Harness } from '../testing/sqlHarness';
 
 const DAY = 86_400_000;
@@ -163,6 +161,99 @@ describeSql(
       expect((await h.db.withUser(userId, (query) => getEntitlementState(query))).tier).toBe('premium');
     });
 
+    describe('DID_FAIL_TO_RENEW keeps access until the end of the period', () => {
+      const entitlementOf = (h: Harness, userId: string) => h.db.withUser(userId, (query) => getEntitlementState(query));
+
+      it('keeps the entitlement active to the transaction expiry when no renewal info comes', async () => {
+        const h = harness();
+        const { oti, uuid } = fresh(h);
+        const { userId } = await h.newUser();
+        const now = Date.now();
+        const expiresDate = now + 3 * DAY;
+        const tx = () => transactionPayload({ originalTransactionId: oti, expiresDate, appAccountToken: userId });
+        await send(h, await signedNotification(ca, { uuid: uuid(), type: 'SUBSCRIBED', signedDate: now, transaction: tx() }));
+        const res = await send(h, await signedNotification(ca, { uuid: uuid(), type: 'DID_FAIL_TO_RENEW', signedDate: now + 1000, transaction: tx() }));
+        expect(await res.json()).toEqual({ received: true, applied: true });
+        const [row] = await rows(h, oti);
+        expect(row).toMatchObject({ active: true });
+        expect(row?.expires_at?.getTime()).toBe(expiresDate);
+        expect((await entitlementOf(h, userId)).tier).toBe('premium');
+      });
+
+      it('extends access to a later gracePeriodExpiresDate from the verified renewal info', async () => {
+        const h = harness();
+        const { oti, uuid } = fresh(h);
+        const { userId } = await h.newUser();
+        const now = Date.now();
+        const grace = now + 16 * DAY;
+        await send(
+          h,
+          await signedNotification(ca, {
+            uuid: uuid(),
+            type: 'DID_FAIL_TO_RENEW',
+            subtype: 'GRACE_PERIOD',
+            signedDate: now,
+            transaction: transactionPayload({ originalTransactionId: oti, expiresDate: now + DAY, appAccountToken: userId }),
+            renewal: renewalInfoPayload({ gracePeriodExpiresDate: grace }),
+          }),
+        );
+        const [row] = await rows(h, oti);
+        expect(row).toMatchObject({ active: true, user_id: userId });
+        expect(row?.expires_at?.getTime()).toBe(grace);
+      });
+
+      it('falls back to the transaction expiry (never a 500) when the renewal info does not verify', async () => {
+        const h = harness();
+        const { oti, uuid } = fresh(h);
+        const { userId } = await h.newUser();
+        const now = Date.now();
+        const res = await send(
+          h,
+          await signedNotification(ca, {
+            uuid: uuid(),
+            type: 'DID_FAIL_TO_RENEW',
+            subtype: 'GRACE_PERIOD',
+            signedDate: now,
+            transaction: transactionPayload({ originalTransactionId: oti, expiresDate: now + DAY, appAccountToken: userId }),
+            renewal: renewalInfoPayload({ gracePeriodExpiresDate: now + 16 * DAY }),
+            renewalFromOtherCa: true,
+          }),
+        );
+        expect(res.status).toBe(200);
+        const [row] = await rows(h, oti);
+        expect(row).toMatchObject({ active: true });
+        expect(row?.expires_at?.getTime()).toBe(now + DAY);
+      });
+
+      it('GRACE_PERIOD_EXPIRED revokes, as a notification type and as the subtype of DID_FAIL_TO_RENEW', async () => {
+        const h = harness();
+        const { oti, uuid } = fresh(h);
+        const { userId } = await h.newUser();
+        const now = Date.now();
+        const tx = () => transactionPayload({ originalTransactionId: oti, expiresDate: now + DAY, appAccountToken: userId });
+        await send(h, await signedNotification(ca, { uuid: uuid(), type: 'DID_FAIL_TO_RENEW', subtype: 'GRACE_PERIOD', signedDate: now, transaction: tx() }));
+        expect((await rows(h, oti))[0]).toMatchObject({ active: true });
+        await send(h, await signedNotification(ca, { uuid: uuid(), type: 'GRACE_PERIOD_EXPIRED', signedDate: now + 1000, transaction: tx() }));
+        expect((await rows(h, oti))[0]).toMatchObject({ active: false });
+        await send(h, await signedNotification(ca, { uuid: uuid(), type: 'DID_RENEW', subtype: 'BILLING_RECOVERY', signedDate: now + 2000, transaction: tx() }));
+        expect((await rows(h, oti))[0]).toMatchObject({ active: true });
+        await send(h, await signedNotification(ca, { uuid: uuid(), type: 'DID_FAIL_TO_RENEW', subtype: 'GRACE_PERIOD_EXPIRED', signedDate: now + 3000, transaction: tx() }));
+        expect((await rows(h, oti))[0]).toMatchObject({ active: false });
+        expect((await entitlementOf(h, userId)).active).toBe(false);
+      });
+
+      it('EXPIRED after a failed renewal ends access', async () => {
+        const h = harness();
+        const { oti, uuid } = fresh(h);
+        const { userId } = await h.newUser();
+        const now = Date.now();
+        const tx = () => transactionPayload({ originalTransactionId: oti, expiresDate: now + DAY, appAccountToken: userId });
+        await send(h, await signedNotification(ca, { uuid: uuid(), type: 'DID_FAIL_TO_RENEW', signedDate: now, transaction: tx() }));
+        await send(h, await signedNotification(ca, { uuid: uuid(), type: 'EXPIRED', subtype: 'BILLING_RETRY', signedDate: now + 1000, transaction: tx() }));
+        expect((await rows(h, oti))[0]).toMatchObject({ active: false });
+      });
+    });
+
     it('a ledger-only notification is recorded and changes nothing', async () => {
       const h = harness();
       const { oti, uuid } = fresh(h);
@@ -247,5 +338,5 @@ describeSql(
       }
     });
   },
-  () => ({ verifier: ca.verifier(Environment.SANDBOX) }),
+  () => ({ verifiers: ca.verifiers(['Sandbox']) }),
 );

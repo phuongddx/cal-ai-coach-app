@@ -26,9 +26,15 @@ export interface GoogleConfig extends ProviderConfig {
   redirectUri: string;
 }
 
+export type AppStoreEnvironmentName = 'Sandbox' | 'Production';
+
 export interface AppStoreConfig {
-  /** Sandbox or Production only: Xcode and LocalTesting skip the signature check in the library. */
-  environment: 'Sandbox' | 'Production';
+  /**
+   * The environments this API accepts, one verifier each. Sandbox and Production only: Xcode and
+   * LocalTesting skip the signature check in the library. TestFlight and App Review buy in the
+   * Sandbox, so a store build needs both.
+   */
+  environments: AppStoreEnvironmentName[];
   bundleId: string;
   /** The App Store Connect Apple ID of the app; the library requires it in Production. */
   appAppleId: number | undefined;
@@ -78,11 +84,18 @@ const DEFAULT_BUNDLE_ID = 'com.nextlabs.coachcal';
 const DEFAULT_ROOT_CA_FILE = join(__dirname, '..', 'deploy', 'apple', 'AppleRootCA-G3.cer');
 
 function appStoreConfig(env: Env): AppStoreConfig {
-  const environment = required(env, 'APPSTORE_ENVIRONMENT');
-  // The library skips every check for Xcode and LocalTesting: a server that accepted them would
-  // accept forged purchases. Messages name the variable, never the value.
-  if (environment !== 'Sandbox' && environment !== 'Production') {
-    throw new ConfigError('APPSTORE_ENVIRONMENT must be Sandbox or Production');
+  // APPSTORE_ENVIRONMENTS is a comma list; the singular APPSTORE_ENVIRONMENT stays as an alias
+  // for one environment. The plural wins when both are set. Messages name the variable, never the value.
+  const name = env['APPSTORE_ENVIRONMENTS']?.trim() ? 'APPSTORE_ENVIRONMENTS' : 'APPSTORE_ENVIRONMENT';
+  const raw = required(env, name);
+  const environments: AppStoreEnvironmentName[] = [];
+  for (const item of raw.split(',').map((part) => part.trim())) {
+    // The library skips every check for Xcode and LocalTesting: a server that accepted them would
+    // accept forged purchases.
+    if (item !== 'Sandbox' && item !== 'Production') {
+      throw new ConfigError(`${name} must list only Sandbox and Production, comma separated`);
+    }
+    if (!environments.includes(item)) environments.push(item);
   }
   let appAppleId: number | undefined;
   const appleIdRaw = env['APPSTORE_APP_APPLE_ID']?.trim();
@@ -92,15 +105,15 @@ function appStoreConfig(env: Env): AppStoreConfig {
       throw new ConfigError('APPSTORE_APP_APPLE_ID must be a positive integer');
     }
   }
-  if (environment === 'Production' && appAppleId === undefined) {
-    throw new ConfigError('APPSTORE_APP_APPLE_ID is required when APPSTORE_ENVIRONMENT is Production');
+  if (environments.includes('Production') && appAppleId === undefined) {
+    throw new ConfigError(`APPSTORE_APP_APPLE_ID is required when ${name} lists Production`);
   }
   const onlineRaw = env['APPSTORE_ONLINE_CHECKS']?.trim();
   if (onlineRaw !== undefined && onlineRaw !== '' && onlineRaw !== '0' && onlineRaw !== '1') {
     throw new ConfigError('APPSTORE_ONLINE_CHECKS must be 0 or 1');
   }
   return {
-    environment,
+    environments,
     bundleId: env['APPSTORE_BUNDLE_ID']?.trim() || DEFAULT_BUNDLE_ID,
     appAppleId,
     onlineChecks: onlineRaw !== '0',

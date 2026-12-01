@@ -60,7 +60,7 @@ describe('startup configuration', () => {
   });
   it('reads the App Store settings with the bundle id, online checks and root file defaulted', () => {
     const { appstore } = loadConfig({ ...base });
-    expect(appstore.environment).toBe('Sandbox');
+    expect(appstore.environments).toEqual(['Sandbox']);
     expect(appstore.bundleId).toBe('com.nextlabs.coachcal');
     expect(appstore.onlineChecks).toBe(true);
     expect(appstore.appAppleId).toBeUndefined();
@@ -75,23 +75,38 @@ describe('startup configuration', () => {
     expect(custom).toMatchObject({ bundleId: 'com.example.app', onlineChecks: false, rootCaFile: '/etc/root.cer', appAppleId: 1234567890 });
   });
 
-  it.each(['Xcode', 'LocalTesting', 'sandbox', ''])(
-    'refuses APPSTORE_ENVIRONMENT %j without echoing it, because the library skips verification there',
+  it.each(['Xcode', 'LocalTesting', 'sandbox', 'Sandbox,Xcode', 'Sandbox,,Production', 'Sandbox;Production'])(
+    'refuses APPSTORE_ENVIRONMENTS %j without echoing it, because the library skips verification in Xcode and LocalTesting',
     (value) => {
       try {
-        loadConfig({ ...base, APPSTORE_ENVIRONMENT: value });
+        loadConfig({ ...base, APPSTORE_ENVIRONMENTS: value, APPSTORE_APP_APPLE_ID: '42' });
         throw new Error('expected a ConfigError');
       } catch (error) {
         expect(error).toBeInstanceOf(ConfigError);
-        expect((error as Error).message).toContain('APPSTORE_ENVIRONMENT');
-        if (value) expect((error as Error).message).not.toContain(value);
+        expect((error as Error).message).toContain('APPSTORE_ENVIRONMENTS');
+        expect((error as Error).message).not.toContain(value);
       }
     },
   );
 
+  it('reads a comma list of environments, trims, drops duplicates, and keeps the singular name as an alias', () => {
+    const both = { ...base, APPSTORE_APP_APPLE_ID: '42' };
+    expect(loadConfig({ ...both, APPSTORE_ENVIRONMENTS: 'Sandbox, Production' }).appstore.environments).toEqual(['Sandbox', 'Production']);
+    expect(loadConfig({ ...both, APPSTORE_ENVIRONMENTS: 'Production,Sandbox,Production' }).appstore.environments).toEqual(['Production', 'Sandbox']);
+    expect(loadConfig({ ...both, APPSTORE_ENVIRONMENT: 'Production' }).appstore.environments).toEqual(['Production']);
+    expect(loadConfig(base).appstore.environments).toEqual(['Sandbox']);
+    // The plural wins when both are set.
+    expect(loadConfig({ ...both, APPSTORE_ENVIRONMENTS: 'Sandbox', APPSTORE_ENVIRONMENT: 'Production' }).appstore.environments).toEqual(['Sandbox']);
+  });
+
+  it('refuses the singular alias with an unknown environment, naming that variable', () => {
+    expect(() => loadConfig({ ...base, APPSTORE_ENVIRONMENT: 'Xcode' })).toThrow('APPSTORE_ENVIRONMENT must');
+  });
+
   it('requires the App Store Connect Apple ID in Production and a valid one when given', () => {
     expect(() => loadConfig({ ...base, APPSTORE_ENVIRONMENT: 'Production' })).toThrow('APPSTORE_APP_APPLE_ID');
-    expect(loadConfig({ ...base, APPSTORE_ENVIRONMENT: 'Production', APPSTORE_APP_APPLE_ID: '42' }).appstore.environment).toBe('Production');
+    expect(() => loadConfig({ ...base, APPSTORE_ENVIRONMENTS: 'Sandbox,Production' })).toThrow('APPSTORE_APP_APPLE_ID');
+    expect(loadConfig({ ...base, APPSTORE_ENVIRONMENT: 'Production', APPSTORE_APP_APPLE_ID: '42' }).appstore.environments).toEqual(['Production']);
     expect(() => loadConfig({ ...base, APPSTORE_APP_APPLE_ID: 'abc' })).toThrow('APPSTORE_APP_APPLE_ID');
     expect(() => loadConfig({ ...base, APPSTORE_APP_APPLE_ID: '-1' })).toThrow('APPSTORE_APP_APPLE_ID');
   });
