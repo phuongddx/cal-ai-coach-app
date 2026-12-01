@@ -2,8 +2,7 @@
 # Flow ember-u-113 — the U-113 evidence: the Analyzing screen of a barcode scan (Ember frame 120
 # `a-barcode-nostages`; parity row SC-03, unit U-113).
 #
-# State: the seeded Today of the workflow (the demo persona is on the store; this flow never wipes and never
-# installs). The scan runs on the fixture: --ccFixtureCapture with --ccScanScenario 200 (the golden 200 answers
+# State: a freshly seeded Today (the flow wipes the app's data and re-seeds the demo persona; it never installs). The scan runs on the fixture: --ccFixtureCapture with --ccScanScenario 200 (the golden 200 answers
 # every request kind with the same item, "chicken-rice", 464 kcal) and --ccScanDelayMs 40000, which holds the
 # answer at the API seam so Analyzing stays up for the two pictures (light, then dark).
 #
@@ -75,7 +74,7 @@ trace_dump() {
   if grep -qF -- "$BARCODE_TITLE" "$DUMP_FILE"; then TRACE_PHASE="barcode-analyzing"
   elif grep -qF -- "Reading your plate" "$DUMP_FILE"; then TRACE_PHASE="photo-analyzing"
   elif grep -qF -- "464 kcal" "$DUMP_FILE" || grep -qF -- "Review needed" "$DUMP_FILE"; then TRACE_PHASE="review"
-  elif grep -qF -- "Pick a barcode photo" "$DUMP_FILE" || grep -qF -- "Fit the whole plate in the frame" "$DUMP_FILE"; then TRACE_PHASE="viewfinder"
+  elif grep -qF -- "Take photo" "$DUMP_FILE"; then TRACE_PHASE="viewfinder"
   else TRACE_PHASE="other"; fi
   n="$(ui_labels | wc -l | tr -d ' ')"
   first="$(ui_labels | cut -f1 | awk '!seen[$0]++' | head -12 | paste -sd'|' - | cut -c1-230)"
@@ -86,16 +85,34 @@ step "setup: the workflow's seeded Today, light, contrast off"
 sim_boot
 sim_appearance light
 xcrun simctl ui "$UDID" increase_contrast disabled >/dev/null 2>&1 || true
-app_open "Today" 150 --ccFixtureCapture --ccScanScenario 200 --ccScanDelayMs 40000
-wait_for_text "Spaghetti Bolognese" 30 || bad "the workflow's demo persona is not on Today"
+# The demo persona seeds once and its meals date at the seed moment, so a run past midnight finds Today empty
+# (found by the U-110 run of 2026-12-02). The flow re-seeds the way ember-u-110.sh does: wipe, the shell launch,
+# the seed deep link; then Today holds today's meals.
+app_open "Track calories with a photo" 150 --ccFreshStart || bad "the wiped launch did not reach the gate"
+app_open "Today" 120 --ccSeedNoTargets
+link "coachcal:///?seed=1" "Today" 25
+wait_for_text "Spaghetti Bolognese" 30 || bad "the demo persona was not re-seeded"
+app_open "Today" 120 --ccFixtureCapture --ccScanScenario 200 --ccScanDelayMs 40000
 
 step "SC-03: the Barcode chip, then the library circle (a barcode request on the fixture)"
 open_scan_flow || bad "the capture screen did not mount"
 tap_label_xy "Barcode" || bad "the Barcode chip did not tap"
-if ! peek_text "Pick a barcode photo" 8; then
-  echo "  note: the barcode canvas is not on screen yet — tapping the Barcode chip once more"
+# In barcode mode the viewfinder drops the plate guidance and draws the picker canvas, whose accessibility label is
+# "Choose from library" (the text "Pick a barcode photo" is merged into it): the guidance text going away is the proof.
+barcode_mode_on() {
+  local deadline=$((SECONDS + ${1:-8}))
+  while (( SECONDS < deadline )); do
+    if ui_dump >/dev/null && ! grep -qF -- "Fit the whole plate in the frame" "$DUMP_FILE" && grep -qF -- "Choose from library" "$DUMP_FILE"; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+if barcode_mode_on 8; then
+  ok "the viewfinder is in barcode mode (the plate guidance is gone)"
+else
+  echo "  note: still the plate guidance — tapping the Barcode chip once more"
   tap_label_xy "Barcode" || true
-  require_text "Pick a barcode photo" 10
+  barcode_mode_on 10 && ok "the viewfinder is in barcode mode (the plate guidance is gone)" || bad "the viewfinder did not switch to barcode mode"
 fi
 sc03_t0=$SECONDS
 tap_label_xy "Choose from library" || bad "the library circle did not tap"
