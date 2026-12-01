@@ -9,7 +9,7 @@
 //      evidence that exists for every done or partial row, a reason for every partial, not-done or n/a row.
 //   2. Every file in docs/rn-migration/swift-inventory.tsv maps to a parity row that exists, and, while
 //      native/ still exists, every file under native/ is inventoried.
-//   3. packages/api-contract/golden and supabase/functions/tests/golden hold the same bytes while both exist.
+//   3. Every golden the legacy Supabase copy and packages/api-contract/golden both hold is the same bytes.
 //   4. No Supabase client, URL or env name in the code of apps/ and packages/.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -97,14 +97,14 @@ if (!existsSync(INVENTORY_TSV)) {
   }
 }
 
-// 3. golden drift
+// 3. golden drift: the new stack is the source of truth. A golden both copies hold must be the
+// same bytes; a golden only the new stack ships (the App Store billing contracts) or only the
+// legacy stack keeps (the RevenueCat webhook) is not a drift.
 const goldenDirs = [join(ROOT, 'packages', 'api-contract', 'golden'), join(ROOT, 'supabase', 'functions', 'tests', 'golden')].filter(existsSync);
 if (goldenDirs.length === 2) {
-  const names = (dir) => readdirSync(dir).filter((f) => f.endsWith('.golden.json')).sort();
   const [a, b] = goldenDirs;
-  const [na, nb] = [names(a), names(b)];
-  if (na.join() !== nb.join()) fail(`golden fixture sets differ: ${na.join()} vs ${nb.join()}`);
-  for (const name of na.filter((n) => nb.includes(n))) {
+  for (const name of readdirSync(b).filter((f) => f.endsWith('.golden.json')).sort()) {
+    if (!existsSync(join(a, name))) continue;
     if (!readFileSync(join(a, name)).equals(readFileSync(join(b, name)))) fail(`golden fixture differs: ${name}`);
   }
 }
