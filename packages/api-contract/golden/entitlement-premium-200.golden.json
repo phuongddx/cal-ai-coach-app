@@ -1,0 +1,8 @@
+{
+  "entitlement": {
+    "tier": "premium",
+    "active": true,
+    "expiresAt": "2027-01-01T00:00:00.000Z"
+  },
+  "quota": null
+}
