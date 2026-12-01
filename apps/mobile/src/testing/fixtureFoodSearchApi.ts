@@ -8,7 +8,7 @@ import type { GroundedFood } from '@coachcal/api-contract';
 
 import type { FoodSearchAnswer, FoodSearchApi } from '../data/api/foodSearchClient';
 
-/** The table the brief fixes; `fiberG` is required by the strict Per100g contract. */
+/** The table the brief fixes; `fiberG` is required by the strict Per100g contract. `yogurt` carries the FatSecret attribution case (U-110 amendment). */
 const TABLE: Record<string, GroundedFood> = {
   chicken: {
     source: 'fdc',
@@ -19,6 +19,11 @@ const TABLE: Record<string, GroundedFood> = {
     source: 'off',
     cacheKey: 'off:search:rice',
     per100g: { kcal: 130, proteinG: 2.7, carbsG: 28, fatG: 0.3, fiberG: 0.4 },
+  },
+  yogurt: {
+    source: 'fatsecret',
+    cacheKey: 'fatsecret:search:yogurt',
+    per100g: { kcal: 61, proteinG: 3.5, carbsG: 4.7, fatG: 3.3, fiberG: 0 },
   },
 };
 

@@ -314,6 +314,12 @@ describe('U-110: "Search for this item" on a Review-needed item, through the foo
     per100g: { kcal: 130, proteinG: 2.7, carbsG: 28, fatG: 0.3, fiberG: 0.4 },
   };
 
+  const FATSECRET_GROUNDED: GroundedFood = {
+    source: 'fatsecret',
+    cacheKey: 'fatsecret:search:yogurt',
+    per100g: { kcal: 61, proteinG: 3.5, carbsG: 4.7, fatG: 3.3, fiberG: 0 },
+  };
+
   const renderPickerWithSearch =
     (onSearch?: (query: string) => Promise<GroundedFood | null>): ReviewPickerRender =>
     ({ onPick, onDismiss, query }) => (
@@ -463,6 +469,51 @@ describe('U-110: "Search for this item" on a Review-needed item, through the foo
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(screen.queryByTestId('search.serverRow')).not.toBeOnTheScreen();
+  });
+
+  it('a review item grounded from fatsecret carries the "Powered by fatsecret" attribution line', async () => {
+    const model = makeModel({ api: new GateApi() });
+    model.receive({
+      scanId: 'aa000000-0000-4000-8000-00000000aa03',
+      kind: 'photo',
+      items: [
+        { ...item({ label: 'greek-yogurt', grams: 200, per100gKcal: 61, confidence: 0.9, hiddenFatLikely: false, unresolved: false }), source: 'fatsecret' },
+      ],
+      mealKcal: 122,
+      scanConfidence: 0.9,
+      note: null,
+    });
+    await render(<ReviewSheetView model={model} onClose={() => {}} />);
+    expect(screen.getByTestId('scan.attributionFatSecret')).toBeOnTheScreen();
+    expect(screen.getByText('Powered by fatsecret')).toBeOnTheScreen();
+  });
+
+  it('the review card holds no attribution line for the other sources (cache)', async () => {
+    await render(<ReviewSheetView model={unresolvedModel()} onClose={() => {}} />);
+    expect(screen.queryByTestId('scan.attributionFatSecret')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Powered by fatsecret')).not.toBeOnTheScreen();
+  });
+
+  it('the server row of a fatsecret answer carries the attribution line, an fdc answer does not', async () => {
+    const search = jest.fn((query: string) => Promise.resolve(query === 'yogurt' ? FATSECRET_GROUNDED : CHICKEN_GROUNDED));
+    const model = unresolvedModel();
+    await render(<ReviewSheetView model={model} onClose={() => {}} renderPicker={renderPickerWithSearch(search)} />);
+    await userEvent.press(screen.getByTestId('scan.review.searchForItem.0'));
+    const field = await screen.findByPlaceholderText('Search foods');
+
+    await act(async () => {
+      fireEvent.changeText(field, 'yogurt');
+    });
+    expect(await screen.findByTestId('search.serverRow')).toBeOnTheScreen();
+    expect(screen.getByTestId('foodSearch.attributionFatSecret')).toBeOnTheScreen();
+    expect(screen.getByText('Powered by fatsecret')).toBeOnTheScreen();
+
+    await act(async () => {
+      fireEvent.changeText(field, 'chicken');
+    });
+    await waitFor(() => expect(screen.getByText('165 kcal · 31g protein · 100g · FoodData Central')).toBeOnTheScreen());
+    expect(screen.queryByTestId('foodSearch.attributionFatSecret')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Powered by fatsecret')).not.toBeOnTheScreen();
   });
 
   it('the answer of an earlier query is dropped when a newer one has taken over', async () => {

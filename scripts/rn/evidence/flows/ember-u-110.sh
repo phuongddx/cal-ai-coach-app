@@ -24,6 +24,7 @@
 #   SC-04  u110-review-light         frame 04  the review with the row (light)
 #   SC-04  u110-review-dark          frame 04  the review with the row (dark)
 #   SC-04  u110-picker-open          —         the picker on the seeded label (no server row)
+#   SC-04  u110-picker-fatsecret     —         the fatsecret row with "Powered by fatsecret"
 #   SC-04  u110-picker-server-row    —         the grounded row above the local rows
 #   SC-04  u110-review-resolved      —         after the pick: resolved, 320 g kept, 464 -> 528
 #
@@ -60,10 +61,14 @@ peek_text() {
 }
 
 # The AXValue of the search field (its AXLabel is the placeholder "Search
-# foods"): what the picker actually holds as the query.
+# foods"): what the picker actually holds as the query. An EMPTY field
+# reports the placeholder as its AXValue, so the placeholder normalizes to "".
 query_value() {
   ui_dump >/dev/null || return 1
-  jq -r '.. | objects | select(.AXLabel? == "Search foods") | (.AXValue // "")' "$DUMP_FILE" 2>/dev/null | head -1
+  local v
+  v="$(jq -r '.. | objects | select(.AXLabel? == "Search foods") | (.AXValue // "")' "$DUMP_FILE" 2>/dev/null | head -1)"
+  [ "$v" = "Search foods" ] && v=""
+  printf '%s' "$v"
 }
 
 # The shutter of the viewfinder: label, then the frame of the label (the
@@ -138,39 +143,83 @@ tap_menu_item() {
   tap_xy "${c% *}" "${c#* }"
 }
 
-# The seeded label is in the field when the picker opens: empty it with the
-# field's own menu and type the new query over it. The long press must land ON
-# the seeded text (its left edge) — over the empty right half of the field iOS
-# offers only "Paste" and no "Select All".
-type_query() {
-  local text="$1" fx fy value
+# The cursor lands where the field is tapped: the FAR RIGHT EDGE pins it to
+# the end of the text (iOS clamps a past-the-end tap), so the delete key
+# always eats the last character. Never re-tap the center mid-sweep — that
+# moves the cursor into the word and cuts it in half.
+tap_field_end() {
+  local c
   ui_dump >/dev/null || return 1
-  fx="$(jq -r '[.. | objects | select(.AXLabel? == "Search foods" and (.AXValue? // "") != "") | .frame][0] | "\(.x + 30) \(.y + .height / 2)"' "$DUMP_FILE" 2>/dev/null)" || { bad "the search field frame is not in the tree"; return 1; }
-  fy="${fx#* }"; fx="${fx% *}"
-  tap_xy "$fx" "$fy" || { bad "the search field did not tap"; return 1; }
+  c="$(jq -r '[.. | objects | select(.AXLabel? == "Search foods") | .frame][0] | "\(.x + .width - 8) \(.y + .height / 2)"' "$DUMP_FILE" 2>/dev/null)" || return 1
+  tap_xy "${c% *}" "${c#* }"
+}
+
+# The seeded label (or the previous query) is emptied with a HELD BACKSPACE
+# (`axe key 42`, HID keycode, --duration): the field is tapped at its far
+# right edge so the caret sits at the end, and the held key eats the tail
+# continuously (~6 characters a second) until the AXValue reads empty. No
+# text menu, no selection, no on-screen key activation — deterministic.
+clear_field() {
+  local value i
+  tap_field_end || { bad "the search field frame is not in the tree"; return 1; }
   sleep 1
-  if axe tap -x "$fx" -y "$fy" --hold 1 --udid "$UDID" >/dev/null 2>&1; then
-    ok "long-pressed the seeded text at ($fx, $fy)"
-  else
-    echo "  note: the long press did not land — trying the double-tap route"
-    axe tap -x "$fx" -y "$fy" --count 2 --udid "$UDID" >/dev/null 2>&1 || true
-  fi
-  sleep 1
-  if ! tap_menu_item "Select All"; then
-    echo "  note: no 'Select All' menu yet — a second long press on the text"
-    axe tap -x "$fx" -y "$fy" --hold 1.5 --udid "$UDID" >/dev/null 2>&1 || true
+  value="$(query_value)"
+  [ -n "$value" ] || return 0
+  echo "  clearing '$value' with a held backspace"
+  for i in 1 2 3; do
+    axe key 42 --duration 5 --udid "$UDID" >/dev/null 2>&1 || { bad "the backspace hold failed"; return 1; }
     sleep 1
-    tap_menu_item "Select All" || { bad "no 'Select All' in the field menu"; return 1; }
-  fi
-  sleep 0.5
-  if printf '%s' "$text" | axe type --stdin --udid "$UDID" >/dev/null 2>&1; then
-    ok "typed: $text"
-  else
-    bad "axe type failed for $text"
+    value="$(query_value)"
+    [ -z "$value" ] && break
+  done
+  if [ -n "$value" ]; then
+    bad "the field did not empty (holds: $value)"
     return 1
   fi
-  value="$(query_value)"
-  echo "  the field holds: ${value:-<unreadable>}"
+  ok "the field is empty"
+}
+
+# Empty the field and type the query over it; the field's AXValue must read
+# the query exactly. The delete sweep is the first route; when it fails, the
+# field is blurred and re-focused (the Select All menu answers there) and the
+# whole thing is retried — the AXValue is the judge of every attempt.
+type_query() {
+  local text="$1" value attempt c
+  for attempt in 1 2 3; do
+    tap_field_end || { bad "the search field frame is not in the tree"; return 1; }
+    sleep 1
+    if ! clear_field; then
+      echo "  note: attempt $attempt — the sweep failed, taking the Select All route"
+      c="$(ui_dump >/dev/null && jq -r '[.. | objects | select(.AXLabel == "Add to Lunch") | .frame][0] | "\(.x + .width / 2) \(.y + .height / 2)"' "$DUMP_FILE" 2>/dev/null)" || c=""
+      if [ -n "$c" ]; then
+        tap_xy "${c% *}" "${c#* }" || true
+        sleep 1
+      fi
+      tap_field_end || true
+      sleep 1
+      c="$(ui_dump >/dev/null && jq -r '[.. | objects | select(.AXLabel? == "Search foods") | .frame][0] | "\(.x + 30) \(.y + .height / 2)"' "$DUMP_FILE" 2>/dev/null)" || c=""
+      if [ -n "$c" ]; then
+        axe tap -x "${c% *}" -y "${c#* }" --hold 1 --udid "$UDID" >/dev/null 2>&1 || true
+        sleep 1
+        tap_menu_item "Select All" || echo "  note: no Select All menu on attempt $attempt"
+        sleep 0.5
+      fi
+    fi
+    if printf '%s' "$text" | axe type --stdin --udid "$UDID" >/dev/null 2>&1; then
+      ok "typed: $text"
+    else
+      bad "axe type failed for $text"
+      return 1
+    fi
+    value="$(query_value)"
+    if [ "$value" = "$text" ]; then
+      echo "  the field holds: $value"
+      return 0
+    fi
+    echo "  note: attempt $attempt left the field holding '${value:-<unreadable>}' — clearing and typing again"
+  done
+  bad "the field never held '$text'"
+  return 1
 }
 
 # The grams of the open item: the editor's accessibility value reads "320
@@ -201,12 +250,19 @@ expect_review_row() {
 
 # ---- Phase A: light — the review with the row (frame 04) -------------------
 
-step "setup: the workflow's seeded Today, light, the unresolved scenario"
+step "setup: a fresh persona (today-dated meals), light, contrast off"
 sim_boot
 sim_appearance light
 xcrun simctl ui "$UDID" increase_contrast disabled >/dev/null 2>&1 || true
-app_open "Today" 150 --ccFixtureCapture --ccScanScenario 200-unresolved
-wait_for_text "Spaghetti Bolognese" 30 || bad "the workflow's demo persona is not on Today"
+# The demo persona seeds once and its meals date at the seed moment, so a run
+# past midnight finds Today empty (the U-110 run of 2026-12-02 hit exactly
+# that). The flow re-seeds the way 01-first-launch's part 2 does: wipe, the
+# shell launch, the seed deep link — then Today holds today's meals.
+app_open "Track calories with a photo" 150 --ccFreshStart || bad "the wiped launch did not reach the gate"
+app_open "Today" 120 --ccSeedNoTargets
+link "coachcal:///?seed=1" "Today" 25
+wait_for_text "Spaghetti Bolognese" 30 || bad "the demo persona was not re-seeded"
+app_open "Today" 120 --ccFixtureCapture --ccScanScenario 200-unresolved
 
 step "SC-04: the review with the unresolved item, its Low pill and the new row (light, frame 04)"
 open_scan_flow || bad "the capture screen did not mount (light phase)"
@@ -265,8 +321,37 @@ else
   ui_labels | cut -f1 | head -20 | sed 's/^/    label: /'
 fi
 
-# Walk 2: open again, type over the seeded label, the grounded row appears.
+# Walk 2: the FatSecret attribution case — a separate picker open so no query
+# is ever typed over another typed query (the one transition the harness's
+# keyboard routes do not survive: the delete key and the Select All menu are
+# only dependable on a freshly opened picker). Closed without a pick.
 tap_label "Search for this item" || bad "Search for this item did not tap (walk 2)"
+require_text "Search foods" 15
+sleep 1
+type_query "yogurt" || bad "typing yogurt failed"
+if wait_for_text "Add food, yogurt from FatSecret" 15; then
+  if ui_dump >/dev/null && grep -qF "Powered by fatsecret" "$DUMP_FILE"; then
+    ok "the attribution line 'Powered by fatsecret' is in the tree"
+  else
+    bad "the attribution line is not in the tree for the fatsecret row"
+  fi
+  sleep 1
+  shot_u110 SC-04 u110-picker-fatsecret
+else
+  bad "the fatsecret row never appeared for yogurt"
+  ui_labels | cut -f1 | head -20 | sed 's/^/    label: /'
+fi
+tap_picker_close || bad "the picker did not close (walk 2)"
+wait_picker_gone || true
+sleep 1
+if ui_dump >/dev/null && grep -qF "464 kcal" "$DUMP_FILE" && grep -qF "chicken-rice" "$DUMP_FILE"; then
+  ok "walk 2 closed without a pick: the item is untouched (chicken-rice, 464 kcal)"
+else
+  bad "walk 2: the item changed after a close without a pick"
+fi
+
+# Walk 2b: a fresh picker (the seeded label again), the pick query.
+tap_label "Search for this item" || bad "Search for this item did not tap (walk 2b)"
 require_text "Search foods" 15
 sleep 1
 type_query "chicken" || bad "typing chicken failed"

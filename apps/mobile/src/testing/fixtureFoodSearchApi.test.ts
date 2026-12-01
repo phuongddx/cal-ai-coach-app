@@ -23,6 +23,11 @@ describe('FixtureFoodSearchApi', () => {
     expect(answer).toMatchObject({ source: 'off', cacheKey: 'off:search:rice', per100g: { kcal: 130 } });
   });
 
+  it('yogurt grounds the fatsecret row of the table (the attribution case)', async () => {
+    const answer = await new FixtureFoodSearchApi().searchFood('yogurt');
+    expect(answer).toMatchObject({ source: 'fatsecret', cacheKey: 'fatsecret:search:yogurt', per100g: { kcal: 61 } });
+  });
+
   it('any other query is the typed not_found, never an error', async () => {
     await expect(new FixtureFoodSearchApi().searchFood('chicken-rice')).resolves.toEqual({ kind: 'not_found' });
     await expect(new FixtureFoodSearchApi().searchFood('  CHICKEN  ')).resolves.toMatchObject({ per100g: { kcal: 165 } });
