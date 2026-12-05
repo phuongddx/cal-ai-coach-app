@@ -29,7 +29,10 @@ const missTiers: CascadeTiers = {
     resolveSearch: () => Promise.resolve({ kind: 'not_found' }),
   },
   off: { resolveBarcode: () => Promise.resolve({ kind: 'not_found' }) },
-  fatsecret: { resolveBarcode: () => Promise.resolve({ kind: 'not_found' }) },
+  fatsecret: {
+    resolveBarcode: () => Promise.resolve({ kind: 'not_found' }),
+    resolveSearch: () => Promise.resolve({ kind: 'not_found' }),
+  },
 };
 
 describeSql('analyze-food e2e (SQL-backed)', (harness) => {

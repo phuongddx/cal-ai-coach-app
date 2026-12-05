@@ -1,7 +1,11 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+
 import type { GroundedFood, GroundingResult } from '@coachcal/api-contract';
 
 import { resolveBarcode as cascadeResolveBarcode, type CacheStore } from './cascade';
 import { fdcFetch, resolveBarcode as fdcResolveBarcode, resolveSearch as fdcResolveSearch } from './fdc';
+import { createFatSecretTier } from './fatsecret';
 import * as off from './off';
 
 /**
@@ -17,6 +21,12 @@ const REQUEST_TIMEOUT_MS = 30_000; // one tier request aborts after 5 s; a barco
 
 const describeFdcLive = LIVE && process.env.USDA_FDC_API_KEY ? describe : describe.skip;
 const describeOffLive = LIVE ? describe : describe.skip;
+// FatSecret needs its OAuth client id and secret, and the request must leave from an address on the
+// key's IP whitelist ("Manage API Keys"): until then every call is error 21 and the search case fails.
+// Barcode is a typed miss on the Basic edition (Premier Exclusive endpoint) and is not requested.
+const describeFatSecretLive =
+  LIVE && process.env.FATSECRET_CLIENT_ID && process.env.FATSECRET_CLIENT_SECRET ? describe : describe.skip;
+const FATSECRET_EVIDENCE = resolve(__dirname, '../../../../docs/rn-migration/evidence/BE-10/live-smoke-fatsecret.txt');
 
 interface Band {
   min: number;
@@ -66,7 +76,7 @@ function expectWithin(value: number, band: Band): void {
   expect(value).toBeLessThanOrEqual(band.max);
 }
 
-function expectGrounded(result: GroundingResult, source: 'fdc' | 'off' | 'cache'): GroundedFood {
+function expectGrounded(result: GroundingResult, source: 'fdc' | 'off' | 'fatsecret' | 'cache'): GroundedFood {
   expect(result).toHaveProperty('per100g'); // a typed miss prints the miss, never "expected true"
   if (!('per100g' in result)) throw new Error('unreachable: the assertion above already failed');
   expect(result.source).toBe(source);
@@ -162,5 +172,31 @@ describeOffLive('grounding live: Open Food Facts', () => {
     expect(result.cacheKey).toBe('barcode:3017620422003');
     expectWithin(result.per100g.kcal, { min: 520, max: 560 });
     expectWithin(result.per100g.fatG, { min: 28, max: 34 });
+  }, REQUEST_TIMEOUT_MS);
+});
+
+describeFatSecretLive('grounding live: FatSecret', () => {
+  const tier = createFatSecretTier(); // process.env and the real fetch
+  const record: string[] = [`# FatSecret live smoke, ${new Date().toISOString()}`];
+  afterAll(() => {
+    mkdirSync(dirname(FATSECRET_EVIDENCE), { recursive: true });
+    writeFileSync(FATSECRET_EVIDENCE, `${record.join('\n')}\n`);
+  });
+
+  it('fatsecret live: a search for "apple" grounds inside its plausibility band', async () => {
+    const result = expectGrounded(await tier.resolveSearch('apple'), 'fatsecret');
+    expect(result.cacheKey).toBe('search:apple');
+    expectPlausible(result, SEARCH_FOODS[0]!.band);
+    record.push(`search "apple": ${JSON.stringify(result.per100g)}`);
+  }, REQUEST_TIMEOUT_MS);
+
+  it('fatsecret live: a barcode is a typed miss without a request (Premier Exclusive)', async () => {
+    expect(await tier.resolveBarcode('037600309806')).toEqual({ kind: 'not_found' });
+    record.push('barcode 037600309806: not_found (no request, Basic edition)');
+  });
+
+  it('fatsecret live: a nonsense query is a typed miss, never kcal 0', async () => {
+    expect(await tier.resolveSearch('zzzxqqvit')).toEqual({ kind: 'not_found' });
+    record.push('search "zzzxqqvit": not_found');
   }, REQUEST_TIMEOUT_MS);
 });
