@@ -35,6 +35,9 @@ fallbacks in its findings.
 | `#onboarding` | Onboarding, 9 steps |
 | `#glance` | Widgets (small, medium, Lock Screen, ED-Safe) and Live Activity (Lock Screen, Dynamic Island, ED-Safe) |
 | `#icon` | App icon "Ember ring" |
+| `#followups` | v2.1 follow-ups: the viewfinder and the Describe sheet with no quota, the quota states, Analyzing for a barcode (frames 116 to 120) |
+
+The canvas is the Designer's v2.1.1 of 01/12/2026; `DESIGN-NOTES-v2.1.md` lists the changes of v2.1 and v2.1.1 (frames 04, 75, 76 and 77 redrawn, frames 116 to 120 added).
 
 A screen with no frame (editing a food in the diary, the export error, dark variants of onboarding
 and billing) is derived from the tokens and the patterns of the nearest frame. The unit says so in
