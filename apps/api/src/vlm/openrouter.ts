@@ -3,9 +3,10 @@ import { z } from 'zod';
 import type { VlmInput, VlmOutputLike, VlmProvider, VlmTier } from './provider';
 
 /**
- * OpenRouter VLM provider (OpenAI-compatible chat completions). Used as the
- * fallback behind Gemini (VLM_FALLBACK_PROVIDER=openrouter) or alone
- * (VLM_PROVIDER=openrouter).
+ * OpenRouter VLM provider (OpenAI-compatible chat completions). Production
+ * runs it alone (VLM_PROVIDER=openrouter, Phương 2026-12-05: Nemotron :free
+ * until there is revenue); it can also be the fallback behind Gemini
+ * (VLM_FALLBACK_PROVIDER=openrouter).
  *
  * Same contract as GeminiProvider: analyze() returns the model's JSON
  * UNVALIDATED and the caller's VlmOutputSchema.parse() stays the single

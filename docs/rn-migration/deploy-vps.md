@@ -107,13 +107,16 @@ Cần cho đăng nhập Apple (thiếu bất kỳ biến nào thì route trả 5
 
 Cần cho đăng nhập Google: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (xem mục 11).
 
-Cần cho scan: `VLM_PROVIDER=gemini`, `GEMINI_API_KEY`, `USDA_FDC_API_KEY`; tuỳ chọn `GEMINI_MODEL`,
-`GEMINI_ESCALATION_MODEL`, `FATSECRET_CLIENT_ID`, `FATSECRET_CLIENT_SECRET`, `OFF_USER_AGENT`.
-Mặc định cả hai tier là `gemini-3.6-flash` (đo 05/12/2026 trên free tier: 3.8/3.7 Flash treo quá 15 s, 3.1 Pro không có quota free).
-Dự phòng VLM: compose mặc định `VLM_FALLBACK_PROVIDER=openrouter` (Nemotron VL `:free`), cần `OPENROUTER_API_KEY`
-(`op://Work/OpenRouter API key/credential`); khi Gemini lỗi upstream (429, timeout, status lỗi) lượt scan đó
-chuyển sang OpenRouter. Bản `:free` của Gemini và Nemotron dùng ảnh để train: chỉ chấp nhận khi chưa có người
-dùng thật; có người dùng thì đổi sang model trả phí và đặt `OPENROUTER_DATA_COLLECTION=deny`.
+Cần cho scan: `VLM_PROVIDER=openrouter` (mặc định của compose), `OPENROUTER_API_KEY`
+(`op://Work/OpenRouter API key/credential`), `USDA_FDC_API_KEY`; tuỳ chọn `OPENROUTER_MODEL`,
+`OPENROUTER_ESCALATION_MODEL`, `FATSECRET_CLIENT_ID`, `FATSECRET_CLIENT_SECRET`, `OFF_USER_AGENT`.
+Từ 05/12/2026 (Phương chốt) scan chỉ dùng Nvidia Nemotron 3.5 Super VL `:free` qua OpenRouter, không có dự phòng:
+tài khoản OpenRouter chưa nạp credit nên giới hạn 20 request/phút và 50 request/ngày; lượt scan độ tin cậy thấp
+gọi model hai lần. Bản `:free` dùng ảnh để train: chỉ chấp nhận khi chưa có người dùng thật.
+Gemini để sẵn, chưa bật: khi có doanh thu thì đặt `VLM_PROVIDER=gemini`, `GEMINI_API_KEY`
+(`op://Work/Gemini API key/credential`) và chọn model trả phí qua `GEMINI_MODEL`/`GEMINI_ESCALATION_MODEL`;
+có thể giữ Nemotron làm dự phòng bằng `VLM_FALLBACK_PROVIDER=openrouter`. Lý do chưa dùng Gemini free: đo 05/12/2026,
+`gemini-3.6-flash` chỉ cho 20 request/ngày/model, 3.8/3.7 Flash treo quá 15 s, 3.1 Pro không có quota free.
 
 `USDA_FDC_API_KEY` là key FoodData Central (grounding cho barcode và tìm món): đăng ký tại
 https://fdc.nal.usda.gov/api-key-signup. Key của dự án nằm trong 1Password
