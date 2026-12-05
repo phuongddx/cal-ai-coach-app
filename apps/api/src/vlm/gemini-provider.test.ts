@@ -23,22 +23,53 @@ describe('gemini-provider', () => {
     expect(JSON.stringify(GEMINI_VLM_SCHEMA).toLowerCase().includes('kcal')).toBe(false);
   });
 
-  it('gemini: tier1 and tier2 select distinct models in the request URL', async () => {
+  it('gemini: tier1/tier2 use the free-tier default, an escalation override, and ignore empty env', async () => {
     const original = geminiFetch.impl;
+    const saved = { m: process.env.GEMINI_MODEL, e: process.env.GEMINI_ESCALATION_MODEL };
     const urls: string[] = [];
     geminiFetch.impl = (url) => {
       urls.push(url);
       return Promise.resolve(candidateResponse({ isFood: true, items: [], scanConfidence: 0.9 }));
     };
+    const photo = { kind: 'photo' as const, imageBase64: 'aGVsbG8=' };
     try {
-      await new GeminiProvider().analyze({ kind: 'photo', imageBase64: 'aGVsbG8=' }, 'tier1');
-      await new GeminiProvider().analyze({ kind: 'photo', imageBase64: 'aGVsbG8=' }, 'tier2');
+      // docker-compose passes unset variables as empty strings: they must not become the model.
+      process.env.GEMINI_MODEL = '';
+      process.env.GEMINI_ESCALATION_MODEL = '';
+      await new GeminiProvider().analyze(photo, 'tier1');
+      await new GeminiProvider().analyze(photo, 'tier2');
+      process.env.GEMINI_ESCALATION_MODEL = 'gemini-override-model';
+      await new GeminiProvider().analyze(photo, 'tier2');
     } finally {
       geminiFetch.impl = original;
+      for (const [k, v] of [['GEMINI_MODEL', saved.m], ['GEMINI_ESCALATION_MODEL', saved.e]] as const) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
     }
-    expect(urls[0]).toContain('gemini-3.8-flash'); // tier1 must use the compiled-in default model
-    expect(urls[1]).toContain('gemini-3.1-pro-preview'); // tier2 must use the escalation model
-    expect(urls[0]).not.toBe(urls[1]); // tier1/tier2 must never share a model literal
+    expect(urls[0]).toContain('/models/gemini-3.6-flash:generateContent');
+    expect(urls[1]).toContain('/models/gemini-3.6-flash:generateContent');
+    expect(urls[2]).toContain('/models/gemini-override-model:generateContent');
+  });
+
+  it('gemini: the API key travels in the x-goog-api-key header, never the URL', async () => {
+    const original = geminiFetch.impl;
+    const saved = process.env.GEMINI_API_KEY;
+    process.env.GEMINI_API_KEY = 'test-gemini-key';
+    let seen: { url: string; init?: RequestInit } | null = null;
+    geminiFetch.impl = (url, init) => {
+      seen = { url, init };
+      return Promise.resolve(candidateResponse({ isFood: true, items: [], scanConfidence: 0.9 }));
+    };
+    try {
+      await new GeminiProvider().analyze({ kind: 'photo', imageBase64: 'aGVsbG8=' }, 'tier1');
+    } finally {
+      geminiFetch.impl = original;
+      if (saved === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = saved;
+    }
+    expect(seen!.url).not.toContain('test-gemini-key');
+    expect((seen!.init!.headers as Record<string, string>)['x-goog-api-key']).toBe('test-gemini-key');
   });
 
   it('gemini: analyze() returns the raw parsed JSON unvalidated — the caller gates it', async () => {
@@ -94,13 +125,12 @@ describe('gemini-provider', () => {
       console.warn('SKIP: GEMINI_API_KEY not set — live gemini call test skipped, not failed');
       return;
     }
-    // A known food photo fixture (1x1 placeholder here: an operator running this with a real
-    // key should point at a real food photo for a meaningful isFood:true assertion; the
-    // schema-validity assertion itself needs no particular image content).
+    // A text scan: the bytes of a placeholder "image" are not a JPEG and the
+    // real API rejects them with 400 (seen 2026-12-05 with the first real key).
     const output = await new GeminiProvider().analyze(
-      { kind: 'photo', imageBase64: 'aGVsbG8=' },
+      { kind: 'text', textDescription: 'a bowl of white rice and two fried eggs' },
       'tier1',
     );
     VlmOutputSchema.parse(output);
-  });
+  }, 30_000);
 });

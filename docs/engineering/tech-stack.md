@@ -39,7 +39,9 @@ dev dependencies of the API. One root `package-lock.json`; `overrides` pin `reac
 - Node 24 LTS (`engines` `>=24`), Hono on `@hono/node-server`, PostgreSQL 17 through the `postgres`
   driver; auth with `jose` (access JWT HS256, 15 minutes; refresh token random, stored hashed and
   rotated). The workspace packages ship TypeScript source, so the image runs it through `tsx`.
-- VLM provider seam: Gemini (`apps/api/src/vlm/gemini.ts`) and a deterministic fixture. Grounding:
+- VLM provider seam: OpenRouter (`openrouter.ts`, the production provider for now, default
+  `nvidia/nemotron-3.5-super-vl:free`), Gemini (`apps/api/src/vlm/gemini.ts`, kept for later), a fallback wrapper (`fallback.ts`, `VLM_FALLBACK_PROVIDER`) and a
+  deterministic fixture. Grounding:
   USDA FDC, Open Food Facts, FatSecret, cache-first. Mail: Resend or a log sender.
 - Deployment: Docker Compose + Caddy (`apps/api/deploy/`), not yet deployed.
 
