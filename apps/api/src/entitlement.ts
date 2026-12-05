@@ -20,7 +20,7 @@ interface EntitlementRow {
 export async function getEntitlementState(query: Query): Promise<EntitlementState> {
   const [row] = await query<EntitlementRow>('SELECT public.get_entitlement() AS state');
   // active=true alone is not access: the function already drops rows whose
-  // expires_at is in the past (e.g. a lagging EXPIRATION webhook).
+  // expires_at is in the past (e.g. a lagging EXPIRED notification).
   if (row?.state?.active !== true) return { tier: 'free', active: false, expiresAt: null };
   const expiresAt = row.state.expiresAt;
   return { tier: 'premium', active: true, expiresAt: typeof expiresAt === 'string' ? expiresAt : null };
