@@ -15,6 +15,7 @@ import { SymbolView } from 'expo-symbols';
 
 import {
   BannerNote,
+  FatSecretAttribution,
   PrimaryButton,
   SecondaryButton,
   SectionHeader,
@@ -243,6 +244,13 @@ export function SettingsDetailView({ model, planName }: SettingsDetailViewProps)
         >
           {settingsCopy.versionCaption}
         </Text>
+        {/* U-110 amendment 2: the policy wants attribution in at least one
+            place reachable without a sign-in — Settings is reachable signed
+            out (the demo persona), so the badge is drawn here always, whatever
+            the entitlement or the session. */}
+        <View testID="settings.fatsecretAttribution" style={styles.attribution}>
+          <FatSecretAttribution />
+        </View>
       </ScrollView>
 
       {showsDeleteConfirmation && (
@@ -337,6 +345,10 @@ const styles = StyleSheet.create({
   version: {
     textAlign: 'center',
     paddingTop: space.sm,
+  },
+  attribution: {
+    alignItems: 'center',
+    paddingTop: space.md,
   },
   confirmScrim: {
     flex: 1,

@@ -11,6 +11,7 @@ import { createDiaryDetailRepository } from '../data/repos/diaryDetailRepository
 import { getSyncRuntime } from '../data/sync/runtime';
 import { getDebugFlags, subscribeDebugFlags } from '../debug/launchArgs';
 import { edSafeMode, setEdSafeMode } from '../design/edSafe';
+import { refreshEntitlement } from '../features/billing/entitlementStore';
 import { deleteAllRows } from './accountReset';
 import { createRootController, type RootController, type RootControllerDeps } from './rootController';
 import { loggedMealSlotsToday } from './notifications/loggedMealSlots';
@@ -21,6 +22,20 @@ import {
   type ManagedNotificationCenter,
 } from './notifications/notificationRefresher';
 import { clearStoredFlags, readStoredEdSafe } from './storedFlags';
+
+/**
+ * The entitlement read follows the app's life (U-108): once at start, then on every foreground.
+ * React Native is opened here and not at import: nothing native loads at import time (the file's
+ * contract). With no store client configured (Jest) a refresh resolves without a request.
+ */
+function startEntitlementRefresh(): () => void {
+  void refreshEntitlement();
+  const { AppState } = require('react-native') as typeof import('react-native');
+  const subscription = AppState.addEventListener('change', (status) => {
+    if (status === 'active') void refreshEntitlement();
+  });
+  return () => subscription.remove();
+}
 
 /**
  * `--ccForceOffline` (Swift: `isOffline = true`, no path monitor): the sync engine reports offline and
@@ -128,7 +143,9 @@ export function createRealRootDeps(options: RealRootOptions = {}): RootControlle
           refresher,
           subscribeLocalMutation: subscribeRuntimeWrites,
         });
+        const stopEntitlement = startEntitlementRefresh();
         stop = () => {
+          stopEntitlement();
           stopNotifications();
           stopBinding();
         };
@@ -145,7 +162,13 @@ export function createRealRootDeps(options: RealRootOptions = {}): RootControlle
       await deleteAllRows(runtime.db);
       await runtime.store.reset();
     },
-    subscribeSession: (listener) => getSessionStore().onChange(listener),
+    subscribeSession: (listener) =>
+      // The entitlement read follows the session (U-108): every sign-in refreshes it, a sign-out
+      // holds the snapshot at unknown (refreshEntitlement itself resets there).
+      getSessionStore().onChange((session) => {
+        void refreshEntitlement();
+        listener(session);
+      }),
     subscribeFlags: (listener) =>
       subscribeDebugFlags(() => {
         void applyForcedOffline();

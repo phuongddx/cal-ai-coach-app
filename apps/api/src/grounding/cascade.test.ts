@@ -1,3 +1,9 @@
+/**
+ * Deviation from the legacy Deno cascade (_shared/grounding/cascade.ts): a positive food_cache row
+ * stores `{ per100g, source }` and a cache hit answers the stored provider (fdc | off | fatsecret),
+ * where the Deno cascade stored the bare per100g and always answered 'cache'. A legacy row still
+ * answers 'cache'. The client draws the "Powered by fatsecret" line from the answered source.
+ */
 import { UpstreamError, type GroundedFood, type GroundingResult } from '@coachcal/api-contract';
 
 import butterFixture from '../testing/fixtures/fdc-foundation-butter.json';
@@ -9,7 +15,6 @@ import {
   type CacheStore,
   type CascadeTiers,
 } from './cascade';
-import * as fatsecret from './fatsecret';
 import { fdcFetch, mapFdcNutrients, resolveBarcode, resolveSearch, type FdcFood } from './fdc';
 import { barcodeCacheKey, searchCacheKey, toEan13, toUpca } from './normalize';
 import * as off from './off';
@@ -341,32 +346,6 @@ describe('cascade', () => {
       off.offFetch.impl = original;
     }
   });
-
-  it('off/fatsecret: credential-gated stub is a typed miss with zero fetches', async () => {
-    const restoreEnv = setEnv({ FATSECRET_CLIENT_ID: undefined, FATSECRET_CLIENT_SECRET: undefined });
-    const realFetch = globalThis.fetch;
-    let fetchCalls = 0;
-    globalThis.fetch = ((...args: Parameters<typeof fetch>) => {
-      fetchCalls++;
-      return realFetch(...args);
-    }) as typeof fetch;
-    try {
-      expect(await fatsecret.resolveBarcode('3017620422003')).toEqual({ kind: 'not_found' });
-      expect(fetchCalls).toBe(0); // the stub must not touch the network
-    } finally {
-      globalThis.fetch = realFetch;
-      restoreEnv();
-    }
-  });
-
-  it('off/fatsecret: with credentials present the stub fails closed with UpstreamError', async () => {
-    const restoreEnv = setEnv({ FATSECRET_CLIENT_ID: 'test-id', FATSECRET_CLIENT_SECRET: 'test-secret' });
-    try {
-      await expect(fatsecret.resolveBarcode('3017620422003')).rejects.toBeInstanceOf(UpstreamError);
-    } finally {
-      restoreEnv();
-    }
-  });
 });
 
 interface FakeCacheRow {
@@ -404,6 +383,7 @@ function stubTiers(config: {
   fdcSearch?: GroundingResult;
   off?: GroundingResult;
   fatsecret?: GroundingResult;
+  fatsecretSearch?: GroundingResult;
   fdcBarcodeThrows?: Error;
 }): { tiers: CascadeTiers; calls: string[] } {
   const calls: string[] = [];
@@ -431,6 +411,10 @@ function stubTiers(config: {
         resolveBarcode: async () => {
           calls.push('fatsecret');
           return config.fatsecret ?? { kind: 'not_found' };
+        },
+        resolveSearch: async () => {
+          calls.push('fatsecretSearch');
+          return config.fatsecretSearch ?? { kind: 'not_found' };
         },
       },
     },
@@ -478,7 +462,7 @@ describe('cascade (cache-first tiers)', () => {
     expect(calls).toEqual(['fdc']);
   });
 
-  it('cascade: a positive cache hit short-circuits with zero tier calls', async () => {
+  it('cascade: a legacy cache row (bare per100g) short-circuits with zero tier calls and answers cache', async () => {
     const { cache, writes } = fakeCache([
       {
         cache_key: 'barcode:3017620422003',
@@ -495,6 +479,52 @@ describe('cascade (cache-first tiers)', () => {
     expect(result.per100g.kcal).toBe(539);
     expect(calls).toEqual([]);
     expect(writes).toEqual([]);
+  });
+
+  it('cascade: a cache row that stores a provider answers that provider, not cache', async () => {
+    const per100g = { kcal: 52, proteinG: 0.3, carbsG: 14, fatG: 0.2, fiberG: 2.4 };
+    const { cache, writes } = fakeCache([
+      {
+        cache_key: 'search:apple',
+        source: 'fatsecret',
+        payload: { per100g, source: 'fatsecret' },
+        expires_at: new Date(Date.now() + HOUR).toISOString(),
+      },
+    ]);
+    const { tiers, calls } = stubTiers({});
+    const result = await cascadeResolveSearch(cache, 'Apple', tiers);
+    expect(result).toEqual({ source: 'fatsecret', cacheKey: 'search:apple', per100g });
+    expect(calls).toEqual([]);
+    expect(writes).toEqual([]);
+  });
+
+  it('cascade: a stored object whose source is not a provider answers cache', async () => {
+    const per100g = { kcal: 52, proteinG: 0.3, carbsG: 14, fatG: 0.2, fiberG: 2.4 };
+    const { cache } = fakeCache([
+      {
+        cache_key: 'search:apple',
+        source: 'fdc',
+        payload: { per100g, source: 'negative' },
+        expires_at: new Date(Date.now() + HOUR).toISOString(),
+      },
+    ]);
+    const result = await cascadeResolveSearch(cache, 'apple', stubTiers({}).tiers);
+    expect(result).toEqual({ source: 'cache', cacheKey: 'search:apple', per100g });
+  });
+
+  it('cascade: a stored object with a broken per100g is a miss that re-grounds', async () => {
+    const { cache } = fakeCache([
+      {
+        cache_key: 'search:apple',
+        source: 'fatsecret',
+        payload: { per100g: { kcal: -1 }, source: 'fatsecret' },
+        expires_at: new Date(Date.now() + HOUR).toISOString(),
+      },
+    ]);
+    const { tiers, calls } = stubTiers({ fdcSearch: grounded('fdc', 42) });
+    const result = await cascadeResolveSearch(cache, 'apple', tiers);
+    expect('per100g' in result && result.source).toBe('fdc');
+    expect(calls).toEqual(['fdcSearch']);
   });
 
   it('cascade: an expired positive row is a miss that re-grounds and rewrites', async () => {
@@ -553,7 +583,10 @@ describe('cascade (cache-first tiers)', () => {
     expect(writes.length).toBe(1);
     expect(writes[0]?.cache_key).toBe('barcode:0123456789012');
     expect(writes[0]?.source).toBe('fdc');
-    expect(writes[0]?.payload).toEqual({ kcal: 645, proteinG: 1, carbsG: 2, fatG: 3, fiberG: 4 });
+    expect(writes[0]?.payload).toEqual({
+      per100g: { kcal: 645, proteinG: 1, carbsG: 2, fatG: 3, fiberG: 4 },
+      source: 'fdc',
+    });
     withinTolerance(writes[0]?.expires_at, before + 30 * DAY);
   });
 
@@ -580,7 +613,7 @@ describe('cascade (cache-first tiers)', () => {
     expect(second.calls).toEqual([]); // the negative row must suppress all provider calls
   });
 
-  it('cascade: search grounds from fdc only and caches for 7 days', async () => {
+  it('cascade: an fdc search hit caches for 7 days and never consults fatsecret', async () => {
     const { cache, writes } = fakeCache();
     const { tiers, calls } = stubTiers({ fdcSearch: grounded('fdc', 145) });
     const before = Date.now();
@@ -588,10 +621,70 @@ describe('cascade (cache-first tiers)', () => {
     expect('per100g' in result).toBe(true);
     if (!('per100g' in result)) return;
     expect(result.cacheKey).toBe('search:chicken rice');
-    expect(calls).toEqual(['fdcSearch']); // off/fatsecret must never be consulted for search
+    expect(calls).toEqual(['fdcSearch']); // an fdc hit stops the chain; off has no search tier
     expect(writes.length).toBe(1);
     expect(writes[0]?.cache_key).toBe('search:chicken rice');
+    expect(writes[0]?.source).toBe('fdc');
     withinTolerance(writes[0]?.expires_at, before + 7 * DAY);
+  });
+
+  it('cascade: a search fdc misses and fatsecret answers is grounded with source fatsecret', async () => {
+    const { cache } = fakeCache();
+    const { tiers, calls } = stubTiers({ fatsecretSearch: grounded('fatsecret', 52) });
+    const result = await cascadeResolveSearch(cache, 'Apple', tiers);
+    expect('per100g' in result).toBe(true);
+    if (!('per100g' in result)) return;
+    expect(result.source).toBe('fatsecret');
+    expect(result.cacheKey).toBe('search:apple');
+    expect(result.per100g.kcal).toBe(52);
+    expect(calls).toEqual(['fdcSearch', 'fatsecretSearch']);
+  });
+
+  it('cascade: a fatsecret search hit is cached for 7 days under its own source', async () => {
+    const { cache, writes } = fakeCache();
+    const { tiers } = stubTiers({ fatsecretSearch: grounded('fatsecret', 52) });
+    const before = Date.now();
+    await cascadeResolveSearch(cache, 'Apple', tiers);
+    expect(writes.length).toBe(1);
+    expect(writes[0]?.cache_key).toBe('search:apple');
+    expect(writes[0]?.source).toBe('fatsecret');
+    expect(writes[0]?.payload).toEqual({
+      per100g: { kcal: 52, proteinG: 1, carbsG: 2, fatG: 3, fiberG: 4 },
+      source: 'fatsecret',
+    });
+    withinTolerance(writes[0]?.expires_at, before + 7 * DAY);
+  });
+
+  it('cascade: a fatsecret barcode hit is cached for 30 days under its own source', async () => {
+    const { cache, writes } = fakeCache();
+    const { tiers } = stubTiers({ fatsecret: grounded('fatsecret', 250) });
+    const before = Date.now();
+    await cascadeResolveBarcode(cache, '3017620422003', tiers);
+    expect(writes.length).toBe(1);
+    expect(writes[0]?.source).toBe('fatsecret');
+    withinTolerance(writes[0]?.expires_at, before + 30 * DAY);
+  });
+
+  it('cascade: a search every tier misses is a typed miss with a 24h negative row', async () => {
+    const { cache, writes } = fakeCache();
+    const { tiers, calls } = stubTiers({});
+    const before = Date.now();
+    expect(await cascadeResolveSearch(cache, 'ghost-food', tiers)).toEqual({ kind: 'not_found' });
+    expect(calls).toEqual(['fdcSearch', 'fatsecretSearch']);
+    expect(writes.length).toBe(1);
+    expect(writes[0]?.source).toBe('negative');
+    withinTolerance(writes[0]?.expires_at, before + DAY);
+  });
+
+  it('cascade: an fdc search failure raises UpstreamError before fatsecret is asked', async () => {
+    const { cache, writes } = fakeCache();
+    const { tiers, calls } = stubTiers({});
+    tiers.fdc.resolveSearch = async () => {
+      throw new UpstreamError('fdc search returned a non-OK status');
+    };
+    await expect(cascadeResolveSearch(cache, 'apple', tiers)).rejects.toBeInstanceOf(UpstreamError);
+    expect(calls).toEqual([]);
+    expect(writes).toEqual([]);
   });
 
   it('cascade: a search miss writes a negative row and the repeat short-circuits', async () => {

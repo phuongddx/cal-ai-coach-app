@@ -76,6 +76,21 @@ removed in U-70; the tag `archive/swiftui-final` holds them.
   so `npm test` and CI skip it, and the script stops before any request when the key is empty. The
   whole command is `op run --env-file=apps/api/.env.op -- bash scripts/rn/smoke-grounding.sh`; the
   output of the last run is `docs/rn-migration/evidence/BE-10/live-smoke.txt`.
+- `FATSECRET_CLIENT_ID` and `FATSECRET_CLIENT_SECRET` are the FatSecret Platform OAuth 2.0 client
+  credentials for the last grounding tier (food search after FDC). They live in 1Password, vault Work,
+  item "FatSecret Platform API (OAuth2)", fields `client_id` and `client_secret`; `.env.op.example`
+  holds the two references. Without both names the tier is a miss and sends no request. The edition is
+  Basic (free, 5,000 calls a day, US dataset) and the token scope is the constant `basic`; there is no
+  scopes variable. The barcode endpoints are Premier Exclusive (scopes `premier barcode`), so the
+  tier's barcode function is a typed miss that sends no request. The token endpoint and the API only
+  answer from whitelisted IP addresses: add the VPS egress address under "Manage API Keys" on
+  https://platform.fatsecret.com (a change can take up to 24 hours, per the account's own note); until then every call is error 21.
+  Basic requires attribution wherever FatSecret content shows ("Powered by fatsecret nutrition API",
+  https://platform.fatsecret.com/attribution). The tier never throws: every failure is a typed miss
+  with one warn line that names the status or error code, never the key or the message. Sources and
+  the unverified points: `docs/rn-migration/findings/U-109.md`. The live smoke of this tier is a third
+  block of `live-smoke.test.ts`, gated by `GROUNDING_LIVE=1` plus the client id and secret, and it
+  writes `docs/rn-migration/evidence/BE-10/live-smoke-fatsecret.txt`; it has not been run yet.
 - On the VPS the real value goes into `apps/api/deploy/.env` by hand
   (`docs/rn-migration/deploy-vps.md`), never into the repository, a pull request or a chat.
 
@@ -107,7 +122,7 @@ Environment names and meanings: `apps/api/.env.example` (no values). The mobile 
 
 - `supabase/config.toml`: project `cal-ai-coach-app`, Postgres major 17, API
   `http://127.0.0.1:54321`, DB port `54322`, edge runtime Deno 2.
-  `[functions.rc-webhook] verify_jwt=false`.
+  `[functions.rc-webhook] verify_jwt=false` (the legacy purchase-webhook function; the Hono API takes App Store notifications at `/webhooks/appstore`).
 - Serve functions: `supabase functions serve --env-file supabase/functions/.env`; hosted secrets:
   `supabase secrets set NAME=value`; edge tests: `cd supabase/functions && deno task test`
   (sequential, local-stack env required). The root `.env.example` lists its environment names.

@@ -20,7 +20,8 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { buildScanRequest } from '../../data/api/scanClient';
 import { darkColors, setEdSafeMode } from '../../design';
-import { FixtureScanApi } from '../../testing';
+import { FixtureEntitlementApi, FixtureScanApi } from '../../testing';
+import { configureEntitlementStore, refreshEntitlement, resetEntitlementStoreForTests } from '../billing/entitlementStore';
 import { AnalyzingView, BACKDROP_BLUR } from './AnalyzingView';
 import { DescribeMealSheet, insertDescribePrompt } from './DescribeMealSheet';
 import { QuotaReachedView } from './QuotaReachedView';
@@ -33,6 +34,7 @@ import type { ScanModel } from './scanModel';
 
 afterEach(() => {
   setEdSafeMode(false);
+  resetEntitlementStoreForTests();
   jest.restoreAllMocks();
 });
 
@@ -476,7 +478,8 @@ describe('ScanFlowView (scan-viewfinder, scan-404 and the phase switch)', () => 
     expect(screen.getByTestId('scan.flash')).toHaveAccessibilityValue({ text: 'Off' });
   });
 
-  it('the viewfinder shows no quota pill, because the app holds no scans-left figure before a scan', async () => {
+  // U-108: the pill draws only from a ready free read; while the store is unknown nothing is drawn.
+  it('the viewfinder draws no quota pill while the entitlement read is unknown', async () => {
     await render(flow(makeModel({ api: new GateApi() })));
     expect(screen.queryByTestId('scan.quotaPill')).not.toBeOnTheScreen();
   });
@@ -707,5 +710,101 @@ describe('ScanSavedView', () => {
     expect(screen.queryByText(/kcal/)).not.toBeOnTheScreen();
     expect(screen.queryByTestId('scan.todaySoFar')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('scan.todayKcal')).not.toBeOnTheScreen();
+  });
+});
+
+// U-108 (frames 01 and 72): the free-scan figures the screens draw come from the entitlement read
+// alone; the only client figure is remaining = scanLimit - scansUsed. The scenarios are the fixture
+// table's; a signed-out session is the store's unknown, and a failed read is the error scenario.
+describe('the entitlement figures of the scan screens (frames 01 and 72)', () => {
+  type ReadyScenario = 'free' | 'free-low' | 'free-exhausted' | 'premium';
+
+  const flow = (model: ScanModel, initialMode: 'photo' | 'text' = 'photo') => (
+    <ScanFlowView
+      model={model}
+      initialMode={initialMode}
+      createCapture={(mode) => createFixtureCaptureService(mode === 'text' ? 'photo' : mode)}
+      onClose={() => {}}
+      onLogManually={() => {}}
+      onSeePlans={() => {}}
+    />
+  );
+
+  async function ready(scenario: ReadyScenario): Promise<void> {
+    configureEntitlementStore({ api: new FixtureEntitlementApi(scenario), session: () => ({ id: 'user-1' }) });
+    await refreshEntitlement();
+  }
+
+  // A failed read: the fixture error scenario answers with a typed EntitlementError.
+  async function failed(): Promise<void> {
+    configureEntitlementStore({ api: new FixtureEntitlementApi('error'), session: () => ({ id: 'user-1' }) });
+    await refreshEntitlement();
+  }
+
+  describe('the viewfinder pill (frame 01, SC-02)', () => {
+    it.each([
+      ['free', '2 of 3 free scans left this week'],
+      ['free-low', '1 of 3 free scans left this week'],
+      ['free-exhausted', '0 of 3 free scans left this week'],
+    ])('the %s scenario reads "%s" — remaining is scanLimit minus scansUsed', async (scenario, copy) => {
+      await ready(scenario as ReadyScenario);
+      await render(flow(makeModel({ api: new GateApi() })));
+      expect(screen.getByTestId('scan.quotaPill')).toHaveProp('accessibilityLabel', copy);
+      expect(screen.getByText(copy)).toBeOnTheScreen();
+    });
+
+    it('the premium scenario draws no pill', async () => {
+      await ready('premium');
+      await render(flow(makeModel({ api: new GateApi() })));
+      expect(screen.queryByTestId('scan.quotaPill')).not.toBeOnTheScreen();
+    });
+
+    it('a failed read draws no pill', async () => {
+      await failed();
+      await render(flow(makeModel({ api: new GateApi() })));
+      expect(screen.queryByTestId('scan.quotaPill')).not.toBeOnTheScreen();
+    });
+
+    it('a signed-out session (the unknown store) draws no pill', async () => {
+      configureEntitlementStore({ api: new FixtureEntitlementApi('free'), session: () => null });
+      await render(flow(makeModel({ api: new GateApi() })));
+      expect(screen.queryByTestId('scan.quotaPill')).not.toBeOnTheScreen();
+    });
+  });
+
+  describe('the Describe dock line (frame 72, SC-05)', () => {
+    it('the free scenario reads the frame sentence with the meal name and the remaining count', async () => {
+      await ready('free');
+      await render(flow(makeModel({ api: new GateApi(), mealSlot: 'breakfast' }), 'text'));
+      expect(screen.getByTestId('scan.quotaLine')).toBeOnTheScreen();
+      expect(screen.getByText('Breakfast · uses 1 of your 2 free scans left this week')).toBeOnTheScreen();
+    });
+
+    it.each([
+      ['free-low', 'Lunch · uses 1 of your 1 free scans left this week'],
+      ['free-exhausted', 'Lunch · uses 1 of your 0 free scans left this week'],
+    ])('the %s scenario reads "%s"', async (scenario, copy) => {
+      await ready(scenario as ReadyScenario);
+      await render(flow(makeModel({ api: new GateApi() }), 'text'));
+      expect(screen.getByText(copy)).toBeOnTheScreen();
+    });
+
+    it('the premium scenario draws no line', async () => {
+      await ready('premium');
+      await render(flow(makeModel({ api: new GateApi() }), 'text'));
+      expect(screen.queryByTestId('scan.quotaLine')).not.toBeOnTheScreen();
+    });
+
+    it('a failed read draws no line', async () => {
+      await failed();
+      await render(flow(makeModel({ api: new GateApi() }), 'text'));
+      expect(screen.queryByTestId('scan.quotaLine')).not.toBeOnTheScreen();
+    });
+
+    it('a signed-out session draws no line', async () => {
+      configureEntitlementStore({ api: new FixtureEntitlementApi('free'), session: () => null });
+      await render(flow(makeModel({ api: new GateApi() }), 'text'));
+      expect(screen.queryByTestId('scan.quotaLine')).not.toBeOnTheScreen();
+    });
   });
 });

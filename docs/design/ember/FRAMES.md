@@ -18,10 +18,10 @@ browser:
 node -e "const m=require('./docs/design/ember/frames/manifest.json'); const k={},s={};
 for (const f of m) { k[f.kind]=(k[f.kind]||0)+1; s[f.section]=(s[f.section]||0)+1; }
 console.log(m.length, JSON.stringify(k)); console.log(JSON.stringify(s))"
-# → 115 {"screen":92,"glanceable":7,"panel":16}
+# → 120 {"screen":96,"glanceable":7,"panel":17}
 #   {"scan":6,"core":6,"profile":4,"billing":3,"onboarding":9,"diaryedit":12,"export":6,
 #    "darkmode":12,"hc":3,"auth":15,"target":4,"scansheets":6,"paywallstates":3,"darkmore":4,
-#    "glance":7,"icon":11,"glance2":4}
+#    "glance":7,"icon":11,"glance2":4,"followups":5}
 ```
 
 The static file plus the generators agree. The static `index.html` holds 25 `figure.frame`
@@ -34,17 +34,23 @@ elements — the 19 phones of `#scan`, `#core`, `#profile` and `#billing`
 - `screens-additions.js`: 12 diary-edit + 6 export + 3 dark billing + 3 high contrast = 24 runtime
   frames.
 - `screens-more.js`: 15 sign-in (7 entry and password, 8 e-mail code path) + 4 edit-goal + 6 scan
-  sheets + 3 paywall states + 4 glance2 + 4 dark profile band = 36 runtime frames.
+  sheets + 3 paywall states + 4 glance2 + 4 dark profile band + 5 v2.1 follow-ups = 41 runtime
+  frames.
 
-25 static + 90 runtime = 115. Of the 115, **92 are phone screens, 7 glanceables and 16 panels**
-(the panels: 11 icon frames, the High Contrast token table, and the 4 second-glance-band frames).
+25 static + 95 runtime = 120. Of the 120, **96 are phone screens, 7 glanceables and 17 panels**
+(the panels: 11 icon frames, the High Contrast token table, the 4 second-glance-band frames and the
+quota-states table of the v2.1 band).
 
 Every frame of the manifest is a PNG under `frames/` at 2x (a phone screen is 780×1690) named
 `NN-<section>-<caption>.png`, in canvas order; this document cites each block's exact file name.
 Frames 01 to 28 kept their first-round file names; from 29 on the frames are new or renumbered (the
 glance band moved from 29–35 to 85–91, the icon band from 36–40 to 92–96). Round 4 added frames
 108 to 115 (the e-mail code path of Sign in) and renamed 63 to 67 to the `auth-reference-only-*`
-names — the numbers stayed. The manifest is sorted by number and each entry carries the id of its
+names — the numbers stayed. The v2.1 recapture of 01/12/2026 (Designer's v2.1 and v2.1.1, notes in
+`DESIGN-NOTES-v2.1.md`) re-captured frames 02, 04, 75, 76 and 77 (77 changed its file name from
+`...-report-sent-light.png` to `...-report-saved-light.png` with its caption) and added frames 116 to
+120 at the end of the canvas (section 18 of `index.html`, `#followups`, 19 here), so frames 1 to 115
+kept their numbers. The manifest is sorted by number and each entry carries the id of its
 canvas figure (40 entries have none); the capture tool keys a frame's number on that id, so a
 caption can be reworded without moving a number.
 
@@ -80,7 +86,10 @@ Conventions used below:
    - Close glass button, top-left, `aria-label "Close"`, `#i-x` icon, `rgba(0,0,0,.45)` surface,
      white glyph.
    - Free-scan chip, top-centre: `#i-scan` icon + copy **"2 of 3 free scans left this week"**,
-     `rgba(0,0,0,.55)` surface, `#F7F5F2` text, 13 px, 32 pt tall.
+     `rgba(0,0,0,.55)` surface, `#F7F5F2` text, 13 px, 32 pt tall. v2.1 (the caption of the frame):
+     the chip is drawn only for a free account whose count the server returned before the scan;
+     with no entitlement endpoint (today), on Plus or with an unknown count nothing is drawn, and
+     frame 116 shows that state.
    - Flash glass button, top-right, `aria-label "Flash off"`, `#i-flash`.
    - Corner brackets: 312×312 SVG, `#FF6A00` stroke 5, rounded corners.
    - Guidance: **"Fit the whole plate in the frame"** (600 15 px `#F7F5F2`) and **"Good light helps
@@ -116,7 +125,10 @@ Conventions used below:
 
 ### Analyzing
 
-1. **Frame:** "Analyzing" — `02-scan-analyzing.png`, anchor `#scan`, dark (`#000`), blurred plate backdrop.
+1. **Frame:** "Analyzing" — `02-scan-analyzing.png`, anchor `#scan`, dark (`#000`), the capture full-bleed
+   behind a blur and a scrim (v2.1: blur 24 plus `--cc-media-scrim-strong` `rgba(0,0,0,.55)`, as the
+   app ships it with `Image blurRadius` 24; the first round drew blur 14 and brightness .55 on a circle).
+   A barcode scan has no capture and so no backdrop: frames 119 and 120.
 2. **Shows**, top to bottom:
    - 200×200 thumb, radius 32, `0 0 0 3px #FF6A00` ring plus a soft orange glow, over the blurred
      plate.
@@ -202,25 +214,35 @@ Conventions used below:
    - Section head **"3 items"**.
    - Unresolved item card, 1.5 px `--cc-error` border: **"Dressing (unsure)"** + mini **"Low"**
      badge; explainer **"We couldn't tell if this is oil-based. Oil is the most common miss in
-     photo estimates."**; two 44 pt secondary answers **"Oil vinaigrette"**, **"Yogurt dressing"**;
-     ghost destructive **"Remove item"** (`--cc-error-ink`).
+     photo estimates."**; one row **"Search for this item"** (v2.1.1, was two answer chips "Oil
+     vinaigrette" and "Yogurt dressing"): `#i-search` icon + label in `--cc-accent-ink` (`#FF7A1F`
+     on the dark card, 6.66:1), 15 px 600, 44 pt tall, centred like the button under it
+     (`role=button`, `aria-label "Search for this item"`, `data-sc SC-04`); ghost destructive
+     **"Remove item"** (`--cc-error-ink`).
    - Collapsed items: **"Mixed greens"** 22 kcal / **"90 g"**; **"Feta"** 158 kcal / **"60 g"**.
    - Dock: meal segment; **disabled** primary whose label states the blocker: **"Resolve 1 item to
      save"**.
 3. **Implemented today by:** `apps/mobile/src/features/scan/ReviewSheetView.tsx` +
    `apps/mobile/src/features/scan/CorrectionCaptureView.tsx` (the unresolved item gates Save today;
-   resolution goes through the correction sheet).
+   resolution goes through the correction sheet; the "Search for this item" row is `SEARCH_FOR_ITEM`,
+   identifier `scan.review.searchForItem.<id>`, from CoachCal PR #138).
 4. **Identifiers that must survive:** as Review (light), plus RN `scan.correction.sheet`,
    `scan.correction.close`, `scan.correction.note`, `scan.correction.save`,
    `scan.correction.kind.<option>`; Swift `scan.correction.close`, `scan.correction.note`,
    `scan.correction.save`, `scan.correction.kind.<candidate.rawValue>`.
-5. **Differences from today's screen:** the unresolved card shows the explainer plus **one-tap
-   answers** instead of only the "Fix Issue" escape; Save's disabled label states the count
+5. **Differences from today's screen:** the unresolved card shows the explainer plus the **"Search for
+   this item" row** instead of only the "Fix Issue" escape (v2.1.1: the first round drew two
+   one-tap answer chips; the app has no candidate list, so one row replaced them; if a candidate
+   list from the scan ever comes back it goes into this row's slot); Save's disabled label states the count
    ("Resolve 1 item to save") instead of the plain disabled state; the medium badge moves to
    caution yellow (token change; the tier thresholds 0.85/0.70 are unchanged).
 6. **Behavior the frame needs:** the blocking rule exists ("Save is disabled while an item is
-   unresolved"); the one-tap answers are **client** (U-72 — the model already records a resolution
-   per item). No endpoint, no new dependency.
+   unresolved"); the row is drawn only on an unresolved item (a resolved low-confidence item keeps
+   the Low badge and has no row); a tap opens food search on the item's name and the picked food
+   **replaces the food and keeps the grams**, kcal recomputing from the new food — **client** (U-72,
+   built as PR #138; the model already records a resolution per item). The frame sets the label in
+   15 px 600 where the app uses 13 pt footnote: a small gap the Designer left to the next time the
+   card is touched (subhead semibold). No endpoint, no new dependency.
 7. **Parity rows:** SC-04, SC-06, SC-01.
 
 ### Review (ED-Safe)
@@ -1591,7 +1613,9 @@ report path).
    with oat milk"**; under it **"Amounts help: "1 cup", "a palm-sized piece"."** and the counter
    **"89/500"**; hint chips **"+ Amount"**, **"+ How it was cooked"**, **"+ Brand"** (insert a
    prompt at the caret); above the keyboard: **"Breakfast · uses 1 of your 2 free scans left this
-   week"** (13 px `--cc-text-2`) and the pill primary **"Estimate"** (48 pt).
+   week"** (13 px `--cc-text-2`; v2.1: the quota half of the line follows the rule of the pill of
+   frame 01 and is dropped when no count is known, leaving **"Breakfast"** alone, frame 117) and the
+   pill primary **"Estimate"** (48 pt).
 3. **Implemented today by:** `apps/mobile/src/features/scan/DescribeMealSheet.tsx` (SC-05, U-30;
    the field is clamped to 500 characters on the client).
 4. **Identifiers that must survive:** RN `scan.describeTitle`, `scan.describeField`,
@@ -1647,10 +1671,14 @@ report path).
    Save preselects Whole meal); label **"What's wrong?"**; group of five radio rows: **"Wrong food ·
    It isn't jasmine rice"** (selected, check), **"Wrong amount · More or less than that"**,
    **"Shouldn't be here · I didn't eat this"**, **"Nutrition looks off · The numbers seem wrong"**,
-   **"Something else"**; ghost row **"Fix it now: rename the item"** (`#i-pencil`); note box
-   **"It's brown rice, not jasmine"** (`aria-label "Add a note, optional"`); **"Include the
-   photo"** with the toggle off and small **"Off by default. Only used to check this report."**;
-   dock: primary **"Send report"**.
+   **"Something else"**; ghost row **"Fix it now: search for the right food"** (`#i-search`; v2.1,
+   was "Fix it now: rename the item" with `#i-pencil`, because a rename keeps the old food's kcal);
+   note box **"It's brown rice, not jasmine"** (`aria-label "Add a note, optional"`); dock: primary
+   **"Save report"** (v2.1, was "Send report"). The photo toggle ("Include the photo") is no longer
+   drawn: the owner decided it stays out until an endpoint with storage exists. The link depends on
+   the reason: Wrong food → "Fix it now: search for the right food", Wrong amount → "Fix it now:
+   edit the grams", Shouldn't be here → "Fix it now: remove the item"; Nutrition looks off and
+   Something else have no link.
 3. **Implemented today by:** `apps/mobile/src/features/scan/CorrectionCaptureView.tsx` (SC-06:
    issue kind + note against one item, entered from `scan.fixIssue.<id>`).
 4. **Identifiers that must survive:** RN `scan.fixIssue.<itemId>`, `scan.correction.sheet`,
@@ -1659,35 +1687,41 @@ report path).
    item chips are new, named by the unit.
 5. **Differences from today's screen:** "Fix Issue" is renamed **Report a problem** with an honest
    label; five reasons replace today's kind list; the direct fix ("Fix it now") is offered first so
-   a report is never the only way to correct a number; the photo toggle is drawn but **not built**
-   (decision below).
+   a report is never the only way to correct a number; the photo toggle is gone (v2.1; decision
+   below) and the dock says **Save report** because the report is saved on this device only.
 6. **Behavior the frame needs:** the owner's decision — a report unlocks Save, as the correction of
    the SwiftUI app did, and nothing leaves the device; the photo toggle is not drawn until an
    endpoint with storage exists (**backend follow-up** for the endpoint; the toggle itself stays
-   out of the build). The rest is **client** (U-72). No endpoint for the report itself.
+   out of the build). "Search for the right food" closes the sheet and opens the food search; the
+   picked food replaces the item and its kcal follow the new food's grams. The rest is **client** (U-72). No endpoint for the report itself.
 7. **Parity rows:** SC-06, SC-04 (the review it returns to), SC-01.
 
 ### Report a problem (dark)
 
 `76-scansheets-report-a-problem-dark.png` — item chips and the reason group sit on
-`--cc-fill-elevated`; the selected chip is accent with a black label. The rest as frame 75.
+`--cc-fill-elevated`; the selected chip is accent with a black label. The rest as frame 75 (v2.1:
+same template, so the dock reads **"Save report"**, the photo toggle is gone, and Wrong food is
+selected so the link **"Fix it now: search for the right food"** shows).
 
-### Report sent (light)
+### Report saved (light)
 
-1. **Frame:** "Report sent (light)" — `77-scansheets-report-sent-light.png`, anchor `#scansheets`,
-   520 pt sheet.
-2. **Shows:** 64 pt `--cc-success-tint` tile with a green check; **"Thanks, report sent"** (700 26
-   px); **"We read every report to make estimates better. Your review hasn't changed: to fix this
-   meal now, edit the item."** (400 17 px `--cc-text-2`); dock: primary **"Back to review"**,
-   secondary **"Rename Jasmine rice"** (`#i-pencil`).
-3. **Implemented today by:** the correction sheet's dismissal path (no sent state today).
-4. **Identifiers that must survive:** `scan.correction.close`, `scan.correction.save`; the sent
+1. **Frame:** "Report saved (light)" — `77-scansheets-report-saved-light.png`, anchor
+   `#scansheets`, 520 pt sheet, frame id `s-fix-sent` (the id stayed so links keep working; v2.1
+   renamed the frame from "Report sent (light)" and the file with it).
+2. **Shows:** 64 pt `--cc-success-tint` tile with a green check; **"Report saved on this device"**
+   (700 26 px; was "Thanks, report sent"); **"Nothing leaves it. Your review hasn't changed: to fix
+   this meal now, edit the item."** (400 17 px `--cc-text-2`; was "We read every report to make
+   estimates better. …"); dock: primary **"Back to review"**, secondary **"Search for the right
+   food"** (`#i-search`; was "Rename Jasmine rice"). The second button is the direct fix for the
+   chosen reason (Wrong food → "Search for the right food", Wrong amount → "Edit grams of Jasmine
+   rice", Shouldn't be here → "Remove Jasmine rice"); there is none for the other two reasons.
+3. **Implemented today by:** the correction sheet's dismissal path (no saved state today).
+4. **Identifiers that must survive:** `scan.correction.close`, `scan.correction.save`; the saved
    state is new, named by the unit.
-5. **Differences from today's screen:** new state — it confirms in plain words, says the review is
-   unchanged, and offers the matching direct fix.
-6. **Behavior the frame needs:** per the decision the sent copy says the report is saved on this
-   device; a network failure keeps the form and queues the report (sent with the next sync) —
-   **client** (U-72). No endpoint.
+5. **Differences from today's screen:** new state — it says in plain words that the report stays on
+   this device, says the review is unchanged, and offers the matching direct fix.
+6. **Behavior the frame needs:** nothing is sent, so there is no network state and no queue: the
+   report is saved on this device — **client** (U-72). No endpoint.
 7. **Parity rows:** SC-06, SC-04.
 
 ---
@@ -2122,6 +2156,91 @@ Built by U-78 (not dispatched; it needs the native slot).
 
 ---
 
+## 19 · Follow-ups, v2.1 (`#followups`, frames 116 to 120)
+
+The Designer's v2.1 band of 01/12/2026 (notes in `DESIGN-NOTES-v2.1.md`): the quota rule when the app
+has no count to show, and the barcode variant of Analyzing. Every frame carries the tag `v2.1`. The
+Designer took two defaults: Plus and Unknown draw the same as "no endpoint" (nothing: no "Unlimited"
+badge, no skeleton, no last-known count), and the barcode title is "Looking up the product".
+
+### Viewfinder: no quota pill
+
+1. **Frame:** "Viewfinder: no quota pill" — `116-followups-viewfinder-no-quota-pill.png`, anchor
+   `#followups`, frame id `q-vf-none`; tags `v2.1`, `no endpoint`, `Plus`, `unknown`.
+2. **Shows:** frame 01 as it draws when there is no count to show: no entitlement endpoint (today), a
+   Plus account, or an unknown count. Nothing replaces the pill; close and flash keep their places.
+3. **Implemented today by:** `apps/mobile/src/features/scan/` viewfinder (no pre-scan read of the
+   limit exists, so today this is the only state the app can draw).
+4. **Identifiers that must survive:** those of frame 01.
+5. **Differences from today's screen:** frame 01 draws the pill "2 of 3 free scans left this week"
+   only for a free account whose count the server returned; this frame is the rest of the cases.
+6. **Behavior the frame needs:** none new. The server's 402 still opens the Quota sheet (frame 17)
+   when the limit is hit; the pre-scan read stays a backend follow-up (see the behaviors table).
+7. **Parity rows:** SC-02, SC-01.
+
+### Describe a meal: meal only, no quota
+
+1. **Frame:** "Describe a meal: meal only, no quota" — `117-followups-describe-a-meal-meal-only-no-quota.png`,
+   anchor `#followups`, frame id `q-describe-none`; tag `v2.1`.
+2. **Shows:** frame 72 for the same cases; the dock line is the meal alone (**"Breakfast"**), the
+   primary **"Estimate"** unchanged.
+3. **Implemented today by:** the Describe sheet (`apps/mobile/src/features/scan/`).
+4. **Identifiers that must survive:** those of frame 72.
+5. **Differences from today's screen:** the quota half of the dock line ("uses 1 of your 2 free scans
+   left this week") is dropped when no count is known.
+6. **Behavior the frame needs:** the same rule as frame 116, applied to the dock line.
+7. **Parity rows:** SC-05, SC-02.
+
+### Quota states
+
+1. **Frame:** "Quota states" — `118-followups-quota-states.png`, anchor `#followups`, a panel (not a
+   phone), frame id `q-states`; tag `v2.1`.
+2. **Shows:** the table **"Quota: what each state draws"**, one row per state: **No endpoint yet
+   (today)**; **Free, count known** ("2 of 3 free scans left this week" on the pill of frame 01 and
+   "uses 1 of your 2 free scans left this week" on the dock line of frame 72); **Plus**; **Unknown**.
+   Every row except "Free, count known" draws nothing and the dock line is the meal only.
+3. **Implemented today by:** not implemented — the rule has no code until a count reaches the client.
+4. **Identifiers that must survive:** none declared (a table, not a screen).
+5. **Differences from today's screen:** whole frame is new; it is the rule behind frames 01, 72, 116
+   and 117.
+6. **Behavior the frame needs:** a count from the server before a scan for the pill to appear — a
+   **backend follow-up**; until then the "No endpoint yet" row is the whole app.
+7. **Parity rows:** SC-02, SC-05.
+
+### Analyzing: barcode (two steps)
+
+1. **Frame:** "Analyzing: barcode (two steps)" — `119-followups-analyzing-barcode-two-steps.png`,
+   anchor `#followups`, frame id `a-barcode`; tags `v2.1`, `no backdrop`, `2 steps`.
+2. **Shows:** frame 02 for a barcode scan. A barcode has no capture, so there is no backdrop (flat
+   `#0B0A09`); the barcode tile **"4 006381 333931"** sits in the ring; title **"Looking up the
+   product"**; two steps, **"Barcode read"** (done) and **"Finding the product"** (active).
+3. **Implemented today by:** `apps/mobile/src/features/scan/` Analyzing view (one fixed heading,
+   "Reading your plate", for every kind of scan).
+4. **Identifiers that must survive:** those of frame 02.
+5. **Differences from today's screen:** the heading "Reading your plate" is wrong copy for a barcode
+   (an engineering follow-up, not a design change); the barcode kind has no photo and so no backdrop.
+6. **Behavior the frame needs:** "Barcode read" is the one step the device knows by itself;
+   "Finding the product" waits for the server's answer. The server-reported stages are the same
+   backend follow-up as frame 02's.
+7. **Parity rows:** SC-03.
+
+### Analyzing: barcode, no server stages
+
+1. **Frame:** "Analyzing: barcode, no server stages" —
+   `120-followups-analyzing-barcode-no-server-stages.png`, anchor `#followups`, frame id
+   `a-barcode-nostages`; tags `v2.1`, `today's honest state`.
+2. **Shows:** frame 119 without the steps: the barcode tile, the title **"Looking up the product"**,
+   **"Usually under 5 seconds"** and **Cancel**.
+3. **Implemented today by:** the same Analyzing view; this is what the app can say today, because the
+   server reports no stages.
+4. **Identifiers that must survive:** those of frame 02.
+5. **Differences from today's screen:** the title and the absence of a backdrop, as frame 119.
+6. **Behavior the frame needs:** only what the client observes (the dwell timer goes, U-72); no
+   server stages.
+7. **Parity rows:** SC-03.
+
+---
+
 ## Table A — parity row to frames
 
 Every `parity.tsv` row whose `ember` cell is not `-` (41 rows), plus the rows this catalog gives
@@ -2148,12 +2267,12 @@ frames for the first time (DY-08, AU-01, PR-03, the QA-04 check), and the frames
 | OB-09 | Onboarding: 9 steps (#onboarding) | 9 · Your plan 28; dark 55 |
 | OB-10 | Onboarding: 9 steps (#onboarding) | 6 · Projection 25; dark 52 |
 | TD-01 | Today (light); Today (dark, offline); Today (ED-Safe) | Today (light) 07; Today (dark, offline) 08; Today (ED-Safe) 09 |
-| SC-01 | Scan loop (#scan) | All six `#scan` frames 01–06 (the state machine behind them), plus the sheet band 72–77 and the Live Activity band 105–107 that ride the same flow |
-| SC-02 | Viewfinder; Describe mode | Viewfinder 01 (Describe is its fourth chip); Describe a meal: typing 72/73 |
-| SC-03 | Analyzing | Analyzing 02; Describe a meal: estimating 74 |
+| SC-01 | Scan loop (#scan) | All six `#scan` frames 01–06 (the state machine behind them), plus the sheet band 72–77, the Live Activity band 105–107 and the v2.1 follow-ups 116–120 that ride the same flow |
+| SC-02 | Viewfinder; Describe mode | Viewfinder 01 (Describe is its fourth chip); Describe a meal: typing 72/73; Viewfinder, no quota pill 116; Describe a meal, meal only 117; Quota states 118 |
+| SC-03 | Analyzing | Analyzing 02; Describe a meal: estimating 74; Analyzing, barcode (two steps) 119; barcode, no server stages 120 |
 | SC-04 | Review (light); Review (dark, item needs review); Review (ED-Safe) | Review (light) 03; Review (dark, item needs review) 04; Review (ED-Safe) 05 |
-| SC-05 | Describe mode | Describe a meal: typing 72; dark 73; estimating 74 |
-| SC-06 | Review (dark, item needs review) | Report a problem 75; dark 76; Report sent 77 |
+| SC-05 | Describe mode | Describe a meal: typing 72; dark 73; estimating 74; meal only, no quota 117; Quota states 118 |
+| SC-06 | Review (dark, item needs review) | Report a problem 75; dark 76; Report saved 77 |
 | SC-07 | Saved | Saved 06 |
 | DY-01 | Diary day (sheet, large detent) | Diary day (sheet, large detent) 10 |
 | DY-02 | derived (no frame) | — (Table B) |
@@ -2202,15 +2321,15 @@ high-contrast tokens (103), the target edit sheet (68–71), sign-in with its e-
 
 ---
 
-## The behaviors the 115 frames need that the app does not have
+## The behaviors the 120 frames need that the app does not have
 
 One table, the plan's decision for each. "Built in unit X" means client work inside the named
 restyle unit; anything else is a follow-up with its owner.
 
 | The frames need | Frames | Decision |
 |---|---|---|
-| Server-reported scan stages (Analyzing ticks only what the server reports) | 02, 74, 89, 105 | the dwell timer goes and the screen shows only what the client observes (U-72); server stages are a backend follow-up |
-| A pre-scan entitlement read (the free-scan counter before any scan) | 01, 28, 72 | not shown until the server sends the limit before a scan; a pre-scan read is a backend follow-up |
+| Server-reported scan stages (Analyzing ticks only what the server reports) | 02, 74, 89, 105, 119, 120 | the dwell timer goes and the screen shows only what the client observes (U-72); server stages are a backend follow-up |
+| A pre-scan entitlement read (the free-scan counter before any scan) | 01, 28, 72, 116, 117, 118 | not shown until the server sends the limit before a scan (v2.1: with no endpoint, on Plus or with an unknown count nothing is drawn, and the dock line is the meal alone); a pre-scan read is a backend follow-up |
 | Serving chips on the items of the review and the edit sheet | 03, 29 | the scan contract carries no servings and the VLM vocabulary is strict: contract and backend follow-up |
 | Haptics (save, meal segment, minus and plus) | 03, 06, 29, and every segment | needs `expo-haptics`, a native dependency: follow-up with the next native unit |
 | Live billing (store-read prices, Change plan, in-app cancel, Restore, Billing history) | 14, 17, 18, 19, 56, 57, 58, 78, 79, 80, 82 | the paywall is a shell with three states that never shows a price; it ends in the failed state until a store is connected (owner decision); products, the purchase SDK and a StoreKit configuration are store + native follow-ups; the Settings billing buttons stay visibly disabled with a note |
@@ -2220,7 +2339,7 @@ restyle unit; anything else is a follow-up with its owner.
 | Sign-in keeps the e-mail code; the password frames are reference only | 61, 62 and 108–115 | the entry step takes 61/62 as they are; the e-mail step is 108/109; the code step is 112/113 — six cells over one hidden field, verify at six digits with no auto-submit, "Use a different email" back to the e-mail step; the errors are 110/111 (the code could not be sent) and 114/115 (wrong or expired); 63–67 are reference only, not built; the code cells are built in U-71g, the screen in U-77b; the entry back button is not drawn (the root gate puts nothing behind it); the photo-privacy line and the Terms/Privacy footnote wait for Phương's promise and pages (owner decision) |
 | The resend countdown on the code step | 112–115 | the client counts its own 60 seconds and swaps the countdown for "Send a new code" when it ends; the server's own sending limit is a backend follow-up (owner decision) |
 | The goal floor of the target sheet | 71 | the floor the engine returns, one flat minimum; the height-based minimum of the frame is an engine follow-up; the copy never says "BMI" (owner decision) |
-| Report a problem | 75, 76, 77 | a report unlocks Save and stays on this device; the sent state says so; the photo toggle is not drawn until an endpoint with storage exists (backend follow-up) (owner decision) |
+| Report a problem | 75, 76, 77 | a report unlocks Save and stays on this device; the dock says Save report and the saved state (77) says so, with "Back to review" and the direct fix for the reason; the photo toggle is not drawn until an endpoint with storage exists (backend follow-up) (owner decision) |
 | Diary edit, delete and undo | 29–40 | built in stage A2 of U-74 (row DY-08): the system action sheet, an undo toast for five seconds (`diary.toast.undo`), the "Edited" label that persists, and a saved toast with its undo (owner decision) |
 | The Export tap | 41–46 | U-77 binds the tap to `exportCsvAndShare`; a dismissed share is not an error; until then it shares the text, as before U-42 (owner decision) |
 | One Food / Exercise / Custom food segment in the diary | 16, 84 | follow-up: it moves three sheets and their `*.close` identifiers (owner decision) |

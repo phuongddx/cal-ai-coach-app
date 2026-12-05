@@ -1,0 +1,65 @@
+
+=== setup: the seeded Today, light, the fatsecret scenario ===
+  ok: simulator already booted
+  ok: simulator ready (7E987314-1960-4C46-A7DF-867FCB8D1424)
+  ok: appearance light
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200-fatsecret ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200-fatsecret (attempt 1)
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== SC-04: the review card with the badge (light) ===
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  ok: tap --label Take photo
+  ok: found text: 122 kcal
+  ok: the fatsecret item is on the review
+  ok: the fatsecret badge attribution is in the tree
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/SC-04/u110b-review-badge-light.png (233 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/tmp/SC-04-u110b-review-badge-light.png
+
+=== SC-04: the same card in dark (the white badge variant) ===
+  ok: appearance dark
+  ok: the fatsecret badge attribution is in the tree
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/SC-04/u110b-review-badge-dark.png (217 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/tmp/SC-04-u110b-review-badge-dark.png
+
+=== SC-04: the picker's server row with the badge ===
+  ok: appearance light
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200-unresolved ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200-unresolved (attempt 1)
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  ok: tap --label Take photo
+  ok: found text: Review needed
+  ok: tap --label Search for this item
+  ok: found text: Search foods
+  ok: tap at (361, 145.1666669845581)
+  clearing 'chicken-rice' with a held backspace
+  ok: the field is empty
+  ok: typed: yogurt
+  the field holds: yogurt
+  ok: found text: Add food, yogurt from FatSecret
+  ok: the fatsecret badge attribution is in the tree
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/SC-04/u110b-picker-badge.png (209 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/tmp/SC-04-u110b-picker-badge.png
+  ok: tap --id search.back
+
+=== PR-02: Settings, signed out, the badge row at the bottom ===
+
+=== deep link: coachcal://settings ===
+  ok: found text: Subscription
+  ok: the attribution label is in the Settings tree
+  ok: the fatsecret badge attribution is in the Settings tree
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/PR-02/u110b-settings-badge.png (248 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/tmp/PR-02-u110b-settings-badge.png
+
+=== put the Simulator back: terminate the app, light, contrast off ===
+  ok: appearance light
+  ok: increase_contrast after: disabled
+
+=== flow done — 0 failed ===

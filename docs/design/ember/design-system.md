@@ -203,3 +203,11 @@ All frames are templated in `screens-more.js`, loaded after `screens-additions.j
 
 **Verify.** `PLAYWRIGHT=<path to playwright> node scripts/verify.mjs` checks that `tokens.json` equals the computed CSS in all 4 modes. It checks that every text run in sections 8–15 and 17 is at least 4.5:1, renders all PNG previews, and writes `previews/verify-report.json`. Set `BASELINE=<dir>` to pixel-compare existing frames against an older copy.
 
+
+## v2.1 (01/12/2026): RN follow-ups
+
+Frames 75–77 now say "Save report" / "Report saved on this device"; frame 76 link is "Fix it now: search for the right food"; photo toggle removed. Frame 02 backdrop is blur 24 + `--cc-media-scrim-strong`. Quota pill/line drawn only when the server returned the count (no endpoint, Plus, unknown → nothing). New section 18 (frames 116–120): no-quota viewfinder and describe, quota state table, barcode Analyzing (2 steps). Details: `DESIGN-NOTES-v2.1.md`.
+
+## v2.1.1 (01/12/2026): frame 04 search row
+
+Frame 04 (Review, dark, item needs review): answer chips replaced by one 44 pt row "Search for this item" (search icon + `--cc-accent-ink` label, centered). It opens food search on the item's name; the picked food replaces the food and keeps the grams (route SC-04, CoachCal PR #138). Shown only on unresolved items. No token or accent change. Details: `DESIGN-NOTES-v2.1.md`.

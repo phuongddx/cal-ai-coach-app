@@ -1,5 +1,7 @@
-import { ErrorEnvelopeSchema, GroundedFoodSchema } from '@coachcal/api-contract';
+import { ErrorEnvelopeSchema, FoodSearchResponseSchema, GroundedFoodSchema } from '@coachcal/api-contract';
 
+import type { CascadeTiers } from '../grounding/cascade';
+import { createFatSecretTier, type FetchSeam } from '../grounding/fatsecret';
 import { fdcFetch } from '../grounding/fdc';
 import { describeSql } from '../testing/sqlHarness';
 
@@ -56,6 +58,8 @@ describeSql('food-search (SQL-backed)', (harness) => {
       const res = await withFdcSeam(log, { foods: [] }, () => h.post('/v1/foods/search', searchBody('cheddar'), token));
       expect(res.status).toBe(200);
       const body = (await res.json()) as { results: unknown[] };
+      // U-110: the client parses the 200 body with the shared strict FoodSearchResponseSchema.
+      expect(FoodSearchResponseSchema.parse(body).results).toHaveLength(1);
       expect(body.results.length).toBe(1);
       const grounded = GroundedFoodSchema.parse(body.results[0]);
       expect(grounded.source).toBe('cache');
@@ -178,3 +182,134 @@ describeSql('food-search (SQL-backed)', (harness) => {
     }
   });
 });
+
+// FatSecret is the second search tier. The tier list here misses on FDC (and OFF has no search
+// tier) and puts a real FatSecret tier, whose fetch is a recording stub, behind it: no outbound
+// call leaves the machine.
+const FATSECRET_QUERY = 'dragon fruit';
+const FATSECRET_KEY = `search:${FATSECRET_QUERY}`;
+const FATSECRET_BODY = {
+  foods_search: {
+    total_results: '1',
+    results: {
+      food: [
+        {
+          food_name: 'Dragon Fruit',
+          servings: {
+            serving: [
+              {
+                metric_serving_amount: '200.000',
+                metric_serving_unit: 'g',
+                calories: '120',
+                carbohydrate: '26',
+                protein: '2.4',
+                fat: '0',
+                fiber: '6',
+              },
+            ],
+          },
+        },
+      ],
+    },
+  },
+};
+const FATSECRET_PAYLOAD = { kcal: 60, proteinG: 1.2, carbsG: 13, fatG: 0, fiberG: 3 };
+
+const fatsecretRequests: string[] = [];
+const fatsecretStub: FetchSeam = (url) => {
+  fatsecretRequests.push(url);
+  return Promise.resolve(
+    url.startsWith('https://oauth.fatsecret.com/')
+      ? jsonResponse({ access_token: 'stub-token', token_type: 'Bearer', expires_in: 86400 })
+      : jsonResponse(FATSECRET_BODY),
+  );
+};
+let fatsecretTier = createFatSecretTier({ env: {}, fetch: fatsecretStub });
+const fatsecretTiers: CascadeTiers = {
+  fdc: {
+    resolveBarcode: () => Promise.resolve({ kind: 'not_found' }),
+    resolveSearch: () => Promise.resolve({ kind: 'not_found' }),
+  },
+  off: { resolveBarcode: () => Promise.resolve({ kind: 'not_found' }) },
+  fatsecret: {
+    resolveBarcode: (barcode) => fatsecretTier.resolveBarcode(barcode),
+    resolveSearch: (label) => fatsecretTier.resolveSearch(label),
+  },
+};
+
+describeSql(
+  'food-search with FatSecret (SQL-backed)',
+  (harness) => {
+    it('food-search: a query fdc misses and fatsecret answers is 200 with source fatsecret and a 7-day cache row', async () => {
+      const h = harness();
+      await h.deleteCacheKey(FATSECRET_KEY);
+      const { token } = await h.newUser();
+      fatsecretRequests.length = 0;
+      fatsecretTier = createFatSecretTier({
+        env: { FATSECRET_CLIENT_ID: 'stub-id', FATSECRET_CLIENT_SECRET: 'stub-secret' },
+        fetch: fatsecretStub,
+      });
+      try {
+        const res = await h.post('/v1/foods/search', searchBody(FATSECRET_QUERY), token);
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as { results: unknown[] };
+        expect(body.results.length).toBe(1);
+        const grounded = GroundedFoodSchema.parse(body.results[0]);
+        expect(grounded.source).toBe('fatsecret');
+        expect(grounded.cacheKey).toBe(FATSECRET_KEY);
+        expect(grounded.per100g).toEqual(FATSECRET_PAYLOAD);
+        expect(fatsecretRequests.length).toBe(2); // one token request, one search
+
+        const cached = await h.cacheRow(FATSECRET_KEY);
+        expect(cached?.source).toBe('fatsecret');
+        expect(Math.abs(cached!.expiresAt.getTime() - (Date.now() + 7 * DAY_MS))).toBeLessThan(60 * 1000);
+      } finally {
+        await h.deleteCacheKey(FATSECRET_KEY);
+      }
+    });
+
+    it('food-search: the same query with fatsecret missing is the typed 404 and no request leaves', async () => {
+      const h = harness();
+      await h.deleteCacheKey(FATSECRET_KEY);
+      const { token } = await h.newUser();
+      fatsecretRequests.length = 0;
+      fatsecretTier = createFatSecretTier({ env: {}, fetch: fatsecretStub });
+      try {
+        const res = await h.post('/v1/foods/search', searchBody(FATSECRET_QUERY), token);
+        expect(res.status).toBe(404);
+        const body = (await res.json()) as { error: { code: string } };
+        expect(ErrorEnvelopeSchema.safeParse(body).success).toBe(true);
+        expect(body.error.code).toBe('FOOD_NOT_FOUND');
+        expect(fatsecretRequests.length).toBe(0);
+      } finally {
+        await h.deleteCacheKey(FATSECRET_KEY);
+      }
+    });
+
+    it('food-search: a failing fatsecret is the typed 404, never a 502', async () => {
+      const h = harness();
+      await h.deleteCacheKey(FATSECRET_KEY);
+      const { token } = await h.newUser();
+      fatsecretTier = createFatSecretTier({
+        env: { FATSECRET_CLIENT_ID: 'stub-id', FATSECRET_CLIENT_SECRET: 'stub-secret' },
+        fetch: () => Promise.resolve(new Response('down', { status: 503 })),
+      });
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        const res = await h.post('/v1/foods/search', searchBody(FATSECRET_QUERY), token);
+        expect(res.status).toBe(404);
+        expect(((await res.json()) as { error: { code: string } }).error.code).toBe('FOOD_NOT_FOUND');
+      } finally {
+        warn.mockRestore();
+        await h.deleteCacheKey(FATSECRET_KEY);
+      }
+    });
+
+    it('food-search: FatSecret suite cleanup removes the test user and cache seeds', async () => {
+      const h = harness();
+      await h.cleanupData();
+      expect(await h.cacheRow(FATSECRET_KEY)).toBeUndefined();
+    });
+  },
+  { tiers: fatsecretTiers },
+);

@@ -27,6 +27,7 @@ export function SearchField({ text, onChangeText, placeholder }: SearchFieldProp
       <SymbolView name="magnifyingglass" size={15} tintColor={colors.text2} />
       <TextInput
         accessibilityLabel={placeholder}
+        autoCapitalize="none"
         value={text}
         onChangeText={onChangeText}
         placeholder={placeholder}

@@ -3,15 +3,17 @@
  * and s-describe-estimating: the text scan. Title with a close button (back to the camera), the field with the
  * helper line and the length over 500, the meal, the dock with "Estimate". While the text is analyzed the field is
  * read-only and the dock shows "Estimating…" and Cancel. Failures render the inline error card plus "Back to description".
- * The three suggestion chips add a prompt to the text. The free-scan line shows nothing: the app holds no
- * scans-left figure outside a 402 (follow-up, U-93).
+ * The three suggestion chips add a prompt to the text. The dock line of frame 72 (U-108) draws above the
+ * meal + Estimate row from a fresh successful `GET /v1/entitlement` read and stays hidden while the read
+ * is unknown, failed, premium or signed out.
  */
 import { useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ChipOption, darkColors, GlassIconButton, PrimaryButton, radius, Segment, Sheet, size, space, typography, useTokens } from '../../design';
+import { useEntitlement } from '../billing/entitlementStore';
 import { ScanErrorCard } from './CaptureViewfinderView';
-import { mealName, MEAL_SEGMENT_OPTIONS } from './scanCopy';
+import { drawableQuota, mealName, quotaLineText, MEAL_SEGMENT_OPTIONS } from './scanCopy';
 import type { ScanModel } from './scanModel';
 import type { MealSlot } from './scanTypes';
 import { useScanState } from './useScanModel';
@@ -57,6 +59,8 @@ export type DescribeMealSheetProps = {
 export function DescribeMealSheet({ model, onSearchManually, onBackToCamera }: DescribeMealSheetProps) {
   const { colors } = useTokens();
   const state = useScanState(model);
+  const entitlement = useEntitlement();
+  const quota = drawableQuota(entitlement);
   const [focused, setFocused] = useState(false);
   // The caret a chip inserts at. It is known only for the text the user typed in the field (or a chip wrote): with the
   // field untouched, or the text set from outside (model, test), no caret is known and a chip inserts at the end.
@@ -177,20 +181,27 @@ export function DescribeMealSheet({ model, onSearchManually, onBackToCamera }: D
               </Pressable>
             </View>
           ) : (
-            <View style={styles.dockRow}>
-              <Text testID="scan.describe.meal" style={[typography.subhead, styles.flex, { color: colors.text2 }]}>
-                {mealName(state.mealSlot)}
-              </Text>
-              <View style={styles.estimate}>
-                <PrimaryButton
-                  title="Estimate"
-                  testID="scan.describeSubmit"
-                  disabled={trimmed.length === 0}
-                  action={() => {
-                    if (trimmed.length === 0) return;
-                    model.analyzeDescription(trimmed);
-                  }}
-                />
+            <View style={styles.dockColumn}>
+              {quota !== null && (
+                <Text testID="scan.quotaLine" style={[typography.footnote, { color: colors.text2 }]}>
+                  {quotaLineText(mealName(state.mealSlot), quota)}
+                </Text>
+              )}
+              <View style={styles.dockRow}>
+                <Text testID="scan.describe.meal" style={[typography.subhead, styles.flex, { color: colors.text2 }]}>
+                  {mealName(state.mealSlot)}
+                </Text>
+                <View style={styles.estimate}>
+                  <PrimaryButton
+                    title="Estimate"
+                    testID="scan.describeSubmit"
+                    disabled={trimmed.length === 0}
+                    action={() => {
+                      if (trimmed.length === 0) return;
+                      model.analyzeDescription(trimmed);
+                    }}
+                  />
+                </View>
               </View>
             </View>
           )}

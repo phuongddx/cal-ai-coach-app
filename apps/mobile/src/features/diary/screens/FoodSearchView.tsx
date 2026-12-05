@@ -7,7 +7,8 @@
  * branch). With `onPickRow` the view is a picker: a row tap or its add button
  * hands the row to the caller instead of opening the manual-log sheet.
  */
-import { useContext, useMemo, useState, useSyncExternalStore } from 'react';
+import type { GroundedFood } from '@coachcal/api-contract';
+import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
@@ -18,6 +19,7 @@ import type { DiaryDetailRepository } from '../../../data/repos/diaryDetailRepos
 import type { Clock, IdGenerator } from '../../../data/repos/sqlDb';
 import {
   EdSafeCollapse,
+  FatSecretAttribution,
   GlassIconButton,
   Icon,
   SearchField,
@@ -50,6 +52,16 @@ export type FoodSearchViewProps = {
    * sheet as today.
    */
   onPickRow?: (row: FoodSearchRow) => void;
+  /**
+   * U-110 (the scan picker only — the diary route passes nothing): with it,
+   * every query from two characters asks the server 300 ms after the last
+   * keystroke and the grounded food shows as one row above the local rows.
+   * `null` is a miss, a network error or an invalid response: no row, no
+   * error text — the local rows keep working.
+   */
+  onSearch?: (query: string) => Promise<GroundedFood | null>;
+  /** U-110: the query the picker opens on (the label of the item being replaced). */
+  initialQuery?: string;
   /** The describe escape's hand-over into the scan flow's text mode. */
   onDescribe: () => void;
   onSaved: (receipt: SavedReceipt) => void;
@@ -75,6 +87,8 @@ export function FoodSearchView({
   now,
   newId,
   onPickRow,
+  onSearch,
+  initialQuery,
   onDescribe,
   onSaved,
   onDismiss,
@@ -113,6 +127,42 @@ export function FoodSearchView({
 
   const trimmed = query.trim();
 
+  // U-110: the grounded server row. A generation token drops the answer of an
+  // earlier query; not_found, a network error and an invalid response show no
+  // row and no error text (the local rows still work). `onSearch` rides a ref:
+  // the route's closure identity changes per opening, and the effect must run
+  // on the query alone.
+  const searchRef = useRef(onSearch);
+  searchRef.current = onSearch;
+  const [serverRow, setServerRow] = useState<{ query: string; food: GroundedFood } | null>(null);
+  const serverGeneration = useRef(0);
+  const serverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (searchRef.current === undefined) return;
+    if (serverTimer.current !== null) clearTimeout(serverTimer.current);
+    const mine = ++serverGeneration.current;
+    if (trimmed.length < 2) {
+      setServerRow(null);
+      return;
+    }
+    serverTimer.current = setTimeout(() => {
+      serverTimer.current = null;
+      void searchRef.current?.(trimmed).then((food) => {
+        if (serverGeneration.current !== mine) return;
+        setServerRow(food === null ? null : { query: trimmed, food });
+      }).catch(() => {
+        // A failed ask is quiet: no row, no error text, the local rows carry on.
+        if (serverGeneration.current === mine) setServerRow(null);
+      });
+    }, 300);
+    return () => {
+      if (serverTimer.current !== null) {
+        clearTimeout(serverTimer.current);
+        serverTimer.current = null;
+      }
+    };
+  }, [trimmed]);
+
   /** Typing is a search: the segment follows the query out of Recent. */
   const onQueryChange = (text: string) => {
     model.setQuery(text);
@@ -120,6 +170,17 @@ export function FoodSearchView({
       setSegment('search');
     }
   };
+
+  // U-110: the picker opens on the replaced item's label — one seeding call at
+  // mount, which also moves the segment to Search so the rows land in the list
+  // they belong to.
+  const initialQueryRef = useRef(false);
+  useEffect(() => {
+    if (initialQueryRef.current || initialQuery === undefined || initialQuery === '') return;
+    initialQueryRef.current = true;
+    onQueryChange(initialQuery);
+    // Mount only: the route seeds the field once at the opening.
+  }, []);
 
   /** Picker mode hands the row over; otherwise the row opens the manual log. */
   const openRow = (row: FoodSearchRow) => {
@@ -177,6 +238,9 @@ export function FoodSearchView({
       />
 
       <ScrollView contentContainerStyle={styles.content}>
+        {segment === 'search' && serverRow !== null ? (
+          <ServerFoodRowCard row={serverRow} onPick={() => openRow(serverRowOf(serverRow))} />
+        ) : null}
         {segment === 'recent' ? (
           <ListCard title="Recent">
             {recents.map((row) => (
@@ -299,6 +363,74 @@ function ListCard({ title, children }: { title: string; children: React.ReactNod
     <View style={[styles.listCard, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radius.lg }]}>
       <Text style={[typography.headline, { color: colors.textPrimary }]}>{title}</Text>
       <View>{children}</View>
+    </View>
+  );
+}
+
+/** The source note of the grounded row: where the per-100g figures come from. */
+const SOURCE_NOTE: Record<GroundedFood['source'], string> = {
+  fdc: 'FoodData Central',
+  off: 'Open Food Facts',
+  fatsecret: 'FatSecret',
+  cache: 'cached',
+};
+
+/** The server's grounded food as a picker row: the typed query is the label, the per-100g values the figures. */
+function serverRowOf(server: { query: string; food: GroundedFood }): FoodSearchRow {
+  return {
+    id: `server:${server.food.cacheKey}`,
+    name: server.query,
+    kcal: server.food.per100g.kcal,
+    proteinG: server.food.per100g.proteinG,
+    carbsG: server.food.per100g.carbsG,
+    fatG: server.food.per100g.fatG,
+    fiberG: server.food.per100g.fiberG,
+    basis: 'per_100g',
+    servingGrams: null,
+    isCustom: false,
+  };
+}
+
+/** U-110: the one grounded row the server answered, above the local rows — the same row layout plus the source note. */
+function ServerFoodRowCard({ row, onPick }: { row: { query: string; food: GroundedFood }; onPick: () => void }) {
+  const { colors, radius, typography } = useTokens();
+  const edSafe = useEdSafeMode();
+  const note = SOURCE_NOTE[row.food.source];
+  const footnote = `${row.food.per100g.kcal} kcal · ${Math.round(row.food.per100g.proteinG)}g protein · 100g · ${note}`;
+  return (
+    <View style={[styles.listCard, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radius.lg }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Add food, ${row.query} from ${note}`}
+        testID="search.serverRow"
+        onPress={onPick}
+        style={styles.foodRow}
+      >
+        <View style={styles.rowText}>
+          <Text style={[typography.subhead, { color: colors.textPrimary }]} numberOfLines={1}>
+            {row.query}
+          </Text>
+          <EdSafeCollapse>
+            <Text style={[typography.footnote, { color: colors.textSecondary }]} numberOfLines={2}>
+              {footnote}
+            </Text>
+          </EdSafeCollapse>
+          {edSafe && (
+            <Text style={[typography.footnote, { color: colors.textSecondary }]} numberOfLines={2}>
+              {`100g · ${note}`}
+            </Text>
+          )}
+        </View>
+        <View style={[styles.addRow, { backgroundColor: colors.accentTint }]}>
+          <Icon name="plus" size={15} color={colors.accentInk} />
+        </View>
+      </Pressable>
+      {row.food.source === 'fatsecret' ? (
+        // The official fatsecret Web Badge (U-110 amendment 2): unmodified, on
+        // every surface that shows fatsecret-grounded nutrition. The white
+        // variant resolves on dark surfaces inside the component.
+        <FatSecretAttribution />
+      ) : null}
     </View>
   );
 }
