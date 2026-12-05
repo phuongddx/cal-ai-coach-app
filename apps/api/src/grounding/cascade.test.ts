@@ -164,7 +164,7 @@ describe('cascade', () => {
     }
   });
 
-  it('fdc: resolveSearch takes the first parseable food and types the miss', async () => {
+  it('fdc: resolveSearch prefers a generic row, falls back to the first parseable hit, and types the miss', async () => {
     const stub = stubFdcFetch(() =>
       jsonResponse({
         totalHits: 2,
@@ -184,12 +184,30 @@ describe('cascade', () => {
       expect(result.source).toBe('fdc');
       expect(result.cacheKey).toBe('search:butter');
       expect(result.per100g.kcal).toBe(645);
-      const [url] = stub.urls;
-      expect(new URL(url as string).searchParams.get('dataType')).toBe(
-        'Foundation,SR Legacy,Branded',
+      // the generic rows answered, so the branded fallback query never ran
+      expect(stub.urls).toHaveLength(1);
+      expect(new URL(stub.urls[0] as string).searchParams.get('dataType')).toBe(
+        'Foundation,SR Legacy',
       );
     } finally {
       stub.restore();
+    }
+
+    // no generic row names the label: the branded first-hit query runs as before
+    const branded = stubFdcFetch((url) =>
+      new URL(url).searchParams.get('dataType') === 'Foundation,SR Legacy'
+        ? jsonResponse({ totalHits: 0, foods: [] })
+        : jsonResponse({ totalHits: 1, foods: [butterFixture] }),
+    );
+    try {
+      const result = await resolveSearch('kerrygold');
+      expect('per100g' in result && result.per100g.kcal).toBe(645);
+      expect(branded.urls.map((u) => new URL(u).searchParams.get('dataType'))).toEqual([
+        'Foundation,SR Legacy',
+        'Foundation,SR Legacy,Branded',
+      ]);
+    } finally {
+      branded.restore();
     }
 
     const empty = stubFdcFetch(() => jsonResponse({ totalHits: 0, foods: [] }));
