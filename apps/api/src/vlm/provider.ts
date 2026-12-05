@@ -1,5 +1,7 @@
+import { FallbackProvider } from './fallback';
 import { FixtureProvider } from './fixture';
 import { GeminiProvider } from './gemini';
+import { OpenRouterProvider } from './openrouter';
 
 /**
  * VLM provider seam (RESEARCH Pattern 1). No call site knows which provider is
@@ -30,11 +32,23 @@ export function overrideVlmProvider(provider: VlmProvider | null): void {
   providerOverride = provider;
 }
 
+function namedProvider(name: string | undefined): VlmProvider | null {
+  if (name === 'gemini') return new GeminiProvider();
+  if (name === 'openrouter') return new OpenRouterProvider();
+  return null;
+}
+
+/**
+ * VLM_PROVIDER picks the primary (gemini | openrouter; anything else is the
+ * fixture). VLM_FALLBACK_PROVIDER (gemini | openrouter) optionally wraps it:
+ * the fallback answers the same tier when the primary fails upstream.
+ */
 export function getVlmProvider(): VlmProvider {
   if (providerOverride) return providerOverride;
-  const name = process.env.VLM_PROVIDER ?? 'fixture';
-  if (name === 'gemini') {
-    return new GeminiProvider();
-  }
-  return new FixtureProvider();
+  const primaryName = process.env.VLM_PROVIDER ?? 'fixture';
+  const primary = namedProvider(primaryName);
+  if (!primary) return new FixtureProvider();
+  const fallbackName = process.env.VLM_FALLBACK_PROVIDER;
+  const fallback = fallbackName && fallbackName !== primaryName ? namedProvider(fallbackName) : null;
+  return fallback ? new FallbackProvider(primary, fallback) : primary;
 }

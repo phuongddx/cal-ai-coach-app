@@ -41,6 +41,26 @@ describe('gemini-provider', () => {
     expect(urls[0]).not.toBe(urls[1]); // tier1/tier2 must never share a model literal
   });
 
+  it('gemini: the API key travels in the x-goog-api-key header, never the URL', async () => {
+    const original = geminiFetch.impl;
+    const saved = process.env.GEMINI_API_KEY;
+    process.env.GEMINI_API_KEY = 'test-gemini-key';
+    let seen: { url: string; init?: RequestInit } | null = null;
+    geminiFetch.impl = (url, init) => {
+      seen = { url, init };
+      return Promise.resolve(candidateResponse({ isFood: true, items: [], scanConfidence: 0.9 }));
+    };
+    try {
+      await new GeminiProvider().analyze({ kind: 'photo', imageBase64: 'aGVsbG8=' }, 'tier1');
+    } finally {
+      geminiFetch.impl = original;
+      if (saved === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = saved;
+    }
+    expect(seen!.url).not.toContain('test-gemini-key');
+    expect((seen!.init!.headers as Record<string, string>)['x-goog-api-key']).toBe('test-gemini-key');
+  });
+
   it('gemini: analyze() returns the raw parsed JSON unvalidated — the caller gates it', async () => {
     const original = geminiFetch.impl;
     // Deliberately kcal-shaped and otherwise malformed: proves GeminiProvider does not validate

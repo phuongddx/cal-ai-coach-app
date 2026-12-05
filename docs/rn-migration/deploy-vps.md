@@ -109,6 +109,10 @@ Cần cho đăng nhập Google: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (xem 
 
 Cần cho scan: `VLM_PROVIDER=gemini`, `GEMINI_API_KEY`, `USDA_FDC_API_KEY`; tuỳ chọn `GEMINI_MODEL`,
 `GEMINI_ESCALATION_MODEL`, `FATSECRET_CLIENT_ID`, `FATSECRET_CLIENT_SECRET`, `OFF_USER_AGENT`.
+Dự phòng VLM: compose mặc định `VLM_FALLBACK_PROVIDER=openrouter` (Nemotron VL `:free`), cần `OPENROUTER_API_KEY`
+(`op://Work/OpenRouter API key/credential`); khi Gemini lỗi upstream (429, timeout, status lỗi) lượt scan đó
+chuyển sang OpenRouter. Bản `:free` của Gemini và Nemotron dùng ảnh để train: chỉ chấp nhận khi chưa có người
+dùng thật; có người dùng thì đổi sang model trả phí và đặt `OPENROUTER_DATA_COLLECTION=deny`.
 
 `USDA_FDC_API_KEY` là key FoodData Central (grounding cho barcode và tìm món): đăng ký tại
 https://fdc.nal.usda.gov/api-key-signup. Key của dự án nằm trong 1Password

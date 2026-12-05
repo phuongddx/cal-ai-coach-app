@@ -92,12 +92,14 @@ export class GeminiProvider implements VlmProvider {
       // A hung provider must not hold the request (and an already-claimed
       // scan credit) until the platform wall clock kills the function.
       response = await geminiFetch.impl(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${
-          process.env.GEMINI_API_KEY ?? ''
-        }`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          // The key travels in a header, never the URL, so no URL log can carry it.
+          headers: {
+            'content-type': 'application/json',
+            'x-goog-api-key': process.env.GEMINI_API_KEY ?? '',
+          },
           body: JSON.stringify(body),
           signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
         },
