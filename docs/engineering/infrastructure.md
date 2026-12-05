@@ -122,7 +122,7 @@ Environment names and meanings: `apps/api/.env.example` (no values). The mobile 
 
 - `supabase/config.toml`: project `cal-ai-coach-app`, Postgres major 17, API
   `http://127.0.0.1:54321`, DB port `54322`, edge runtime Deno 2.
-  `[functions.rc-webhook] verify_jwt=false`.
+  `[functions.rc-webhook] verify_jwt=false` (the legacy purchase-webhook function; the Hono API takes App Store notifications at `/webhooks/appstore`).
 - Serve functions: `supabase functions serve --env-file supabase/functions/.env`; hosted secrets:
   `supabase secrets set NAME=value`; edge tests: `cd supabase/functions && deno task test`
   (sequential, local-stack env required). The root `.env.example` lists its environment names.

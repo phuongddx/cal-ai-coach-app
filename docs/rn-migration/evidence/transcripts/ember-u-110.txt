@@ -1,0 +1,125 @@
+
+=== setup: a fresh persona (today-dated meals), light, contrast off ===
+  ok: simulator already booted
+  ok: simulator ready (7E987314-1960-4C46-A7DF-867FCB8D1424)
+  ok: appearance light
+
+=== opening the app via the dev client URL with launch arguments: --ccFreshStart ===
+  ok: launched com.nextlabs.coachcal with: --ccFreshStart (attempt 1)
+  ok: found title 'Track calories with a photo' (StaticText at y=370)
+  ok: app is showing 'Track calories with a photo' (attempt 1)
+
+=== opening the app via the dev client URL with launch arguments: --ccSeedNoTargets ===
+  ok: launched com.nextlabs.coachcal with: --ccSeedNoTargets (attempt 1)
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal:///?seed=1 ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: found text: Spaghetti Bolognese
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200-unresolved ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200-unresolved (attempt 1)
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== SC-04: the review with the unresolved item, its Low pill and the new row (light, frame 04) ===
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  ok: tap --label Take photo
+  ok: found text: Review needed
+  ok: found text: Review needed
+  ok: the 'Search for this item' row is in the tree
+  ok: the Low pill is in the tree
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/SC-04/u110-review-light.png (262 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/tmp/SC-04-u110-review-light.png
+
+=== SC-04: the review with the row in dark (frame 04) ===
+  ok: appearance dark
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200-unresolved ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200-unresolved (attempt 1)
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  ok: tap --label Take photo
+  ok: found text: Review needed
+  ok: found text: Review needed
+  ok: the 'Search for this item' row is in the tree
+  ok: the Low pill is in the tree
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/SC-04/u110-review-dark.png (248 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/tmp/SC-04-u110-review-dark.png
+
+=== the walks: the picker on the seeded label, closed without a pick (the item untouched) ===
+  ok: appearance light
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200-unresolved ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200-unresolved (attempt 1)
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  ok: tap --label Take photo
+  ok: found text: Review needed
+  ok: found text: Review needed
+  ok: the 'Search for this item' row is in the tree
+  ok: the Low pill is in the tree
+  ok: tap --label Search for this item
+  ok: found text: Search foods
+  ok: the picker opens on the item's label (field AXValue: chicken-rice)
+  ok: no server row for the seeded label (the typed miss)
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/SC-04/u110-picker-open.png (167 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/tmp/SC-04-u110-picker-open.png
+  ok: tap --id search.back
+  ok: the picker is closed
+  ok: walk 1: closing without a pick left the item untouched (chicken-rice, 464 kcal, Review needed)
+  ok: walk 1: the grams are untouched (320 in the tree)
+  ok: tap --label Search for this item
+  ok: found text: Search foods
+  ok: tap at (361, 145.1666669845581)
+  ok: tap at (361, 145.1666669845581)
+  clearing 'chicken-rice' with a held backspace
+  ok: the field is empty
+  ok: typed: yogurt
+  the field holds: yogurt
+  ok: found text: Add food, yogurt from FatSecret
+  ok: the attribution line 'Powered by fatsecret' is in the tree
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/SC-04/u110-picker-fatsecret.png (202 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/tmp/SC-04-u110-picker-fatsecret.png
+  ok: tap --id search.back
+  ok: the picker is closed
+  ok: walk 2 closed without a pick: the item is untouched (chicken-rice, 464 kcal)
+  ok: tap --label Search for this item
+  ok: found text: Search foods
+  ok: tap at (361, 145.1666669845581)
+  ok: tap at (361, 145.1666669845581)
+  clearing 'chicken-rice' with a held backspace
+  ok: the field is empty
+  ok: typed: chicken
+  the field holds: chicken
+  ok: found text: Add food, chicken from FoodData Central
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/SC-04/u110-picker-server-row.png (220 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/tmp/SC-04-u110-picker-server-row.png
+
+=== the pick: the server row replaces the nutrition, the grams stay, the kcal is recomputed ===
+  ok: tap --label Add food, chicken from FoodData Central
+  ok: the pick kept the grams (320 in the tree)
+  ok: the pick resolved the item (no 'Review needed' in the tree)
+  ok: the old label is gone from the tree
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/SC-04/u110-review-resolved.png (227 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-110/docs/rn-migration/evidence/tmp/SC-04-u110-review-resolved.png
+  figures: before the pick the item read '464 kcal' at 320 g (dump of walk 1), after the pick '528 kcal' at 320 g
+
+=== walk 3: the ghost row's picker closed without a pick leaves the picked item untouched ===
+  ok: tap --label Add a missing item
+  ok: found text: Search foods
+  ok: tap --id search.back
+  ok: the picker is closed
+  ok: walk 3: the picked item is untouched (chicken, 528 kcal, one item)
+
+=== put the Simulator back: terminate the app, light, contrast off ===
+  ok: appearance light
+  ok: increase_contrast after: disabled
+
+=== flow done — 0 failed ===

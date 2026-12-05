@@ -16,6 +16,7 @@ import {
   darkColors,
   EdSafeCollapse,
   EdSafeNote,
+  FatSecretAttribution,
   GramsField,
   GramsRuler,
   Icon,
@@ -31,7 +32,7 @@ import {
 } from '../../design';
 import { CorrectionCaptureView } from './CorrectionCaptureView';
 import { ScanThumb } from './ScanThumb';
-import { mealName, MEAL_SEGMENT_OPTIONS } from './scanCopy';
+import { mealName, MEAL_SEGMENT_OPTIONS, SEARCH_FOR_ITEM } from './scanCopy';
 import type { ScanModel } from './scanModel';
 import type { MealSlot, PickedFood, ResultItem } from './scanTypes';
 import { useScanState } from './useScanModel';
@@ -39,8 +40,13 @@ import { useScanState } from './useScanModel';
 /**
  * What the route renders for "Add a missing item": the diary's food search in picker mode. `onPick` takes the
  * chosen row (a `FoodSearchRow` fits `PickedFood`), `onDismiss` closes the picker without adding anything.
+ * `query` is U-110's seeded search: the label of the item being replaced, so the picker opens on it.
  */
-export type ReviewPickerRender = (picker: { onPick: (row: PickedFood) => void; onDismiss: () => void }) => ReactNode;
+export type ReviewPickerRender = (picker: {
+  onPick: (row: PickedFood) => void;
+  onDismiss: () => void;
+  query?: string;
+}) => ReactNode;
 
 export type ReviewSheetViewProps = {
   model: ScanModel;
@@ -66,6 +72,9 @@ export function ReviewSheetView({ model, onClose, renderPicker }: ReviewSheetVie
   const [replacingId, setReplacingId] = useState<number | null>(null);
   const items = state.result?.items ?? [];
   const correctionItem = items.find((item) => item.id === correctionItemId) ?? null;
+  // U-110: the picker's first query — the label of the item the picker is replacing (absent for "Add a
+  // missing item"). Derived, not stored: the id is the one state, the label reads back off the item.
+  const replacingItem = items.find((item) => item.id === replacingId) ?? null;
   const expandedId = items.some((item) => item.id === touchedId) ? touchedId : (items[0]?.id ?? null);
   // Every figure comes from the snapshot: a `model.method()` read here would be memoized by the React
   // Compiler on the model's identity and never refresh (U-72c, cause of the two compiled failures).
@@ -153,6 +162,14 @@ export function ReviewSheetView({ model, onClose, renderPicker }: ReviewSheetVie
             expanded={item.id === expandedId}
             onExpand={() => setTouchedId(item.id)}
             onReport={() => setCorrectionItemId(item.id)}
+            onSearchForItem={
+              renderPicker
+                ? () => {
+                    setReplacingId(item.id);
+                    setIsPickerOpen(true);
+                  }
+                : undefined
+            }
           />
         ))}
         {renderPicker ? (
@@ -204,6 +221,7 @@ export function ReviewSheetView({ model, onClose, renderPicker }: ReviewSheetVie
                 setReplacingId(null);
                 setIsPickerOpen(false);
               },
+              query: replacingItem?.source.label,
             })
           : null}
       </Modal>
@@ -248,9 +266,11 @@ type ItemCardProps = {
   expanded: boolean;
   onExpand: () => void;
   onReport: () => void;
+  /** U-110: "Search for this item" under "Review needed" — opens the picker in replace mode. Absent (no picker wired): the row is not drawn. */
+  onSearchForItem?: () => void;
 };
 
-function ItemCard({ model, item, kcal, expanded, onExpand, onReport }: ItemCardProps) {
+function ItemCard({ model, item, kcal, expanded, onExpand, onReport, onSearchForItem }: ItemCardProps) {
   const { colors } = useTokens();
   // The short Low pill: a low confidence number, or an item the server could not ground (frame 04).
   const showLowPill = item.isUnresolved || item.source.confidence < 0.5;
@@ -277,6 +297,18 @@ function ItemCard({ model, item, kcal, expanded, onExpand, onReport }: ItemCardP
             </Text>
           ) : item.correction ? (
             <Text style={[typography.caption, { color: colors.infoInk }]}>Report noted</Text>
+          ) : null}
+          {item.isUnresolved && onSearchForItem !== undefined ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={SEARCH_FOR_ITEM}
+              testID={`scan.review.searchForItem.${item.id}`}
+              onPress={onSearchForItem}
+              style={styles.searchForRow}
+            >
+              <Icon name="search" size={14} color={colors.accentInk} />
+              <Text style={[typography.footnote, { color: colors.accentInk }]}>{SEARCH_FOR_ITEM}</Text>
+            </Pressable>
           ) : null}
           <EdSafeCollapse>
             {expanded ? null : (
@@ -355,6 +387,13 @@ function ItemCard({ model, item, kcal, expanded, onExpand, onReport }: ItemCardP
           <Text style={[typography.subhead, styles.removeText, { color: colors.errorInk }]}>Remove item</Text>
         </Pressable>
       ) : null}
+
+      {item.source.source === 'fatsecret' ? (
+        // The official fatsecret Web Badge (U-110 amendment 2): unmodified, on
+        // every surface that shows fatsecret-grounded nutrition. The white
+        // variant resolves on dark surfaces inside the component.
+        <FatSecretAttribution />
+      ) : null}
     </View>
   );
 }
@@ -395,6 +434,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, padding: space.lg, gap: space.md },
   itemHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   itemTitleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  searchForRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: size.tap, justifyContent: 'center' },
   gramsPill: { minHeight: size.tap, minWidth: size.tap, borderRadius: radius.md, paddingHorizontal: space.lg, alignItems: 'center', justifyContent: 'center' },
   gramsPillText: { fontWeight: '600', fontVariant: ['tabular-nums'] },
   editor: { gap: space.lg },

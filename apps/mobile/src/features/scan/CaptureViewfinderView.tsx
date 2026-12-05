@@ -3,8 +3,9 @@
  * a close glass button, 312 pt corner brackets in the accent, two guidance lines, the four mode chips
  * (Food / Barcode / Label / Describe) and the library / shutter / flip row. The fixture service paints the
  * bundled photo as the feed; the device service mounts the live `CameraView` (and its barcode reticle in
- * barcode mode). The flash button turns the torch on the back camera (`enableTorch`); no zoom readout, and no free-scan chip: the
- * app holds no scans-left figure before a scan (the 402 envelope is the only source; U-93 names the follow-up).
+ * barcode mode). The flash button turns the torch on the back camera (`enableTorch`); no zoom readout.
+ * The free-scan chip of the frame (U-108) draws between the two glass buttons from a fresh successful
+ * `GET /v1/entitlement` read and stays hidden while the read is unknown, failed, premium or signed out.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -23,6 +24,8 @@ import {
   useTokens,
   withAlpha,
 } from '../../design';
+import { useEntitlement } from '../billing/entitlementStore';
+import { drawableQuota, quotaPillText } from './scanCopy';
 import { FIXTURE_MEAL_IMAGE, type CameraFacing, type ScanCaptureService } from './scanCapture';
 import type { ScanModel } from './scanModel';
 import type { ScanFailure, ScanMode } from './scanTypes';
@@ -65,6 +68,8 @@ export function CaptureViewfinderView({
 }: CaptureViewfinderViewProps) {
   const { colors } = useTokens();
   const state = useScanState(model);
+  const entitlement = useEntitlement();
+  const quota = drawableQuota(entitlement);
   const [denied, setDenied] = useState(isCameraAccessDenied);
   const [isCapturing, setIsCapturing] = useState(false);
   const [facing, setFacing] = useState<CameraFacing>(capture.facing);
@@ -127,6 +132,16 @@ export function CaptureViewfinderView({
             <GlassIconButton icon="x" tone="overMedia" accessibilityLabel="Close" testID="scan.close" onPress={onClose} />
           ) : (
             <View style={styles.topSlot} />
+          )}
+          {quota !== null && (
+            <View
+              testID="scan.quotaPill"
+              accessibilityLabel={quotaPillText(quota)}
+              style={[styles.quotaPill, { backgroundColor: colors.mediaScrimStrong }]}
+            >
+              <Icon name="scan" size={12} color={colors.emberText} />
+              <Text style={[styles.quotaPillText, { color: colors.emberText }]}>{quotaPillText(quota)}</Text>
+            </View>
           )}
           <GlassIconButton
             icon="flash"
@@ -326,8 +341,17 @@ export function ScanErrorCard({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   column: { flex: 1, alignItems: 'center', paddingBottom: space.xl3 },
-  topBar: { alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.lg, paddingTop: space.xl5 + space.md },
+  topBar: { alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space.lg, paddingTop: space.xl5 + space.md },
   topSlot: { width: size.tap, height: size.tap },
+  quotaPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    height: 32,
+    borderRadius: 999,
+    paddingHorizontal: space.md,
+  },
+  quotaPillText: { fontSize: 13, fontWeight: '400' },
   spacer: { flex: 1 },
   core: { alignItems: 'center', gap: space.lg },
   frame: { width: FRAME, height: FRAME, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: withAlpha(darkColors.text, 0.04) },

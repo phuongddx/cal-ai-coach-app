@@ -70,7 +70,7 @@
   <h1>Neon orange, honest numbers.</h1>
   <p>One brand colour for the icon, app, widgets and web. Orange fills always carry black labels, and orange text uses a darker “ink” on light backgrounds. The scan loop keeps the confidence badge visible on every scan, lets you type grams directly, and keeps billing one tap from Settings. ED-Safe hides every calorie number, including the four sheets that used to show them.</p>
   <nav class="toc">
-    <a href="#system">Design system</a><a href="#scan">Scan loop</a><a href="#core">Today · Diary · Progress · Coach</a><a href="#profile">Profile · Settings</a><a href="#billing">Plans · Quota · Cancel</a><a href="#onboarding">Onboarding (9)</a><a href="#glance">Widget · Live Activity</a><a href="#icon">App icon</a><a href="#diaryedit">Diary edit</a><a href="#export">Export errors</a><a href="#darkmode">Dark: Onboarding · Billing</a><a href="#hc">High Contrast</a><a href="#auth">Sign in (email code)</a><a href="#target">Edit goal</a><a href="#scansheets">Describe · Report</a><a href="#paywallstates">Paywall: no price</a><a href="#glance2">Widget ED · LA steps</a><a href="#darkmore">Dark: Profile · Settings</a><a href="design-system.md">Tokens + handoff</a><a href="research.md">Research note</a>
+    <a href="#system">Design system</a><a href="#scan">Scan loop</a><a href="#core">Today · Diary · Progress · Coach</a><a href="#profile">Profile · Settings</a><a href="#billing">Plans · Quota · Cancel</a><a href="#onboarding">Onboarding (9)</a><a href="#glance">Widget · Live Activity</a><a href="#icon">App icon</a><a href="#diaryedit">Diary edit</a><a href="#export">Export errors</a><a href="#darkmode">Dark: Onboarding · Billing</a><a href="#hc">High Contrast</a><a href="#auth">Sign in (email code)</a><a href="#target">Edit goal</a><a href="#scansheets">Describe · Report</a><a href="#paywallstates">Paywall: no price</a><a href="#glance2">Widget ED · LA steps</a><a href="#darkmore">Dark: Profile · Settings</a><a href="#followups">v2.1: Quota states · Barcode</a><a href="design-system.md">Tokens + handoff</a><a href="research.md">Research note</a>
   </nav>
 </header>
 
@@ -113,14 +113,16 @@
         </div>
       </div>
       <figcaption>Viewfinder
-        <span>The close button is always shown, the free-scan counter comes from the server, and Describe is now a fourth mode. The fake “1.0×” zoom label is gone. The selected chip is black on orange (6.89:1, was 3.08:1).</span>
+        <span>The close button is always shown, the free-scan counter comes from the server, and Describe is now a fourth mode. The pill is drawn only for a free account whose count the server returned before the scan; with no entitlement endpoint yet, on Plus, or when the count is unknown, nothing is drawn (section 18). The fake “1.0×” zoom label is gone. The selected chip is black on orange (6.89:1, was 3.08:1).</span>
         <i class="fix">#13 close</i><i class="fix">#10 zoom</i><i class="fix">#39 3.08→6.89</i><i class="fix">#11 a11y label</i></figcaption>
     </figure>
 
     <!-- Analyzing -->
     <figure class="frame">
       <div class="phone dark on-dark" style="background:#000" data-sb>
-        <div class="ph-bowl" style="position:absolute;left:-60px;top:40px;width:510px;height:510px;border-radius:50%;filter:blur(14px) brightness(.55)"></div>
+        <!-- backdrop: the capture full-bleed, blur 24 (RN Image blurRadius 24) + scrim ccMediaScrimStrong rgba(0,0,0,.55). No capture (barcode) = no backdrop. -->
+        <div aria-hidden="true" style="position:absolute;inset:-40px;filter:blur(24px)"><div class="ph-camera" style="position:absolute;inset:0"></div><div class="ph-bowl" style="position:absolute;left:-10px;top:150px;width:490px;height:490px;border-radius:50%"></div></div>
+        <div aria-hidden="true" style="position:absolute;inset:0;background:var(--cc-media-scrim-strong)"></div>
         <div style="position:absolute;left:95px;top:180px;width:200px;height:200px;border-radius:32px;overflow:hidden;box-shadow:0 0 0 3px #FF6A00, 0 0 60px rgba(255,106,0,.45)" class="ph-bowl"></div>
         <div style="position:absolute;top:420px;left:24px;right:24px;text-align:center">
           <div style="font:700 28px/1.15 var(--cc-font);color:#F7F5F2">Reading your plate</div>
@@ -134,8 +136,8 @@
         <div style="position:absolute;bottom:46px;left:16px;right:16px"><a class="btn" style="background:rgba(42,39,36,.9);color:#F7F5F2">Cancel</a></div>
       </div>
       <figcaption>Analyzing
-        <span>Each step is ticked off when the server reports that stage, not on a timer. Pending steps are #ABA6A0 on black (8.69:1, was 3.66:1). If the server reports no stages, show only the spinner and the “Usually under 5 seconds” line.</span>
-        <i class="fix">#21 contrast</i><i class="fix">#54 honest steps</i></figcaption>
+        <span>Backdrop (confirmed 01/12, v2.1): the capture full-bleed with blur 24 (RN <code>Image blurRadius</code> 24) and the ccMediaScrimStrong scrim (rgba(0,0,0,.55)) over it, as the app ships it; only colour patches of the plate remain. Each step is ticked off when the server reports that stage, not on a timer. Pending steps are #ABA6A0 on black (8.69:1, was 3.66:1). If the server reports no stages (today), show only the title and the “Usually under 5 seconds” line. Barcode variant (two steps, no photo): section 18.</span>
+        <i class="fix">#21 contrast</i><i class="fix">#54 honest steps</i><i class="fix">v2.1 blur 24 + scrim</i></figcaption>
     </figure>
 
     <!-- Review light -->
@@ -213,7 +215,7 @@
           <div class="card" style="border:1.5px solid var(--cc-error);padding:14px">
             <div style="display:flex;justify-content:space-between;align-items:center"><b style="font:600 17px var(--cc-font)">Dressing (unsure)</b><span class="badge lo mini"><span class="dot"></span>Low</span></div>
             <div style="font:400 15px/1.4 var(--cc-font);color:var(--cc-text-2);margin-top:6px">We couldn’t tell if this is oil-based. Oil is the most common miss in photo estimates.</div>
-            <div style="display:flex;gap:8px;margin-top:12px"><a class="btn secondary" style="height:44px;font-size:15px">Oil vinaigrette</a><a class="btn secondary" style="height:44px;font-size:15px">Yogurt dressing</a></div>
+            <a role="button" aria-label="Search for this item" data-sc="SC-04" style="display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;margin-top:8px;font:600 15px var(--cc-font);color:var(--cc-accent-ink)"><svg class="i sm" aria-hidden="true"><use href="#i-search"/></svg>Search for this item</a>
             <a class="btn ghost" style="height:44px;font-size:15px;color:var(--cc-error-ink)">Remove item</a>
           </div>
           <div class="card" style="margin-top:8px;padding:12px 14px;display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="font:600 17px var(--cc-font)">Mixed greens</b><div style="font:400 13px var(--cc-font);color:var(--cc-text-2);margin-top:2px">22 kcal</div></div><span class="num" style="height:44px;min-width:86px;border-radius:14px;background:var(--cc-fill);display:grid;place-items:center;font:600 17px var(--cc-font-round)">90 g</span></div>
@@ -225,8 +227,8 @@
         </div>
       </div>
       <figcaption>Review (dark, item needs review)
-        <span>An unresolved item blocks Save, and the button says why. Below 0.5 an item gets its own compact Low badge plus one-tap answers, never a dead end. The medium tier is now yellow, not brand orange.</span>
-        <i class="fix">invariant: unresolved blocks save</i><i class="fix">caution ≠ brand</i></figcaption>
+        <span>An unresolved item blocks Save, and the button says why. Below 0.5 an item gets its own compact Low badge and a “Search for this item” row, never a dead end: it opens food search on the item’s name, and the picked food replaces the item at the same grams (kcal follows the new food). v2.1.1 (01/12): replaces the answer chips. The medium tier is now yellow, not brand orange.</span>
+        <i class="fix">invariant: unresolved blocks save</i><i class="fix">caution ≠ brand</i><i class="fix">v2.1.1 · SC-04</i></figcaption>
     </figure>
 
     <!-- Review ED-safe -->
@@ -781,6 +783,11 @@
 <section class="band" id="darkmore" style="background:#1A1816">
   <header><h2 style="color:#F7F5F2">17 · Dark: Profile, Settings, Food search, Manual log</h2><p style="color:#ABA6A0">The section 3 screens in dark. Quota sheet and cancel flow in dark are already in section 10.</p></header>
   <div class="row" id="darkMoreRow"></div>
+</section>
+
+<section class="band" id="followups">
+  <header><h2>18 · v2.1 follow-ups (01/12): quota states, barcode Analyzing</h2><p>Added after the React Native build (report 5.9). The quota pill and quota line are drawn only when the server returned the count before the scan; until the entitlement endpoint exists, nothing is drawn. Barcode scans have no photo, so Analyzing has no backdrop and two steps. Appended at the end of the canvas so frames 1–115 keep their numbers.</p></header>
+  <div class="row" id="followUpsRow"></div>
 </section>
 
 <script src="screens-additions.js"></script>

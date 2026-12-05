@@ -42,20 +42,21 @@ describeSql('account tables and functions as coachcal_api (SQL-backed)', (harnes
     ).toBe('42501');
   });
 
-  it('apply_webhook_event is not executable by coachcal_api; webhook_apply is', async () => {
+  it('the App Store entry points are executable by coachcal_api, the shared writer and the two dropped functions are not', async () => {
     const h = harness();
     const { userId } = await h.newUser();
     const direct = await sqlState(
       h.db.withUser(userId, (query) =>
-        query('SELECT public.apply_webhook_event($1::jsonb)', [
-          { eventId: 'x', appUserId: 'x', entitlementId: 'x' },
-        ]),
+        query('SELECT public.appstore_entitlement_write($1, $2, true, null, null, 1)', ['oti', 'prod']),
       ),
     );
     expect(direct).toBe('42501');
-    const [row] = await h.owner<{ ok: boolean }[]>`
-      SELECT has_function_privilege('coachcal_api', 'public.webhook_apply(jsonb)', 'EXECUTE') AS ok`;
-    expect(row?.ok).toBe(true);
+    const [row] = await h.owner<{ notification: boolean; bind: boolean; dropped: number }[]>`
+      SELECT has_function_privilege('coachcal_api', 'public.appstore_notification_apply(jsonb)', 'EXECUTE') AS notification,
+             has_function_privilege('coachcal_api', 'public.appstore_entitlement_bind(jsonb)', 'EXECUTE') AS bind,
+             (SELECT count(*)::int FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+               WHERE n.nspname = 'public' AND p.proname IN ('webhook_apply', 'apply_webhook_event')) AS dropped`;
+    expect(row).toEqual({ notification: true, bind: true, dropped: 0 });
   });
 
   it('the internal user-shape helper is not executable by coachcal_api', async () => {
@@ -69,22 +70,67 @@ describeSql('account tables and functions as coachcal_api (SQL-backed)', (harnes
     expect(state).toBe('42501');
   });
 
-  it('webhook_apply validates its input before anything is written', async () => {
+  it('appstore_notification_apply validates its input before anything is written', async () => {
     const h = harness();
     const { userId } = await h.newUser();
+    const ok = {
+      eventId: 'n-priv',
+      originalTransactionId: 'oti',
+      productId: 'p',
+      active: true,
+      expiresAt: null,
+      userId: null,
+      timestampMs: 1,
+    };
     const bad: unknown[] = [
       [],
-      { eventId: 'e', appUserId: 'a' },
-      { eventId: 'e', appUserId: 'a', entitlementId: 'p', surprise: 1 },
-      { eventId: 'e', appUserId: 'a', entitlementId: 'p', active: 'yes' },
-      { eventId: 'e', appUserId: 'a', entitlementId: 'p', timestampMs: 'soon' },
-      { eventId: '', appUserId: 'a', entitlementId: 'p' },
+      {},
+      { ...ok, surprise: 1 },
+      { ...ok, eventId: '' },
+      { ...ok, active: 'yes' },
+      { ...ok, timestampMs: 'soon' },
+      { ...ok, expiresAt: 'not-a-date' },
+      { ...ok, userId: 'not-a-uuid' },
+      { ...ok, originalTransactionId: null },
+      { ...ok, timestampMs: null },
     ];
     for (const payload of bad) {
       const state = await sqlState(
-        h.db.withUser(userId, (query) => query('SELECT public.webhook_apply($1::jsonb)', [payload])),
+        h.db.withUser(userId, (query) => query('SELECT public.appstore_notification_apply($1::jsonb)', [payload])),
       );
       expect(state).toBe('P0001');
+    }
+    const [ledger] = await h.owner<{ n: number }[]>`SELECT count(*)::int AS n FROM public.webhook_events WHERE event_id = 'n-priv'`;
+    expect(ledger?.n).toBe(0);
+  });
+
+  it('appstore_entitlement_bind needs a caller, validates its input and binds the caller only', async () => {
+    const h = harness();
+    const { userId } = await h.newUser();
+    const ok = {
+      originalTransactionId: 'oti-priv',
+      productId: 'p',
+      active: true,
+      expiresAt: null,
+      userId: null,
+      timestampMs: 1,
+    };
+    expect(
+      await sqlState(h.db.withUser('', (query) => query('SELECT public.appstore_entitlement_bind($1::jsonb)', [ok]))),
+    ).toBe('42501');
+    expect(
+      await sqlState(
+        h.db.withUser(userId, (query) =>
+          query('SELECT public.appstore_entitlement_bind($1::jsonb)', [{ ...ok, userId: crypto.randomUUID() }]),
+        ),
+      ),
+    ).toBe('42501');
+    for (const payload of [[], { ...ok, eventId: 'e' }, { ...ok, active: null }, { ...ok, productId: null }]) {
+      expect(
+        await sqlState(
+          h.db.withUser(userId, (query) => query('SELECT public.appstore_entitlement_bind($1::jsonb)', [payload])),
+        ),
+      ).toBe('P0001');
     }
   });
 

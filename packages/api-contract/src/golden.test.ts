@@ -11,9 +11,6 @@ import {
   ScanResponseSchema,
   VlmItemSchema,
   VlmOutputSchema,
-  RcWebhookEnvelopeSchema,
-  eventTypePolicy,
-  toWebhookEvent,
 } from './index';
 
 const GOLDEN_DIR = join(__dirname, '..', 'golden');
@@ -21,7 +18,7 @@ const golden = (name: string): unknown =>
   JSON.parse(readFileSync(join(GOLDEN_DIR, name), 'utf8'));
 
 describe('golden fixtures parse with the relocated contracts', () => {
-  it('ships the ten legacy golden files and the three of the App Store billing contracts', () => {
+  it('ships the eight legacy golden files and the three of the App Store billing contracts', () => {
     expect(readdirSync(GOLDEN_DIR).filter((f) => f.endsWith('.golden.json')).sort()).toEqual([
       'billing-verify-request.golden.json',
       'entitlement-free-200.golden.json',
@@ -34,8 +31,6 @@ describe('golden fixtures parse with the relocated contracts', () => {
       'scan-request-photo.golden.json',
       'scan-request-text.golden.json',
       'scan-response-200.golden.json',
-      'webhook-grant-event.golden.json',
-      'webhook-response-200.golden.json',
     ]);
   });
 
@@ -85,15 +80,6 @@ describe('golden fixtures parse with the relocated contracts', () => {
     ['error-422-vlm-schema.golden.json', 'VLM_SCHEMA_ERROR'],
   ])('parses the %s error envelope', (file, code) => {
     expect(ErrorEnvelopeSchema.parse(golden(file)).error.code).toBe(code);
-  });
-
-  it('parses the webhook grant event and maps it to a grant policy', () => {
-    const envelope = RcWebhookEnvelopeSchema.parse(golden('webhook-grant-event.golden.json'));
-    expect(eventTypePolicy(envelope.event.type)).toBe('grant');
-    const events = toWebhookEvent(envelope);
-    expect(events).toHaveLength(1);
-    expect(events[0]?.active).toBe(true);
-    expect(events[0]?.supabaseUserId).toBe('bf4c7ac2-1d3e-4a2b-9c1d-5e6f7a8b9c0d');
   });
 
   it('parses the barcode lookup request', () => {

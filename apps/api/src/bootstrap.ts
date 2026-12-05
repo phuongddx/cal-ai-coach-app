@@ -10,6 +10,7 @@ import { GoogleProvider } from './auth/providers/google';
 import { createAuthLimits } from './auth/routes';
 import { deriveKey } from './auth/crypto';
 import { SessionService } from './auth/session';
+import { buildAppStoreVerifiers } from './billing/verifier';
 import { ConfigError, type Config } from './config';
 import { createDb, type Db } from './db';
 import { migrate } from './migrate';
@@ -65,7 +66,7 @@ export function buildRunning(config: Config): Running {
 
   const app = createApp({
     auth: { db, sessions, config, otpSender: buildOtpSender(config), apple, google, limits },
-    webhookSecret: config.webhookSecret,
+    verifiers: buildAppStoreVerifiers(config.appstore),
   });
   return { app, db, stopTimers: () => clearInterval(sweep) };
 }
