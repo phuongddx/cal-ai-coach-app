@@ -1,0 +1,79 @@
+
+=== setup: the workflow's seeded Today, light, contrast off ===
+  ok: simulator already booted
+  ok: simulator ready (7E987314-1960-4C46-A7DF-867FCB8D1424)
+  ok: appearance light
+
+=== opening the app via the dev client URL with launch arguments: --ccFreshStart ===
+  ok: launched com.nextlabs.coachcal with: --ccFreshStart (attempt 1)
+  ok: found title 'Track calories with a photo' (StaticText at y=370)
+  ok: app is showing 'Track calories with a photo' (attempt 1)
+
+=== opening the app via the dev client URL with launch arguments: --ccSeedNoTargets ===
+  ok: launched com.nextlabs.coachcal with: --ccSeedNoTargets (attempt 1)
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== deep link: coachcal:///?seed=1 ===
+  ok: found title 'Today' (Heading at y=318)
+  ok: found text: Spaghetti Bolognese
+
+=== opening the app via the dev client URL with launch arguments: --ccFixtureCapture --ccScanScenario 200 --ccScanDelayMs 40000 ===
+  ok: launched com.nextlabs.coachcal with: --ccFixtureCapture --ccScanScenario 200 --ccScanDelayMs 40000 (attempt 1)
+  ok: found title 'Today' (Heading at y=318)
+  ok: app is showing 'Today' (attempt 1)
+
+=== SC-03: the Barcode chip, then the library circle (a barcode request on the fixture) ===
+  ok: tap --label Scan food
+  ok: found text: Fit the whole plate in the frame
+  tap 'Barcode' () at (149, 728) from frame x=105.66666793823242 y=706 w=87.666664123535156 h=44
+  ok: tap at (149, 728)
+  ok: the viewfinder is in barcode mode (the plate guidance is gone)
+  tap 'Choose from library' () at (201, 405) from frame x=45 y=249 w=312 h=312
+  ok: tap at (201, 405)
+  trace +2s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  first screen after the library tap: barcode-analyzing at +2s
+  ok: the digits '4 006381 333931' are in the tree
+  ok: the time line is in the tree
+  ok: Cancel is in the tree
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-113/docs/rn-migration/evidence/SC-03/u113-analyzing-barcode-light.png (147 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-113/docs/rn-migration/evidence/tmp/SC-03-u113-analyzing-barcode-light.png
+  ok: appearance dark
+  trace +8s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  screenshot: /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-113/docs/rn-migration/evidence/SC-03/u113-analyzing-barcode-dark.png (161 KB)
+  full-size (untracked): /Users/ddphuong/Projects/next-labs/cal-ai-coach-app/.worktrees/rn-u-113/docs/rn-migration/evidence/tmp/SC-03-u113-analyzing-barcode-dark.png
+  trace +10s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +11s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +13s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +14s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +16s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +17s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +19s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +20s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +22s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +23s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +25s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +26s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +28s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +29s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +30s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +32s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +33s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +35s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +36s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +38s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +39s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +41s: phase=barcode-analyzing labels=8: CoachCal|4 006381 333931|Looking up the product|Usually under 5 seconds|Cancel
+  trace +42s: phase=review labels=41: CoachCal|Back to camera|Close|Review|Meal name|Confidence High confidence|Total · AI estimate|P 86 g|464|C 128 g|kcal|F 13 g
+  the review came at +42s (the answer left the seam)
+  ok: appearance light
+  ok: Analyzing for a barcode was on screen (first screen after the library tap: barcode-analyzing at +2s); light and dark taken
+
+=== SC-03: let the held answer finish to the review ===
+  ok: the held answer arrived at +42s after the library tap (delay 40 s) and the review shows
+
+=== put the Simulator back: terminate the app, light, contrast off ===
+  ok: appearance light
+  ok: increase_contrast after: disabled
+
+=== flow done — 0 failed ===

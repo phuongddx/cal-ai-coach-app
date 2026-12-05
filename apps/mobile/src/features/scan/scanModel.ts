@@ -181,6 +181,7 @@ function initialState(mealSlot: MealSlot): ScanState {
     result: null,
     isAnalyzing: false,
     captureThumb: null,
+    captureBarcode: null,
     mealTitle: INITIAL_TITLE,
     mealSlot,
     describeText: '',
@@ -224,7 +225,12 @@ export function createScanModel(options: ScanModelOptions) {
     if (state.isAnalyzing) return;
     generation += 1;
     const mine = generation;
-    set({ isAnalyzing: true, phase: { kind: 'analyzing' }, ...(thumb === undefined ? {} : { captureThumb: thumb }) });
+    set({
+      isAnalyzing: true,
+      phase: { kind: 'analyzing' },
+      captureBarcode: request.kind === 'barcode' ? (request.barcode ?? null) : null,
+      ...(thumb === undefined ? {} : { captureThumb: thumb }),
+    });
     startScanActivity();
     // The API call starts at once; a synchronous throw is a failed call, like a thrown Swift Task.
     const work = (async () => api.analyzeFood(request))();
@@ -312,12 +318,12 @@ export function createScanModel(options: ScanModelOptions) {
 
   function retake(): void {
     void endScanActivity();
-    set({ result: null, captureThumb: null, phase: { kind: 'capture' } });
+    set({ result: null, captureThumb: null, captureBarcode: null, phase: { kind: 'capture' } });
   }
 
   function startNewScan(): void {
     void endScanActivity();
-    set({ result: null, captureThumb: null, savedEntryIds: [], savedKcal: null, phase: { kind: 'capture' } });
+    set({ result: null, captureThumb: null, captureBarcode: null, savedEntryIds: [], savedKcal: null, phase: { kind: 'capture' } });
   }
 
   // MARK: - Review edits (kcal invariant lives here)

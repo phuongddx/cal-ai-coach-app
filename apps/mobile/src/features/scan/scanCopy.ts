@@ -57,3 +57,7 @@ export function abbreviatedDate(iso: string): string {
   if (Number.isNaN(date.getTime())) return '';
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
+
+/** Analyzing (Ember frames 02 and 120): the photo scan reads a plate, a barcode scan looks a product up. */
+export const ANALYZING_TITLE = 'Reading your plate';
+export const ANALYZING_BARCODE_TITLE = 'Looking up the product';
