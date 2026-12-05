@@ -16,6 +16,7 @@ import type { AppStoreVerifiers } from './billing/verifier';
 import { registerBillingVerify } from './billing/verify';
 import type { CascadeTiers } from './grounding/cascade';
 import { preflight } from './http';
+import { registerEntitlementReadRoute } from './entitlementRead';
 import type { ScanAppEnv } from './middleware';
 import { registerScanRoutes } from './scan/route';
 import { registerSyncRoutes } from './sync';
@@ -40,6 +41,7 @@ export function createApp(deps: AppDeps) {
   app.options('/v1/*', (c) => preflight(c.req.raw) ?? c.body(null, 204));
   registerAuthRoutes(app, deps.auth, guard);
   registerSyncRoutes(app, { db }, guard);
+  registerEntitlementReadRoute(app, { db }, guard);
   registerScanRoutes(app, { db, tiers: deps.tiers }, guard);
   registerAppStoreWebhook(app, { db, verifiers: deps.verifiers });
   registerBillingVerify(app, { db, verifiers: deps.verifiers }, guard);
