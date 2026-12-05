@@ -370,17 +370,20 @@ export function createScanModel(options: ScanModelOptions) {
   }
 
   /**
-   * "Fix it now: search for the right food": the picked row takes the item's place (same position) and the item is
-   * resolved. Renaming alone would leave the old food's per-100g under the new name, so the whole source is replaced
-   * and the kcal follows from the new grams. Returns the id of the new item, or null when the item is not in the review.
+   * "Fix it now: search for the right food" and U-110's "Search for this item": the picked row takes the
+   * item's place (same position), resolved, with the item's OWN grams — the portion is the plate's, only
+   * the food was wrong. Renaming alone would leave the old food's per-100g under the new name, so the whole
+   * source is replaced and the kcal is recomputed from the kept grams through `itemKcalOf` (I6). Returns the
+   * id of the new item, or null when the item is not in the review.
    */
   function replaceItem(itemId: number, food: PickedFood): number | null {
     const result = state.result;
-    if (result === null || !result.items.some((candidate) => candidate.id === itemId)) return null;
+    const original = result?.items.find((candidate) => candidate.id === itemId);
+    if (result === null || original === undefined) return null;
     const id = nextItemId;
     nextItemId += 1;
     const { source, serving } = pickedScanItem(food);
-    const replacement: ResultItem = { id, source, grams: source.grams, isUnresolved: false, correction: null, isPicked: true, serving };
+    const replacement: ResultItem = { id, source, grams: original.grams, isUnresolved: false, correction: null, isPicked: true, serving };
     set({ result: { ...result, items: result.items.map((candidate) => (candidate.id === itemId ? replacement : candidate)) } });
     return id;
   }

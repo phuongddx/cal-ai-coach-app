@@ -9,3 +9,4 @@ export {
   ENTITLEMENT_SCENARIO_LAUNCH_ARGUMENT,
 } from './fixtureEntitlementApi';
 export type { EntitlementFixtureScenario } from './fixtureEntitlementApi';
+export { FixtureFoodSearchApi } from './fixtureFoodSearchApi';

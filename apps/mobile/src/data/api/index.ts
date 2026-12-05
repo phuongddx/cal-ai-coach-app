@@ -9,3 +9,5 @@ export { deleteAccount, isAccountError } from './accountClient';
 export type { AccountError } from './accountClient';
 export { createEntitlementApi, isEntitlementError } from './entitlementClient';
 export type { EntitlementApi, EntitlementClientOptions, EntitlementError } from './entitlementClient';
+export { searchFood, createLiveFoodSearchApi, isFoodSearchError } from './foodSearchClient';
+export type { FoodSearchAnswer, FoodSearchApi, FoodSearchError } from './foodSearchClient';

@@ -3,13 +3,13 @@
  * factory, clock, flags, telemetry seam and account reset. Kept apart from `appEnvironment.tsx` so a
  * test provides its own values and no native module loads through the provider.
  */
-import { LiveScanApi, resolveBaseUrl, type CoachCalApi } from '../data/api';
+import { LiveScanApi, resolveBaseUrl, createLiveFoodSearchApi, type CoachCalApi, type FoodSearchApi } from '../data/api';
 import { createEntitlementApi as createLiveEntitlementApi, type EntitlementApi } from '../data/api/entitlementClient';
 import { getSessionStore } from '../data/auth';
 import { getDataEnvironment } from '../data/environment';
 import { getDebugFlags } from '../debug/launchArgs';
 import { configureEntitlementStore, refreshEntitlement } from '../features/billing/entitlementStore';
-import { FixtureEntitlementApi, FixtureScanApi, resolveEntitlementScenario, resolveFixtureScenario } from '../testing';
+import { FixtureEntitlementApi, FixtureFoodSearchApi, FixtureScanApi, resolveEntitlementScenario, resolveFixtureScenario } from '../testing';
 import { resetAccount, type AccountResetOptions } from './accountReset';
 import { createAccountResetDeps } from './accountResetDeps';
 import type { AppEnvironment } from './appEnvironment';
@@ -117,6 +117,29 @@ export function entitlementSessionReader(): () => unknown {
     getDebugFlags().entitlementScenario !== null
       ? { id: 'fixture-persona' }
       : getSessionStore().getSession();
+}
+
+/** The offline answer of `--ccForceOffline`: the typed miss, reached without a request. */
+const OFFLINE_FOOD_SEARCH_API: FoodSearchApi = {
+  searchFood: async () => ({ kind: 'not_found' }),
+};
+
+/**
+ * The food search for one resolved scenario (U-110), chosen like the scan client: the fixture when the
+ * scenario is named (a scan scenario makes the search a fixture too), else the live client;
+ * `--ccForceOffline` answers the typed miss without a request. The scan route passes the scenario it
+ * resolved from the flags plus its query parameters; the composition root passes the flag alone.
+ */
+export function createFoodSearchApiFor(scenario: string | null): FoodSearchApi {
+  if (getDebugFlags().forceOffline) return OFFLINE_FOOD_SEARCH_API;
+  return scanClientKind({ scenario }) === 'fixture'
+    ? new FixtureFoodSearchApi()
+    : createLiveFoodSearchApi({ auth: getSessionStore().bearer, baseUrl: resolveBaseUrl() });
+}
+
+/** The food search of the current flags. */
+export function createFoodSearchApi(): FoodSearchApi {
+  return createFoodSearchApiFor(getDebugFlags().scanScenario);
 }
 
 /** `openScan` is the router's: the layout passes it in, because only a component can reach the router. */

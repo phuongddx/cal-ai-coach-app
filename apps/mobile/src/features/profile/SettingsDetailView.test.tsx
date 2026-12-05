@@ -60,6 +60,13 @@ describe('settings screen', () => {
   beforeEach(() => setEdSafeMode(false));
   afterEach(() => setEdSafeMode(false));
 
+  it('the fatsecret attribution renders with no session (the signed-out place of the policy)', async () => {
+    const { model } = makeModel();
+    await render(<SettingsDetailView model={model} planName="Free" />);
+    expect(screen.getByTestId('settings.fatsecretAttribution')).toBeOnTheScreen();
+    expect(screen.getByRole('link', { name: 'Nutrition information provided by fatsecret Platform API' })).toBeOnTheScreen();
+  });
+
   it('renders the locked copy and every identifier of the Swift screen', async () => {
     const { model } = makeModel();
     await render(<SettingsDetailView model={model} planName="Free" />);

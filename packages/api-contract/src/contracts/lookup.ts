@@ -1,7 +1,9 @@
 import { z } from 'zod';
 
+import { GroundedFoodSchema } from './food';
+
 /**
- * Lookup request vocabulary — the ONLY shapes crossing the client↔
+ * Lookup request/response vocabulary — the ONLY shapes crossing the client↔
  * {barcode-resolve, food-search} boundary. All object schemas are strict:
  * unknown keys are rejected at the boundary. Blank search input is rejected
  * beyond the min-1 length rule so a whitespace-only query can never reach
@@ -23,3 +25,13 @@ export const FoodSearchRequestSchema = z.strictObject({
   ),
 });
 export type FoodSearchRequest = z.infer<typeof FoodSearchRequestSchema>;
+
+/**
+ * The search answer: the cascade grounds ONE food per query (a zero-hit query
+ * is a typed 404, never an empty 200), so `results` carries at least one
+ * GroundedFood and rejects unknown keys.
+ */
+export const FoodSearchResponseSchema = z.strictObject({
+  results: z.array(GroundedFoodSchema).min(1),
+});
+export type FoodSearchResponse = z.infer<typeof FoodSearchResponseSchema>;

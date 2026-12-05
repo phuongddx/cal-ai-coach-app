@@ -17,7 +17,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, View } from 'react-native';
 
 import { getDataEnvironment } from '../../data/environment';
-import type { CoachCalApi } from '../../data/api';
+import type { CoachCalApi, FoodSearchApi } from '../../data/api';
 import { getSessionStore } from '../../data/auth';
 import { createDiaryDetailRepository } from '../../data/repos/diaryDetailRepository';
 import { fetchDiaryEntry } from '../../data/repos/diaryEntryRepository';
@@ -33,7 +33,7 @@ import { createDeviceCaptureService, createFixtureCaptureService, type ScanCaptu
 import { createScanModel, type ScanModel } from '../../features/scan/scanModel';
 import { createScanPersistence } from '../../features/scan/scanPersistence';
 import { MEAL_SLOTS, type MealSlot, type ScanMode } from '../../features/scan/scanTypes';
-import { createScanApi } from '../../platform/appEnvironmentDeps';
+import { createFoodSearchApiFor, createScanApi } from '../../platform/appEnvironmentDeps';
 
 const MODES: readonly ScanMode[] = ['photo', 'barcode', 'label', 'text'];
 
@@ -50,6 +50,8 @@ type PickerDeps = {
   diaryDetails: ReturnType<typeof createDiaryDetailRepository>;
   now: DataEnvironment['now'];
   ownerId: string;
+  /** U-110: the picker's server search (`POST /v1/foods/search`), fixture or live like the scan client. */
+  foodSearch: FoodSearchApi;
 };
 
 type Built = { model: ScanModel; fixtureMode: boolean; picker: PickerDeps };
@@ -66,6 +68,8 @@ async function buildModel(mealSlot: MealSlot, scenarioParam: string | undefined,
   // response is followed by one entitlement refresh (U-108). The route builds no client of its own.
   const fixtureMode = scenario !== null || flags.fixtureCapture || forceFixture;
   const api: CoachCalApi = createScanApi(scenarioParam);
+  // U-110: the picker's server search follows the same scenario rule as the scan client above.
+  const foodSearch: FoodSearchApi = createFoodSearchApiFor(scenario);
   const diaryDetails = createDiaryDetailRepository(env.db);
   const persistence = createScanPersistence({
     entries: env.diaryEntries,
@@ -86,7 +90,7 @@ async function buildModel(mealSlot: MealSlot, scenarioParam: string | undefined,
     activity: liveScanActivity,
     readIsEdSafe: edSafeMode,
   });
-  return { model, fixtureMode, picker: { catalog: env.catalog, diaryEntries: env.diaryEntries, diaryDetails, now: env.now, ownerId } };
+  return { model, fixtureMode, picker: { catalog: env.catalog, diaryEntries: env.diaryEntries, diaryDetails, now: env.now, ownerId, foodSearch } };
 }
 
 export default function ScanRoute() {
@@ -145,7 +149,7 @@ export default function ScanRoute() {
       // render, and the React Compiler memoizes that call on isPickerOpen, model and renderPicker. Every opening flips
       // isPickerOpen, so the closure runs again and reads the slot as it is then; while the picker is open its modal
       // covers the dock, so the slot cannot change under it.
-      renderPicker={({ onPick, onDismiss }) => (
+      renderPicker={({ onPick, onDismiss, query }) => (
         <FoodSearchView
           mealSlot={built.model.getState().mealSlot}
           catalog={built.picker.catalog}
@@ -156,6 +160,14 @@ export default function ScanRoute() {
           now={built.picker.now}
           newId={() => newUuid().toLowerCase()}
           onPickRow={onPick}
+          // U-110: the grounded answer above the local rows; every failure is quiet (null), like not_found.
+          onSearch={(searched) =>
+            built.picker.foodSearch
+              .searchFood(searched)
+              .then((answer) => ('per100g' in answer ? answer : null))
+              .catch(() => null)
+          }
+          initialQuery={query}
           onDescribe={onDismiss}
           onSaved={onDismiss}
           onDismiss={onDismiss}
