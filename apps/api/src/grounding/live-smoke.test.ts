@@ -45,10 +45,11 @@ const SEARCH_FOODS: Array<{ label: string; band: Plausibility }> = [
     label: 'apple',
     band: { kcal: { min: 30, max: 80 }, carbsG: { min: 10, max: 20 }, fatG: { min: 0, max: 1 } },
   },
-  // raw or cooked, a branded or a Foundation row: every hit is mostly carbohydrate
+  // a plate holds cooked rice (about 130 kcal); dry rice (333 to 370) was the first hit before
+  // genericPick.ts and overstated a bowl 2.5x
   {
     label: 'white rice',
-    band: { kcal: { min: 100, max: 400 }, proteinG: { min: 0, max: 15 } },
+    band: { kcal: { min: 100, max: 180 }, proteinG: { min: 0, max: 5 } },
   },
   {
     label: 'butter',
