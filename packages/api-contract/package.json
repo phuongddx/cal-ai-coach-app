@@ -2,7 +2,7 @@
   "name": "@coachcal/api-contract",
   "version": "0.0.0",
   "private": true,
-  "description": "Zod wire contracts shared by the RN app and the Hono API: scan, lookup, VLM vocabulary, error envelope, RevenueCat webhook and offline sync. Strict objects: unknown keys are rejected on both ends. `golden/` holds the tracked golden fixtures the legacy Deno backend also ships.",
+  "description": "Zod wire contracts shared by the RN app and the Hono API: scan, lookup, VLM vocabulary, error envelope, billing (entitlement and purchase verification) and offline sync. Strict objects: unknown keys are rejected on both ends. `golden/` holds the tracked golden fixtures the legacy Deno backend also ships.",
   "type": "commonjs",
   "main": "src/index.ts",
   "types": "src/index.ts",

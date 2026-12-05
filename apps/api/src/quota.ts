@@ -28,6 +28,31 @@ export async function claimScanCredit(query: Query, scanId: string): Promise<Cla
   };
 }
 
+/**
+ * The read verdict of `public.quota_status()` (U-108): the same count, window and limit as
+ * claim_scan_credit, without spending a scan. `resetAt` is null while the window holds no scan.
+ */
+export interface QuotaStatus {
+  used: number;
+  limit: number;
+  resetAt: string | null;
+}
+
+interface StatusRow {
+  status: { used?: unknown; limit?: unknown; resetAt?: unknown } | null;
+}
+
+/** Must run inside `withUser`: the function derives the owner from app.user_id. */
+export async function readQuotaStatus(query: Query): Promise<QuotaStatus> {
+  const [row] = await query<StatusRow>('SELECT public.quota_status() AS status');
+  const data = row?.status;
+  return {
+    used: Number(data?.used ?? 0),
+    limit: Number(data?.limit ?? 0),
+    resetAt: typeof data?.resetAt === 'string' ? data.resetAt : null,
+  };
+}
+
 /** Body for the 402 response: carries the entitlement state. */
 export function freeLimitEnvelope(verdict: ClaimVerdict) {
   const fallbackResetAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();

@@ -54,10 +54,10 @@ Derived from current source. Cite-grade references in parentheses.
 - The VLM never outputs kcal: enforced by `packages/api-contract/src/contracts/vlm.ts`, the Gemini
   schema and prompt in `apps/api/src/vlm/`, and `packages/core/src/arithmetic.ts`.
 - The API role holds zero table privileges; all access goes through SECURITY DEFINER functions
-  (`sync_push`, `sync_pull`, `persist_scan`, `claim_scan_credit`, `webhook_apply`, the auth functions)
+  (`sync_push`, `sync_pull`, `persist_scan`, `claim_scan_credit`, `appstore_notification_apply`, `appstore_entitlement_bind`, the auth functions)
   in `apps/api/migrations/`. Dev tokens work only while `AUTH_DEV_TOKENS=1`; production never sets it.
 - Dependencies are injected into `createApp(deps)` (database, session service, providers, mail sender,
-  webhook secret) so tests drive it with `app.request(...)`.
+  App Store verifier) so tests drive it with `app.request(...)`.
 
 ## Tests
 

@@ -14,17 +14,17 @@ intentionally does not restate them.
 ```text
 iOS app (apps/mobile)  ── HTTPS, bearer session ──►  Hono API (apps/api)  ──►  PostgreSQL 17
   local SQLite (Drizzle)                               auth, scan, lookup,       SECURITY DEFINER functions;
-  outbox + sync engine                                 sync, account, webhook     the API role has no table privilege
+  outbox + sync engine                                 sync, account, billing    the API role has no table privilege
   design system (Ember tokens)                            │
   HealthKit, camera, widget                               └── VLM (Gemini), FDC / Open Food Facts / FatSecret
-                                                              RevenueCat webhook in, Apple/Google sign-in
+                                                              App Store notifications in, Apple/Google sign-in
 ```
 
 - **App.** Expo Router app with a development build (no Expo Go). Screens follow the Ember design.
   Writes go to SQLite first; `notifyLocalMutation()` fans out to sync, notifications and the widget.
 - **API.** Node 24 + Hono. Routes: `POST /v1/scan`, `/v1/barcode/resolve`, `/v1/foods/search`,
   `/v1/sync/push`, `/v1/sync/pull`, `DELETE /v1/account`, `/v1/auth/*` (Apple, Google, e-mail code,
-  refresh, sign-out), `POST /webhooks/revenuecat`, `GET /health`. Shared TypeScript lives in
+  refresh, sign-out), `POST /webhooks/appstore`, `POST /v1/billing/verify`, `GET /health`. Shared TypeScript lives in
   `packages/core` (pure domain) and `packages/api-contract` (zod wire contracts).
 - **PostgreSQL 17.** Schema and functions in `apps/api/migrations/*.sql`. The API connects as
   `coachcal_api`, which can only execute the SQL functions; the owner role runs migrations.

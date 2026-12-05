@@ -532,11 +532,11 @@
     "caption": "Report a problem (dark)"
   },
   {
-    "file": "77-scansheets-report-sent-light.png",
+    "file": "77-scansheets-report-saved-light.png",
     "kind": "screen",
     "section": "scansheets",
     "id": "s-fix-sent",
-    "caption": "Report sent (light)"
+    "caption": "Report saved (light)"
   },
   {
     "file": "78-paywallstates-paywall-loading-prices-light.png",
@@ -803,5 +803,40 @@
     "section": "auth",
     "id": "auth-code-error-dark",
     "caption": "Wrong or expired code (dark)"
+  },
+  {
+    "file": "116-followups-viewfinder-no-quota-pill.png",
+    "kind": "screen",
+    "section": "followups",
+    "id": "q-vf-none",
+    "caption": "Viewfinder: no quota pill"
+  },
+  {
+    "file": "117-followups-describe-a-meal-meal-only-no-quota.png",
+    "kind": "screen",
+    "section": "followups",
+    "id": "q-describe-none",
+    "caption": "Describe a meal: meal only, no quota"
+  },
+  {
+    "file": "118-followups-quota-states.png",
+    "kind": "panel",
+    "section": "followups",
+    "id": "q-states",
+    "caption": "Quota states"
+  },
+  {
+    "file": "119-followups-analyzing-barcode-two-steps.png",
+    "kind": "screen",
+    "section": "followups",
+    "id": "a-barcode",
+    "caption": "Analyzing: barcode (two steps)"
+  },
+  {
+    "file": "120-followups-analyzing-barcode-no-server-stages.png",
+    "kind": "screen",
+    "section": "followups",
+    "id": "a-barcode-nostages",
+    "caption": "Analyzing: barcode, no server stages"
   }
 ]
