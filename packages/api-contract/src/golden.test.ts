@@ -2,6 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
+  BillingVerifyRequestSchema,
+  BillingVerifyResponseSchema,
+  EntitlementResponseSchema,
   ErrorEnvelopeSchema,
   LookupBarcodeRequestSchema,
   ScanRequestSchema,
@@ -18,8 +21,11 @@ const golden = (name: string): unknown =>
   JSON.parse(readFileSync(join(GOLDEN_DIR, name), 'utf8'));
 
 describe('golden fixtures parse with the relocated contracts', () => {
-  it('ships every legacy golden file', () => {
+  it('ships the ten legacy golden files and the three of the App Store billing contracts', () => {
     expect(readdirSync(GOLDEN_DIR).filter((f) => f.endsWith('.golden.json')).sort()).toEqual([
+      'billing-verify-request.golden.json',
+      'entitlement-free-200.golden.json',
+      'entitlement-premium-200.golden.json',
       'error-402-free-limit.golden.json',
       'error-404-barcode-not-found.golden.json',
       'error-422-vlm-schema.golden.json',
@@ -31,6 +37,35 @@ describe('golden fixtures parse with the relocated contracts', () => {
       'webhook-grant-event.golden.json',
       'webhook-response-200.golden.json',
     ]);
+  });
+
+  it('parses the entitlement read of a free user with the quota figures of the 402 envelope', () => {
+    const parsed = EntitlementResponseSchema.parse(golden('entitlement-free-200.golden.json'));
+    expect(parsed.entitlement.tier).toBe('free');
+    expect(parsed.quota).toEqual({ scansUsed: 1, scanLimit: 3, windowResetAt: '2026-12-08T02:15:00.000Z' });
+  });
+
+  it('parses the entitlement read of an active subscriber, whose quota is null', () => {
+    const parsed = EntitlementResponseSchema.parse(golden('entitlement-premium-200.golden.json'));
+    expect(parsed.entitlement).toEqual({ tier: 'premium', active: true, expiresAt: '2027-01-01T00:00:00.000Z' });
+    expect(parsed.quota).toBeNull();
+  });
+
+  it('parses the verification request and rejects one that adds a key or carries no transaction', () => {
+    const request = golden('billing-verify-request.golden.json') as Record<string, unknown>;
+    expect(BillingVerifyRequestSchema.parse(request).signedTransaction).toContain('not-a-real-token');
+    expect(BillingVerifyRequestSchema.safeParse({ ...request, receipt: 'x' }).success).toBe(false);
+    expect(BillingVerifyRequestSchema.safeParse({ signedTransaction: '' }).success).toBe(false);
+    expect(BillingVerifyResponseSchema.safeParse({ entitlement: { tier: 'premium', active: true, expiresAt: null } }).success).toBe(true);
+    expect(BillingVerifyResponseSchema.safeParse({ entitlement: { tier: 'free', active: true, expiresAt: null } }).success).toBe(false);
+  });
+
+  it('rejects an entitlement read whose quota carries a negative count or a free user marked active', () => {
+    const request = golden('entitlement-free-200.golden.json') as Record<string, unknown>;
+    const quota = (request.quota as Record<string, unknown>) ?? {};
+    expect(EntitlementResponseSchema.safeParse({ ...request, quota: { ...quota, scansUsed: -1 } }).success).toBe(false);
+    expect(EntitlementResponseSchema.safeParse({ ...request, quota: { ...quota, windowResetAt: 'tomorrow' } }).success).toBe(false);
+    expect(EntitlementResponseSchema.safeParse({ ...request, extra: 1 }).success).toBe(false);
   });
 
   it.each(['barcode', 'label', 'photo', 'text'])('parses the %s scan request', (kind) => {

@@ -1,0 +1,12 @@
+{
+  "entitlement": {
+    "tier": "free",
+    "active": false,
+    "expiresAt": null
+  },
+  "quota": {
+    "scansUsed": 1,
+    "scanLimit": 3,
+    "windowResetAt": "2026-12-08T02:15:00.000Z"
+  }
+}

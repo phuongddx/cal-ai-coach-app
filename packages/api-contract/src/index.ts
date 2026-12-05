@@ -6,6 +6,7 @@
  * the import specifiers. `scripts/rn/parity-check.mjs` diffs the golden copies while both exist.
  */
 
+export * from './contracts/billing';
 export * from './contracts/errors';
 export * from './contracts/food';
 export * from './contracts/lookup';
