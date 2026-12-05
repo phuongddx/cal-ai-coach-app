@@ -99,7 +99,7 @@ if (!existsSync(INVENTORY_TSV)) {
 
 // 3. golden drift: the new stack is the source of truth. A golden both copies hold must be the
 // same bytes; a golden only the new stack ships (the App Store billing contracts) or only the
-// legacy stack keeps (the RevenueCat webhook) is not a drift.
+// legacy stack keeps (the legacy purchase webhook) is not a drift.
 const goldenDirs = [join(ROOT, 'packages', 'api-contract', 'golden'), join(ROOT, 'supabase', 'functions', 'tests', 'golden')].filter(existsSync);
 if (goldenDirs.length === 2) {
   const [a, b] = goldenDirs;
