@@ -20,8 +20,12 @@ import type { VlmInput, VlmOutputLike, VlmProvider, VlmTier } from './provider';
 export type FetchSeam = (url: string, init?: RequestInit) => Promise<Response>;
 export const geminiFetch: { impl: FetchSeam } = { impl: (url, init) => fetch(url, init) };
 
-const DEFAULT_MODEL = 'gemini-3.8-flash';
-const DEFAULT_ESCALATION_MODEL = 'gemini-3.1-pro-preview';
+// Measured 2026-12-05 on the free tier: gemini-3.6-flash answered 4/4 plates
+// schema-valid in 6.5-7.1 s; gemini-3.8-flash, gemini-3.7-flash and
+// gemini-flash-latest hung past 15 s, and gemini-3.1-pro-preview has no free
+// quota (429). Free tier only (Phương, 2026-12-05): tier 2 uses the same model.
+const DEFAULT_MODEL = 'gemini-3.6-flash';
+const DEFAULT_ESCALATION_MODEL = 'gemini-3.6-flash';
 const GEMINI_TIMEOUT_MS = 15_000;
 
 // Mirrors VlmOutputSchema's shape 1:1 (contracts/vlm.ts) — no kcal-shaped key
@@ -71,8 +75,8 @@ interface GeminiGenerateContentResponse {
 export class GeminiProvider implements VlmProvider {
   async analyze(input: VlmInput, tier: VlmTier): Promise<VlmOutputLike> {
     const model = tier === 'tier1'
-      ? process.env.GEMINI_MODEL ?? DEFAULT_MODEL
-      : process.env.GEMINI_ESCALATION_MODEL ?? DEFAULT_ESCALATION_MODEL;
+      ? process.env.GEMINI_MODEL || DEFAULT_MODEL
+      : process.env.GEMINI_ESCALATION_MODEL || DEFAULT_ESCALATION_MODEL;
     const parts = input.kind === 'text'
       ? [{ text: `${PROMPT}\n\nDescription: ${input.textDescription ?? ''}` }]
       : [
