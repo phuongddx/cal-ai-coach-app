@@ -1,19 +1,29 @@
 /**
  * Analyzing (Ember frame 02; a barcode scan draws frame 120 instead, see below): a 200 pt thumb with a 3 pt accent ring and a soft glow, "Reading your plate",
- * "Usually under 5 seconds" and a pinned Cancel, over the blurred capture (`BACKDROP_BLUR` with the `mediaScrimStrong`
+ * a time line and a pinned Cancel, over the blurred capture (`BACKDROP_BLUR` with the `mediaScrimStrong`
  * token over it; no capture, no backdrop: the flat dark surface stays). The model reports no stages (the scan API answers in one
- * request), so there is no checklist and no timer: only observed facts are shown.
+ * request), so there is no checklist: only observed facts are shown, and the one that changes is the
+ * wait itself. A photo scan that is still running at 10 s and at 20 s gets a new time line
+ * (`analyzingTimeLine`), so a long wait never keeps reading "Usually under 10 seconds".
  *
  * A barcode scan (frame 120 `a-barcode-nostages`) takes no photo: no backdrop and no thumb, the flat dark surface, the
- * `BarcodeTile` in the same ring, and the title "Looking up the product". The time line and Cancel are the same.
+ * `BarcodeTile` in the same ring, and the title "Looking up the product". Cancel is the same; a lookup
+ * keeps its 5 second line and has no later lines.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { darkColors, radius, size, space, useTokens, withAlpha } from '../../design';
 import { BarcodeTile } from './BarcodeTile';
 import { ScanThumb } from './ScanThumb';
-import { ANALYZING_BARCODE_TITLE, ANALYZING_TITLE } from './scanCopy';
+import {
+  ANALYZING_BARCODE_TIME_LINE,
+  ANALYZING_BARCODE_TITLE,
+  ANALYZING_TITLE,
+  ANALYZING_SLOW_AFTER_MS,
+  ANALYZING_VERY_SLOW_AFTER_MS,
+  analyzingTimeLine,
+} from './scanCopy';
 import type { ScanModel } from './scanModel';
 import { useScanState } from './useScanModel';
 
@@ -47,6 +57,19 @@ export function AnalyzingView({ model, animationsDisabled = false }: AnalyzingVi
     return () => loop.stop();
   }, [animationsDisabled, pulse]);
 
+  // The two moments the time line changes; each timer stores the wait so far, an observed fact.
+  const [elapsedMs, setElapsedMs] = useState(0);
+  useEffect(() => {
+    if (barcode !== null) return;
+    const startedAt = Date.now();
+    const timers = [ANALYZING_SLOW_AFTER_MS, ANALYZING_VERY_SLOW_AFTER_MS].map((ms) =>
+      setTimeout(() => setElapsedMs(Date.now() - startedAt), ms),
+    );
+    return () => {
+      for (const timer of timers) clearTimeout(timer);
+    };
+  }, [barcode]);
+
   return (
     <View style={[styles.root, { backgroundColor: darkColors.bg }]}>
       {barcode === null && state.captureThumb !== null ? (
@@ -77,7 +100,9 @@ export function AnalyzingView({ model, animationsDisabled = false }: AnalyzingVi
           <Text testID="scan.analyzing" accessibilityRole="header" style={[styles.heading, { color: colors.emberText }]}>
             {barcode !== null ? ANALYZING_BARCODE_TITLE : ANALYZING_TITLE}
           </Text>
-          <Text style={[styles.subhead, { color: colors.emberText2 }]}>Usually under 5 seconds</Text>
+          <Text style={[styles.subhead, { color: colors.emberText2 }]}>
+            {barcode !== null ? ANALYZING_BARCODE_TIME_LINE : analyzingTimeLine(elapsedMs)}
+          </Text>
         </View>
         <View style={styles.spacer} />
         <Pressable

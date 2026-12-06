@@ -13,7 +13,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { ChipOption, darkColors, GlassIconButton, PrimaryButton, radius, Segment, Sheet, size, space, typography, useTokens } from '../../design';
 import { useEntitlement } from '../billing/entitlementStore';
 import { ScanErrorCard } from './CaptureViewfinderView';
-import { drawableQuota, mealName, quotaLineText, MEAL_SEGMENT_OPTIONS } from './scanCopy';
+import { ANALYZING_TIME_LINE, drawableQuota, mealName, quotaLineText, MEAL_SEGMENT_OPTIONS } from './scanCopy';
 import type { ScanModel } from './scanModel';
 import type { MealSlot } from './scanTypes';
 import { useScanState } from './useScanModel';
@@ -167,7 +167,7 @@ export function DescribeMealSheet({ model, onSearchManually, onBackToCamera }: D
                   <Text accessibilityRole="header" style={[typography.headline, { color: colors.text }]}>
                     Reading your description
                   </Text>
-                  <Text style={[typography.subhead, { color: colors.text2 }]}>Usually under 5 seconds</Text>
+                  <Text style={[typography.subhead, { color: colors.text2 }]}>{ANALYZING_TIME_LINE}</Text>
                 </View>
               </View>
             ) : null}

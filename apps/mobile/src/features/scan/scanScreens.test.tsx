@@ -71,7 +71,7 @@ describe('AnalyzingView (scan-analyzing)', () => {
     model.analyze({ thumb: null, request: buildScanRequest({ kind: 'photo', imageBase64: 'bW9jaw==' }) });
     await render(<AnalyzingView model={model} animationsDisabled />);
     expect(screen.getByText('Reading your plate')).toBeOnTheScreen();
-    expect(screen.getByText('Usually under 5 seconds')).toBeOnTheScreen();
+    expect(screen.getByText('Usually under 10 seconds')).toBeOnTheScreen();
     expect(screen.getByTestId('scan.analyzing.thumb')).toBeOnTheScreen();
     expect(screen.queryByTestId('scan.checklist')).not.toBeOnTheScreen();
     expect(screen.queryByText('Detecting food')).not.toBeOnTheScreen();

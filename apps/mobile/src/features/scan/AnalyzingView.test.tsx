@@ -14,11 +14,12 @@ jest.mock('react/jsx-runtime', () => {
   return jest.requireActual(`${root}/react/jsx-runtime`);
 });
 
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
 
 import { buildScanRequest } from '../../data/api/scanClient';
 import { AnalyzingView } from './AnalyzingView';
 import { formatBarcodeDigits } from './BarcodeTile';
+import { ANALYZING_SLOW_AFTER_MS, ANALYZING_VERY_SLOW_AFTER_MS } from './scanCopy';
 import { GateApi, makeModel } from './scanTestKit';
 import type { ScanModel } from './scanModel';
 
@@ -85,8 +86,37 @@ describe('AnalyzingView, photo scan (frame 02)', () => {
 
   it('shows the time line and Cancel', async () => {
     await render(<AnalyzingView model={analyzingModel(PHOTO)} animationsDisabled />);
-    expect(screen.getByText('Usually under 5 seconds')).toBeOnTheScreen();
+    expect(screen.getByText('Usually under 10 seconds')).toBeOnTheScreen();
+    expect(screen.queryByText('Usually under 5 seconds')).not.toBeOnTheScreen(); // the 5 s line belongs to the barcode lookup
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
+  });
+
+  it('answers a long wait with a new line at 10 s and again at 20 s', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
+    try {
+      await render(<AnalyzingView model={analyzingModel(PHOTO)} animationsDisabled />);
+      expect(screen.getByText('Usually under 10 seconds')).toBeOnTheScreen();
+      await act(async () => {
+        jest.advanceTimersByTime(ANALYZING_SLOW_AFTER_MS - 1);
+      });
+      expect(screen.getByText('Usually under 10 seconds')).toBeOnTheScreen();
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(screen.getByText('Still working. Some meals take a little longer.')).toBeOnTheScreen();
+      expect(screen.queryByText('Usually under 10 seconds')).not.toBeOnTheScreen();
+      await act(async () => {
+        jest.advanceTimersByTime(ANALYZING_VERY_SLOW_AFTER_MS - ANALYZING_SLOW_AFTER_MS - 1);
+      });
+      expect(screen.getByText('Still working. Some meals take a little longer.')).toBeOnTheScreen();
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(screen.getByText('Taking longer than usual.')).toBeOnTheScreen();
+      expect(screen.getByText('Cancel')).toBeOnTheScreen();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('a text scan after a barcode scan goes back to the photo title', async () => {
