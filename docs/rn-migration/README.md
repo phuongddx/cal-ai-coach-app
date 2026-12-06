@@ -20,6 +20,7 @@ then remove everything that belongs to the SwiftUI app. Android is skipped for n
 | `spike/` | the spike's spec, plan, report, recipe and findings, frozen. Paths in there refer to the former `rn-spike/` directory, which the promotion commit moved to the repo root | frozen |
 | `evidence/spike/` | the spike's evidence, frozen | frozen |
 | `deploy-vps.md` | the steps Phương runs to deploy the API (written in U-21) | U-21 |
+| `vlm-eval-2026-12.md` | the measurement behind the scan model decision of 2026-12-06 (Vietnamese): method, tables, gate | the owner |
 | `report.md` | the final report in Vietnamese | the owner |
 
 Status today: see `parity.md` for the rows and `plan.md` for the waves.

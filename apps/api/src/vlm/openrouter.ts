@@ -4,9 +4,9 @@ import type { VlmInput, VlmOutputLike, VlmProvider, VlmTier } from './provider';
 
 /**
  * OpenRouter VLM provider (OpenAI-compatible chat completions). Production
- * runs it alone (VLM_PROVIDER=openrouter, Phương 2026-12-05: Nemotron :free
- * until there is revenue); it can also be the fallback behind Gemini or
- * Cloudflare Workers AI (VLM_FALLBACK_PROVIDER=openrouter).
+ * runs it as the fallback behind Cloudflare Workers AI
+ * (VLM_FALLBACK_PROVIDER=openrouter, Phương 2026-12-06); it still answers
+ * alone (VLM_PROVIDER=openrouter) and behind Gemini.
  *
  * Same contract as GeminiProvider: analyze() returns the model's JSON
  * UNVALIDATED and the caller's VlmOutputSchema.parse() stays the single

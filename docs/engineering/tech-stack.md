@@ -39,9 +39,12 @@ dev dependencies of the API. One root `package-lock.json`; `overrides` pin `reac
 - Node 24 LTS (`engines` `>=24`), Hono on `@hono/node-server`, PostgreSQL 17 through the `postgres`
   driver; auth with `jose` (access JWT HS256, 15 minutes; refresh token random, stored hashed and
   rotated). The workspace packages ship TypeScript source, so the image runs it through `tsx`.
-- VLM provider seam: OpenRouter (`openrouter.ts`, the production provider for now, default
-  `nvidia/nemotron-3.5-super-vl:free`), Cloudflare Workers AI (`cloudflare.ts`, `VLM_PROVIDER=cloudflare`, not the default; measured 2026-11-29 on 40 plates: all schema-valid, p50 4.9 s, 8.3 neurons a plate on the 10,000 neurons a day of Workers Free), Gemini (`apps/api/src/vlm/gemini.ts`, kept for later), a fallback wrapper (`fallback.ts`, `VLM_FALLBACK_PROVIDER`) and a
-  deterministic fixture. Grounding:
+- VLM provider seam: Cloudflare Workers AI (`cloudflare.ts`, the production provider since
+  2026-12-06, default `@cf/google/gemma-4-26b-a4b-it`: 120 of 120 schema-valid on 2026-12-06, p50 4.5 s,
+  p95 10.2 s, 8.1 neurons a call on the 10,000 neurons a day of Workers Free), OpenRouter (`openrouter.ts`,
+  the fallback behind it, default `nvidia/nemotron-3.5-super-vl:free`, 50 requests a day on the free account),
+  Gemini (`apps/api/src/vlm/gemini.ts`, kept for later), a fallback wrapper (`fallback.ts`,
+  `VLM_FALLBACK_PROVIDER`) and a deterministic fixture. Grounding:
   USDA FDC, Open Food Facts, FatSecret, cache-first. Mail: Resend or a log sender.
 - Deployment: Docker Compose + Caddy (`apps/api/deploy/`), not yet deployed.
 
