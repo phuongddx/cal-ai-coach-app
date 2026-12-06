@@ -107,24 +107,30 @@ export async function resolveBarcode(barcode: string): Promise<GroundingResult> 
   return { kind: 'not_found' };
 }
 
-export async function resolveSearch(label: string): Promise<GroundingResult> {
-  const dataType = 'Foundation,SR Legacy,Branded';
-  let response: FdcSearchResponse;
+/**
+ * One label search that survives a refusal: the label as written, and on a 400 once more with only
+ * words left. Null when both are refused.
+ */
+async function searchLabel(label: string, params: Record<string, string>): Promise<FdcSearchResponse | null> {
   try {
-    response = await fdcSearch({ query: label.trim(), dataType });
+    return await fdcSearch({ query: label, ...params });
   } catch (error) {
     if (!(error instanceof RejectedQueryError)) throw error;
-    // The label is meal content: the log names the refusal, never the label.
-    console.warn('[grounding] fdc search refused a query (HTTP 400); searching once more without punctuation');
-    const plain = plainQuery(label);
-    if (plain === '' || plain === label.trim()) return { kind: 'not_found' };
-    try {
-      response = await fdcSearch({ query: plain, dataType });
-    } catch (retryError) {
-      if (!(retryError instanceof RejectedQueryError)) throw retryError;
-      return { kind: 'not_found' };
-    }
   }
+  // The label is meal content: the log names the refusal, never the label.
+  console.warn('[grounding] fdc search refused a query (HTTP 400); searching once more without punctuation');
+  const plain = plainQuery(label);
+  if (plain === '' || plain === label) return null;
+  try {
+    return await fdcSearch({ query: plain, ...params });
+  } catch (error) {
+    if (!(error instanceof RejectedQueryError)) throw error;
+    return null;
+  }
+}
+
+export async function resolveSearch(label: string): Promise<GroundingResult> {
+  const response = (await searchLabel(label.trim(), { dataType: 'Foundation,SR Legacy,Branded' })) ?? { foods: [] };
   for (const food of response.foods ?? []) {
     const per100g = mapFdcNutrients(food);
     if (!per100g) continue;
