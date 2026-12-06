@@ -12,9 +12,8 @@ import {
 import { getVlmProvider } from './provider';
 
 /**
- * Request-shape and error-mapping tests run without Cloudflare credentials (they stub cloudflareFetch:
- * no live network call). The final test is the only one that touches the real API, and skips cleanly
- * when the credentials or CLOUDFLARE_LIVE are absent.
+ * Stubbed through cloudflareFetch: no live network call. The one live test skips, never fails,
+ * without CLOUDFLARE_LIVE and the credentials.
  */
 
 interface Sent {
@@ -102,7 +101,7 @@ describe('cloudflare-provider', () => {
 
   it('cloudflare: the wire JSON schema is generated from the no-kcal vocabulary', () => {
     const text = JSON.stringify(CLOUDFLARE_VLM_JSON_SCHEMA).toLowerCase();
-    expect(text.includes('kcal')).toBe(false); // constrained decoding must never mention kcal
+    expect(text.includes('kcal')).toBe(false);
     expect(text.includes('$schema')).toBe(false); // validator annotations are not sent to the model
     expect(text.includes('"default"')).toBe(false);
     const properties = (CLOUDFLARE_VLM_JSON_SCHEMA as { properties: Record<string, unknown> }).properties;
@@ -116,8 +115,8 @@ describe('cloudflare-provider', () => {
     ]);
     await new CloudflareProvider().analyze(PHOTO, 'tier1');
     await new CloudflareProvider().analyze(PHOTO, 'tier2');
-    expect(sent[0]!.url.endsWith(`/ai/run/${GEMMA}`)).toBe(true); // compiled-in default
-    expect(sent[1]!.url).toBe(sent[0]!.url); // the second pass asks the same model
+    expect(sent[0]!.url.endsWith(`/ai/run/${GEMMA}`)).toBe(true);
+    expect(sent[1]!.url).toBe(sent[0]!.url);
   });
 
   it('cloudflare: CLOUDFLARE_VLM_ESCALATION_MODEL names another model for tier 2 only', async () => {
@@ -142,7 +141,7 @@ describe('cloudflare-provider', () => {
     ]);
     await new CloudflareProvider().analyze(PHOTO, 'tier1');
     await new CloudflareProvider().analyze(PHOTO, 'tier2');
-    expect(sent[0]!.url.endsWith(`/ai/run/${GEMMA}`)).toBe(true); // '' must never become the model
+    expect(sent[0]!.url.endsWith(`/ai/run/${GEMMA}`)).toBe(true);
     expect(sent[1]!.url.endsWith(`/ai/run/${GEMMA}`)).toBe(true);
   });
 
@@ -153,7 +152,7 @@ describe('cloudflare-provider', () => {
     await new CloudflareProvider().analyze(PHOTO, 'tier1');
     const body = sent[0]!.body;
     const format = body.response_format as { type: string; json_schema: { schema: unknown } };
-    expect(format.type).toBe('json_schema'); // schema mode (the default) asks for constrained decoding
+    expect(format.type).toBe('json_schema');
     expect(format.json_schema.schema).toEqual(CLOUDFLARE_VLM_JSON_SCHEMA);
     expect(body.chat_template_kwargs).toEqual({ enable_thinking: false }); // thinking multiplies latency and tokens
     const messages = body.messages as Array<{ role: string; content: Array<Record<string, unknown>> }>;
@@ -161,7 +160,7 @@ describe('cloudflare-provider', () => {
     expect(messages[0]!.content[0]!.type).toBe('text');
     expect(messages[0]!.content[1]!.type).toBe('image_url');
     const imageUrl = (messages[0]!.content[1]!.image_url as { url: string }).url;
-    expect(imageUrl.startsWith('data:image/jpeg;base64,aGVsbG8=')).toBe(true); // the photo travels as a data URL
+    expect(imageUrl.startsWith('data:image/jpeg;base64,aGVsbG8=')).toBe(true);
     expect(sent[0]!.url.startsWith('https://api.cloudflare.com/client/v4/accounts/acct/ai/run/')).toBe(true);
     expect(sent[0]!.authorization).toBe('Bearer tok');
   });
@@ -171,7 +170,7 @@ describe('cloudflare-provider', () => {
     process.env.CLOUDFLARE_VLM_JSON_MODE = 'prompt';
     const sent = stubReplies([() => workersAiResponse(JSON.stringify(VALID))]);
     await new CloudflareProvider().analyze(PHOTO, 'tier1');
-    expect('response_format' in sent[0]!.body).toBe(false); // prompt mode must not send response_format
+    expect('response_format' in sent[0]!.body).toBe(false);
     const text = String(
       (sent[0]!.body.messages as Array<{ content: Array<{ text?: string }> }>)[0]!.content[0]!.text,
     );
@@ -191,8 +190,6 @@ describe('cloudflare-provider', () => {
 
   it('cloudflare: analyze() returns the raw parsed JSON unvalidated — the caller gates it', async () => {
     process.env.CLOUDFLARE_ACCOUNT_ID = 'acct';
-    // Deliberately kcal-shaped and otherwise malformed: proves CloudflareProvider does not validate
-    // or mutate its own output.
     const malformed = {
       isFood: true,
       items: [{ label: 'burger', grams: 200, gramsBasis: 'estimated', confidence: 0.9, kcal: 500 }],
@@ -200,9 +197,9 @@ describe('cloudflare-provider', () => {
     };
     const sent = stubReplies([() => workersAiResponse(JSON.stringify(malformed))]);
     const result = await new CloudflareProvider().analyze(PHOTO, 'tier1');
-    expect(result).toEqual(malformed); // the provider must pass the JSON through unchanged
+    expect(result).toEqual(malformed);
     expect(() => VlmOutputSchema.parse(result)).toThrow(); // the caller-side schema rejects the kcal key
-    expect(sent).toHaveLength(1); // no retry is spent unless CLOUDFLARE_VLM_RETRY_INVALID=1
+    expect(sent).toHaveLength(1);
   });
 
   it('cloudflare: a schema-invalid reply is returned as is and never retried by default', async () => {
@@ -213,7 +210,7 @@ describe('cloudflare-provider', () => {
       () => workersAiResponse(JSON.stringify(VALID)),
     ]);
     const result = await new CloudflareProvider().analyze(PHOTO, 'tier1');
-    expect(result).toEqual(invalid); // stays the caller's typed 422, never a silent second call
+    expect(result).toEqual(invalid);
     expect(sent).toHaveLength(1);
   });
 
@@ -234,7 +231,7 @@ describe('cloudflare-provider', () => {
       () => workersAiResponse(JSON.stringify(VALID)),
     ]);
     await expect(new CloudflareProvider().analyze(PHOTO, 'tier1')).resolves.toEqual(VALID);
-    expect(sent).toHaveLength(2); // one retry, never more
+    expect(sent).toHaveLength(2);
     const messages = sent[1]!.body.messages as Array<{ role: string; content: unknown }>;
     expect(messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user']); // the retry quotes the bad reply back
   });
@@ -252,7 +249,7 @@ describe('cloudflare-provider', () => {
     expect(sent).toHaveLength(2);
   });
 
-  it('cloudflare: a non-OK response throws UpstreamError naming the API code, never silently returns', async () => {
+  it('cloudflare: a non-OK response throws UpstreamError naming the API code', async () => {
     stubReplies([
       () =>
         new Response(
@@ -263,23 +260,28 @@ describe('cloudflare-provider', () => {
     await expect(new CloudflareProvider().analyze(PHOTO, 'tier1')).rejects.toThrow(
       new UpstreamError('cloudflare workers ai returned a non-OK status (code 10000)'),
     );
-    // A gateway page instead of the API envelope is still a typed upstream failure.
+  });
+
+  it('cloudflare: a gateway page instead of the API envelope is still an UpstreamError with an unknown code', async () => {
     stubReplies([() => new Response('bad gateway', { status: 502 })]);
     await expect(new CloudflareProvider().analyze(PHOTO, 'tier1')).rejects.toThrow(
       new UpstreamError('cloudflare workers ai returned a non-OK status (code unknown)'),
     );
   });
 
-  it('cloudflare: a network failure (timeout included) throws UpstreamError (502 upstream, not 500 internal)', async () => {
+  it('cloudflare: a connection failure throws UpstreamError (502 upstream, not 500 internal)', async () => {
     cloudflareFetch.impl = () => Promise.reject(new Error('network down'));
     await expect(new CloudflareProvider().analyze(PHOTO, 'tier1')).rejects.toThrow(
       new UpstreamError('cloudflare workers ai request failed'),
     );
+  });
+
+  it('cloudflare: a request aborted by its own deadline is reported as a timeout', async () => {
     cloudflareFetch.impl = (_url, init) => {
       expect(init?.signal).toBeInstanceOf(AbortSignal); // every request carries the timeout
-      return Promise.reject(new DOMException('The operation was aborted.', 'TimeoutError'));
+      // What the platform throws on AbortSignal.timeout, as an Error of this realm.
+      return Promise.reject(Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' }));
     };
-    // A timeout and a connection failure lead different fixes, so the log must tell them apart.
     await expect(new CloudflareProvider().analyze(PHOTO, 'tier1')).rejects.toThrow(
       new UpstreamError('cloudflare workers ai request timed out'),
     );
@@ -309,7 +311,7 @@ describe('cloudflare-provider', () => {
     process.env.VLM_PROVIDER = 'cloudflare';
     expect(getVlmProvider()).toBeInstanceOf(CloudflareProvider);
     delete process.env.VLM_PROVIDER;
-    expect(getVlmProvider()).toBeInstanceOf(FixtureProvider); // the default provider must not change
+    expect(getVlmProvider()).toBeInstanceOf(FixtureProvider);
   });
 
   it('cloudflare: live call against the real API returns schema-valid output (skips without credentials)', async () => {

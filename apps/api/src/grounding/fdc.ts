@@ -75,12 +75,6 @@ class RejectedQueryError extends Error {
   }
 }
 
-/**
- * FDC parses a query with Lucene syntax, so a label that carries one of its special characters
- * ("arugula/leafy greens", "eggs (bacon)") is refused with a 400. Vision models write such labels
- * often (10 of 40 test plates on 2026-12-06), and before this the refusal failed the whole scan
- * with a 502. The label is searched once more with only words left.
- */
 function plainQuery(label: string): string {
   return label.replace(/[^a-z0-9 '&]+/gi, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -108,8 +102,10 @@ export async function resolveBarcode(barcode: string): Promise<GroundingResult> 
 }
 
 /**
- * One label search that survives a refusal: the label as written, and on a 400 once more with only
- * words left. Null when both are refused.
+ * FDC parses a query with Lucene syntax, so a label that carries one of its special characters
+ * ("arugula/leafy greens", "eggs (bacon)") is refused with a 400. Vision models write such labels
+ * often (10 of 40 test plates on 2026-12-06). This is the label as written and, on a refusal, once
+ * more with only words left. Null when the label stays refused or has nothing left to retry.
  */
 async function searchLabel(label: string, params: Record<string, string>): Promise<FdcSearchResponse | null> {
   try {
@@ -117,10 +113,10 @@ async function searchLabel(label: string, params: Record<string, string>): Promi
   } catch (error) {
     if (!(error instanceof RejectedQueryError)) throw error;
   }
-  // The label is meal content: the log names the refusal, never the label.
-  console.warn('[grounding] fdc search refused a query (HTTP 400); searching once more without punctuation');
   const plain = plainQuery(label);
   if (plain === '' || plain === label) return null;
+  // The label is meal content: the log names the refusal, never the label.
+  console.warn('[grounding] fdc search refused a query (HTTP 400); searching once more without punctuation');
   try {
     return await fdcSearch({ query: plain, ...params });
   } catch (error) {

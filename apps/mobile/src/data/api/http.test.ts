@@ -103,7 +103,7 @@ describe('apiRequest', () => {
     const fetchImpl = createMockFetch({ networkError: 'Network request failed' });
     const failure = await failureOf(apiRequest({ method: 'GET', path: '/x', response: OkSchema, baseUrl, fetchImpl }));
     expect(failure.kind).toBe('network');
-    expect(failure).not.toMatchObject({ timedOut: true }); // a dropped connection is not a deadline
+    expect(failure).not.toMatchObject({ timedOut: true });
   });
 
   it('refreshes once on 401 and retries once with the new token', async () => {
@@ -217,6 +217,6 @@ describe('apiRequest deadline', () => {
     }) as unknown as typeof fetch;
     await apiRequest({ method: 'GET', path: '/v1/scan', response: OkSchema, baseUrl, fetchImpl: answered });
     await jest.advanceTimersByTimeAsync(DEFAULT_REQUEST_TIMEOUT_MS + 1);
-    expect(signals[0]?.aborted).toBe(false); // the deadline timer is cleared once the call settled
+    expect(signals[0]?.aborted).toBe(false);
   });
 });

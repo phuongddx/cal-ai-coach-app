@@ -131,7 +131,7 @@ describe('ScanModel transitions', () => {
     const other = { name: 'ScanApiError', kind: 'envelope', status: 500, code: 'INTERNAL', isQuotaReached: false, isBarcodeNotFound: false, isSchemaError: false };
     const flaggedModel = makeModel({ api: { analyzeFood: async () => Promise.reject(flagged) }, timing: FAST });
     await analyzeToEnd(flaggedModel, '422');
-    expect(flaggedModel.getState().phase.kind).toBe('failed'); // not quota: the flag alone does not decide
+    expect(flaggedModel.getState().phase).toEqual({ kind: 'failed', failure: 'connectionLost' }); // not quota: the flag alone does not decide
     const otherModel = makeModel({ api: { analyzeFood: async () => Promise.reject(other) }, timing: FAST });
     await analyzeToEnd(otherModel, '422');
     expect(otherModel.getState().phase).toEqual({ kind: 'failed', failure: 'analysisFailure' });

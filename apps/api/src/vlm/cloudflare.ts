@@ -17,11 +17,9 @@ import type { VlmInput, VlmOutputLike, VlmProvider, VlmTier } from './provider';
  *   prompt           — no response_format; the prompt spells out the shape
  *                      (Workers AI documents JSON Mode for a fixed model list
  *                      that has no vision model on it).
- * CLOUDFLARE_VLM_RETRY_INVALID=1 retries once when an attempt is not JSON or
- * does not satisfy VlmOutputSchema; the schema is read here only to decide
- * whether to spend a second call, never to accept or mutate the output.
- * Off by default: an invalid reply is the caller's typed 422, as with every
- * other provider.
+ * CLOUDFLARE_VLM_RETRY_INVALID=1 asks the model once more when the first reply
+ * is not JSON or does not satisfy VlmOutputSchema. Off by default: an invalid
+ * reply is the caller's typed 422, as with every other provider.
  *
  * Model names live here ONLY: getVlmProvider() stays the one switch point.
  * All fetches flow through cloudflareFetch so tests stub one place.
@@ -30,9 +28,9 @@ import type { VlmInput, VlmOutputLike, VlmProvider, VlmTier } from './provider';
 export type FetchSeam = (url: string, init?: RequestInit) => Promise<Response>;
 export const cloudflareFetch: { impl: FetchSeam } = { impl: (url, init) => fetch(url, init) };
 
-// Measured 2026-11-29 on 40 Nutrition5k plates (docs/rn-migration/spike-vlm-cloudflare.md
-// on branch spike/vlm-cloudflare): 40/40 schema-valid, p50 4.9 s, p95 11.1 s, 8.3 neurons a plate
-// on the Workers Free plan (10,000 neurons a day).
+// Measured 2026-12-06 with scripts/rn/vlm-eval.ts on 40 Nutrition5k plates, 3 runs each:
+// 120/120 schema-valid, p50 4.5 s, p95 10.2 s, 8.1 neurons a call on the Workers Free
+// plan (10,000 neurons a day).
 const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 // Both passes ask the same vision model, as the Nemotron and Gemini defaults do: llama-4-scout
 // was 4x slower, 3.7x the neurons and less accurate, and the second pass of the same photo
@@ -126,6 +124,15 @@ export function extractJsonText(text: string): string {
   return body;
 }
 
+/** The reply as JSON, or undefined when it is not JSON. */
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(extractJsonText(text));
+  } catch {
+    return undefined;
+  }
+}
+
 export class CloudflareProvider implements VlmProvider {
   async analyze(input: VlmInput, tier: VlmTier): Promise<VlmOutputLike> {
     // `||`, never `??`: compose passes an unset variable as an empty string.
@@ -141,26 +148,14 @@ export class CloudflareProvider implements VlmProvider {
         { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${input.imageBase64 ?? ''}` } },
       ];
     const messages: Array<{ role: string; content: unknown }> = [{ role: 'user', content }];
-
     const timeoutMs = envNumber('CLOUDFLARE_VLM_TIMEOUT_MS', DEFAULT_TIMEOUT_MS);
-    let text: string | null = null;
-    let parsed: unknown = undefined;
-    let valid = false;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      if (attempt === 1) {
-        if (!retryInvalid() || valid) break;
-        messages.push({ role: 'assistant', content: text ?? '' });
-        messages.push({ role: 'user', content: RETRY_INSTRUCTION });
-      }
-      text = await this.run(model, messages, mode, timeoutMs);
-      try {
-        parsed = JSON.parse(extractJsonText(text));
-        valid = VlmOutputSchema.safeParse(parsed).success;
-      } catch {
-        parsed = undefined;
-        valid = false;
-      }
-      if (valid) break;
+
+    const first = await this.run(model, messages, mode, timeoutMs);
+    let parsed = parseJson(first);
+    if (retryInvalid() && !VlmOutputSchema.safeParse(parsed).success) {
+      messages.push({ role: 'assistant', content: first });
+      messages.push({ role: 'user', content: RETRY_INSTRUCTION });
+      parsed = parseJson(await this.run(model, messages, mode, timeoutMs));
     }
     if (parsed === undefined) {
       throw new UpstreamError('cloudflare workers ai returned non-JSON text');
@@ -209,19 +204,12 @@ export class CloudflareProvider implements VlmProvider {
         },
       );
     } catch (error) {
-      // The class alone, never the cause text: a timeout and a connection failure lead different
-      // fixes, and neither line can carry a URL, a key or a payload. (A DOMException is not an
-      // Error instance everywhere, so the name is read without `instanceof`.)
-      const name = (error as { name?: unknown } | null)?.name;
-      throw new UpstreamError(
-        name === 'TimeoutError' || name === 'AbortError'
-          ? 'cloudflare workers ai request timed out'
-          : 'cloudflare workers ai request failed',
-      );
+      // The failure class only, never the cause text: a timeout and a connection failure lead
+      // different fixes, and a cause message can carry a URL, a key or a payload.
+      const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
+      throw new UpstreamError(timedOut ? 'cloudflare workers ai request timed out' : 'cloudflare workers ai request failed');
     }
     if (!response.ok) {
-      // An edge or gateway error body is not the API envelope; it still maps
-      // to the same typed upstream failure, never to an unhandled parse error.
       let code: number | undefined;
       try {
         code = (await response.json() as WorkersAiRunResponse).errors?.[0]?.code;

@@ -176,7 +176,7 @@ interface RunRecord {
   latencyMs: number;
   neurons: number;
   ok: boolean;
-  /** null, `schema:<issue>` or `upstream:<message>`. */
+  /** null, `schema:<issue>`, `upstream:<message>`, or `quota` on the record a quota refusal never stores. */
   error: string | null;
   output: VlmOutput | null;
   escalation: 'tier1' | 'tier2' | null;
@@ -285,8 +285,6 @@ function jpegSize(bytes: Uint8Array): { width: number; height: number } {
   }
   return fail('cannot read JPEG size');
 }
-
-// ---------------------------------------------------------------- grounding
 
 // Hand aliases for labels the token matcher cannot reach; every entry must name
 // an existing table row or it is ignored.
@@ -409,8 +407,6 @@ function groundOutput(output: VlmOutput, grounding: Grounding): Pick<RunRecord, 
   };
 }
 
-// ------------------------------------------------------------------- recall
-
 // Preparations and shapes carry no food identity: "roasted potatoes" is potatoes.
 const GENERIC_TOKENS = new Set([
   'and', 'with', 'of', 'in', 'a', 'the', 'on', 'topped', 'garnished', 'served', 'style', 'mix', 'mixed', 'blend',
@@ -483,8 +479,6 @@ export function matchOutput(output: VlmOutput, truth: Ingredient[]): MatchStats 
     pairs,
   };
 }
-
-// ------------------------------------------------------------------- fetch
 
 async function fetchSample(dir: string, count: number): Promise<void> {
   await mkdir(`${dir}/metadata`, { recursive: true });
@@ -594,8 +588,6 @@ async function fetchSample(dir: string, count: number): Promise<void> {
   console.log(`fetched ${sample.length} plates into ${dir}`);
   for (const [name, n] of Object.entries(strata)) console.log(`  ${name}: ${n}`);
 }
-
-// --------------------------------------------------------------------- run
 
 function classifyCall(text: string | null): { jsonOk: boolean; schemaOk: boolean; schemaIssue: string | null } {
   if (text === null) return { jsonOk: false, schemaOk: false, schemaIssue: 'no text' };
@@ -954,7 +946,7 @@ async function selfCheck(dir: string): Promise<void> {
     ],
     scanConfidence: 0.8,
   };
-  // 100 g eggs at 2 kcal/g = 200 kcal, 100 g potatoes at 1 kcal/g = 100 kcal, 1 g salt at 0 kcal/g.
+  // 100 g eggs at 2 kcal/g = 200 kcal, 100 g potatoes at 1 kcal/g = 100 kcal, 0 g salt.
   const match = matchOutput(output, [
     { name: 'eggs', gramsG: 100, kcal: 200 },
     { name: 'potatoes', gramsG: 100, kcal: 100 },
@@ -967,7 +959,6 @@ async function selfCheck(dir: string): Promise<void> {
   assert(match.precisionCount === 2 / 3, 'the hallucinated sushi roll is off target');
   assert(match.precisionGrams === 300 / 450, 'off-target grams are the sushi roll alone');
   assert(match.pairGramApes.length === 2 && match.pairGramApes[0] === 0 && match.pairGramApes[1] === 100, 'gram error uses exclusive pairs');
-  // Visible: 100 g eggs (200 kcal) and 100 g potatoes (100 kcal); predicted 100 + 200 + 150 = 450 g.
   assert(match.totalMassError === 1.25, 'total mass error is |450 - 200| / 200');
   assert(match.massRatio === 2.25, 'mass ratio is 450 / 200');
   const empty = matchOutput({ isFood: false, items: [], scanConfidence: 0.9 }, [{ name: 'eggs', gramsG: 100, kcal: 200 }]);
@@ -1155,8 +1146,6 @@ async function reground(resultsPath: string, dir: string): Promise<void> {
   console.log(`regrounded ${results.records.length} records, ${changed} changed`);
 }
 
-// ----------------------------------------------------------------- report
-
 function percentile(values: number[], p: number): number {
   if (values.length === 0) return NaN;
   const sorted = [...values].sort((a, b) => a - b);
@@ -1205,7 +1194,6 @@ export function pairedNonInferiority(candidate: number[], baseline: number[]): {
 function report(resultsPaths: string[], dir: string): void {
   if (resultsPaths.length === 0) fail('missing --results');
   const loaded = resultsPaths.map((path) => JSON.parse(readFileSync(path, 'utf8')) as Results);
-  // One merged file: plates and the sample come from the first file that has them.
   const results: Results = {
     generatedAt: loaded.map((file) => file.generatedAt).sort().pop() ?? '',
     plates: loaded.find((file) => file.plates)?.plates,
@@ -1367,8 +1355,6 @@ function report(resultsPaths: string[], dir: string): void {
     );
   }
 }
-
-// ------------------------------------------------------------------- main
 
 async function main(): Promise<void> {
   const command = process.argv[2];

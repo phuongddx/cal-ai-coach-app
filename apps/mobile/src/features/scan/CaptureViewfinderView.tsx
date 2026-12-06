@@ -302,7 +302,7 @@ export function CameraPermissionCard({ onOpenSettings }: { onOpenSettings: () =>
   );
 }
 
-/** The error card, one heading and one line per failure. A service failure never blames the photo. */
+/** A service failure never blames the photo. */
 export function scanErrorCopy(failure: ScanFailure): { heading: string; message: string } {
   switch (failure) {
     case 'barcodeNotFound':

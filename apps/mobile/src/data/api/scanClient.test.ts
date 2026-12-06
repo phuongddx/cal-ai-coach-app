@@ -116,7 +116,7 @@ describe('LiveScanApi', () => {
     expect(events).toEqual([{ durationMs: 800 }]);
   });
 
-  it('a slow scan reports its duration only: past 5 s used to be read as an escalation, and a single Cloudflare pass takes 5 s at the median', async () => {
+  it('a slow scan reports its duration only and claims no tier', async () => {
     const events: ScanTelemetryEvent[] = [];
     let now = 0;
     const fetchImpl = createMockFetch(() => {

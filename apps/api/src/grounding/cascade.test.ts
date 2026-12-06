@@ -228,7 +228,7 @@ describe('cascade', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     try {
       expect(await resolveSearch('eggs (bacon)')).toEqual({ kind: 'not_found' });
-      expect(stub.urls).toHaveLength(2); // the label, then once without punctuation: no third call
+      expect(stub.urls.map((url) => new URL(url).searchParams.get('query'))).toEqual(['eggs (bacon)', 'eggs bacon']);
       expect(warn).toHaveBeenCalledTimes(1);
       expect(String(warn.mock.calls[0]?.[0])).toContain('400');
       expect(String(warn.mock.calls[0]?.[0])).not.toContain('eggs'); // a label is meal content: it stays out of the log
@@ -238,13 +238,13 @@ describe('cascade', () => {
     }
   });
 
-  it('fdc: a label that is punctuation only makes no second request', async () => {
+  it('fdc: a label that is punctuation only makes no second request and logs nothing', async () => {
     const stub = stubFdcFetch(() => new Response(JSON.stringify({ error: 'Bad Request' }), { status: 400 }));
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     try {
       expect(await resolveSearch('"~"')).toEqual({ kind: 'not_found' });
       expect(stub.urls).toHaveLength(1);
-      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).not.toHaveBeenCalled(); // no second search ran, so no line says one did
     } finally {
       warn.mockRestore();
       stub.restore();
@@ -265,7 +265,7 @@ describe('cascade', () => {
       const stub = stubFdcFetch(() => new Response('no', { status }));
       try {
         await expect(resolveSearch('butter')).rejects.toBeInstanceOf(UpstreamError);
-        expect(stub.urls).toHaveLength(1); // nothing is retried on an outage
+        expect(stub.urls).toHaveLength(1);
       } finally {
         stub.restore();
       }

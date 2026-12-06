@@ -1,7 +1,7 @@
 /**
  * The scan seam (`CoachCalAPI` in the Swift app): one `analyzeFood` over `POST /v1/scan`, parsed
  * with `ScanResponseSchema`, with the error envelope turned into `ScanApiError` and an optional
- * telemetry callback that reports the inferred tier. The wire contract is the relocated
+ * telemetry callback that reports the call's duration. The wire contract is the relocated
  * `analyze-food` one: `textDescription` and `imageBase64` are the wire keys.
  */
 import {
@@ -78,12 +78,7 @@ export function buildScanRequest(input: ScanRequestInput): ScanRequest {
   };
 }
 
-/**
- * What the scan client can tell about a finished call. The response has no tier field, so the client
- * cannot tell a tier-2 scan (two model passes) from a slow tier-1 scan: until 2026-12-06 anything
- * past 5 s was reported as an escalation, which would label about half of the single-pass Cloudflare
- * scans. Only the observed duration is reported.
- */
+/** No tier is reported: the response has no tier field, so a tier-2 scan (two model passes) cannot be told from a slow tier-1 scan. */
 export type ScanTelemetryEvent = { durationMs: number };
 
 export type LiveScanApiOptions = {

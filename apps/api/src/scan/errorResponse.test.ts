@@ -2,11 +2,7 @@ import { ErrorEnvelopeSchema, UpstreamError } from '@coachcal/api-contract';
 
 import { scanErrorResponse } from './pipeline';
 
-/**
- * The 502 and 500 answers of the scan route. Both leave one line in the API log that names the
- * failure class: without it a 502 cannot be told apart from a VLM outage, a spent fallback quota
- * or a grounding provider failure.
- */
+/** The 502 and 500 answers of the scan route. */
 describe('scanErrorResponse', () => {
   let warn: jest.SpyInstance;
   let error: jest.SpyInstance;
