@@ -5,7 +5,7 @@
 import { OkSchema, ScanResponseSchema } from '@coachcal/api-contract';
 
 import { createMockFetch } from '../../testing/mockFetch';
-import { apiRequest, isApiFailure, resolveBaseUrl, type ApiFailure, type BearerAuth } from './http';
+import { apiRequest, DEFAULT_REQUEST_TIMEOUT_MS, isApiFailure, resolveBaseUrl, type ApiFailure, type BearerAuth } from './http';
 
 const scanResponse = require('../../../../../packages/api-contract/golden/scan-response-200.golden.json');
 
@@ -103,6 +103,7 @@ describe('apiRequest', () => {
     const fetchImpl = createMockFetch({ networkError: 'Network request failed' });
     const failure = await failureOf(apiRequest({ method: 'GET', path: '/x', response: OkSchema, baseUrl, fetchImpl }));
     expect(failure.kind).toBe('network');
+    expect(failure).not.toMatchObject({ timedOut: true });
   });
 
   it('refreshes once on 401 and retries once with the new token', async () => {
@@ -158,5 +159,64 @@ describe('apiRequest', () => {
     const failure = await failureOf(apiRequest({ method: 'POST', path: '/v1/auth/email', response: OkSchema, baseUrl, fetchImpl }));
     expect(failure).toMatchObject({ kind: 'envelope', status: 401 });
     expect(fetchImpl.calls).toHaveLength(1);
+  });
+});
+
+describe('apiRequest deadline', () => {
+  const baseUrl = 'http://api.test';
+
+  /** A fetch that answers only when its signal aborts, the way the platform fetch rejects on abort. */
+  function hangingFetch(): typeof fetch & { signals: AbortSignal[] } {
+    const signals: AbortSignal[] = [];
+    const fetchImpl = ((_url: RequestInfo | URL, init?: RequestInit) => {
+      const signal = init?.signal as AbortSignal | undefined;
+      if (signal) signals.push(signal);
+      return new Promise<Response>((_resolve, reject) => {
+        signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+      });
+    }) as unknown as typeof fetch;
+    return Object.assign(fetchImpl, { signals });
+  }
+
+  async function stateOf(promise: Promise<unknown>): Promise<'pending' | 'settled'> {
+    return Promise.race([promise.then(() => 'settled' as const, () => 'settled' as const), Promise.resolve('pending' as const)]);
+  }
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('a request that never answers is abandoned as a network failure marked timedOut at the 30 s default deadline', async () => {
+    jest.useFakeTimers();
+    const fetchImpl = hangingFetch();
+    const pending = apiRequest({ method: 'POST', path: '/v1/scan', body: {}, response: OkSchema, baseUrl, fetchImpl });
+    await jest.advanceTimersByTimeAsync(DEFAULT_REQUEST_TIMEOUT_MS - 1);
+    expect(await stateOf(pending)).toBe('pending'); // above the server budget of a scan: about 20 s, plus upload and grounding
+    await jest.advanceTimersByTimeAsync(1);
+    const failure = await failureOf(pending);
+    expect(failure).toMatchObject({ kind: 'network', timedOut: true });
+    expect(fetchImpl.signals[0]?.aborted).toBe(true); // the request itself is abandoned, not only the promise
+  });
+
+  it('timeoutMs sets the deadline of one call', async () => {
+    jest.useFakeTimers();
+    const fetchImpl = hangingFetch();
+    const pending = apiRequest({ method: 'GET', path: '/v1/scan', response: OkSchema, baseUrl, fetchImpl, timeoutMs: 1_500 });
+    await jest.advanceTimersByTimeAsync(1_499);
+    expect(await stateOf(pending)).toBe('pending');
+    await jest.advanceTimersByTimeAsync(1);
+    expect(await failureOf(pending)).toMatchObject({ kind: 'network', timedOut: true });
+  });
+
+  it('a request that answered is never aborted afterwards', async () => {
+    jest.useFakeTimers();
+    const signals: AbortSignal[] = [];
+    const answered = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+      signals.push(init?.signal as AbortSignal);
+      return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as unknown as typeof fetch;
+    await apiRequest({ method: 'GET', path: '/v1/scan', response: OkSchema, baseUrl, fetchImpl: answered });
+    await jest.advanceTimersByTimeAsync(DEFAULT_REQUEST_TIMEOUT_MS + 1);
+    expect(signals[0]?.aborted).toBe(false);
   });
 });

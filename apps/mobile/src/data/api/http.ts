@@ -18,6 +18,15 @@ export function resolveBaseUrl(): string {
   return (configured && configured.length > 0 ? configured : DEFAULT_BASE_URL).replace(/\/+$/, '');
 }
 
+/**
+ * The deadline of every API call. A scan asks the vision model once (10 s), then the fallback
+ * model once (10 s) when the first fails, and spends the rest on upload and food lookup: the
+ * measured end-to-end time on 2026-12-06 was p50 6.9 s, p95 12.6 s, max 15.7 s over 40 plates
+ * (36 answered, none past 20 s). 30 s sits above that budget, so the app never gives up on a
+ * scan the server still answers, and no call hangs until the platform's own 60 s.
+ */
+export const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
+
 export type ApiFailure =
   | {
       name: 'ApiFailure';
@@ -27,8 +36,11 @@ export type ApiFailure =
       details?: string[];
       entitlement?: EntitlementState;
     }
-  /** The request never produced a response. */
-  | { name: 'ApiFailure'; kind: 'network'; message: string }
+  /**
+   * The request never produced a response. `timedOut` marks the calls the app abandoned at its
+   * deadline; it stays a network failure for every client that maps that kind.
+   */
+  | { name: 'ApiFailure'; kind: 'network'; message: string; timedOut?: true }
   /** A 2xx response whose body is not JSON or fails the contract schema. */
   | { name: 'ApiFailure'; kind: 'invalidResponse'; status: number; message: string; issues?: unknown[] }
   /** A non-2xx response whose body is not the error envelope. */
@@ -54,6 +66,8 @@ export type ApiRequestOptions<T> = {
   auth?: BearerAuth;
   baseUrl?: string;
   fetchImpl?: typeof fetch;
+  /** How long the call may wait for an answer; `DEFAULT_REQUEST_TIMEOUT_MS` when omitted. */
+  timeoutMs?: number;
 };
 
 async function send(
@@ -63,20 +77,28 @@ async function send(
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   if (token) headers.authorization = `Bearer ${token}`;
   const doFetch = options.fetchImpl ?? fetch;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
+  const controller = new AbortController();
+  const deadline = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await doFetch(`${options.baseUrl ?? resolveBaseUrl()}${options.path}`, {
       method: options.method,
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: controller.signal,
     });
     return { status: res.status, raw: await res.text() };
   } catch (cause) {
-    const failure: ApiFailure = {
-      name: 'ApiFailure',
-      kind: 'network',
-      message: cause instanceof Error ? cause.message : 'network request failed',
-    };
+    const failure: ApiFailure = controller.signal.aborted
+      ? { name: 'ApiFailure', kind: 'network', message: `no answer within ${timeoutMs} ms`, timedOut: true }
+      : {
+          name: 'ApiFailure',
+          kind: 'network',
+          message: cause instanceof Error ? cause.message : 'network request failed',
+        };
     throw failure;
+  } finally {
+    clearTimeout(deadline);
   }
 }
 

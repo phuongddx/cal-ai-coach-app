@@ -30,6 +30,7 @@ import {
   type ScanActivityPort,
   type ScanCapture,
   type ScanItem,
+  type ScanFailure,
   type ScanPersistence,
   type ScanState,
   type ScanStateInput,
@@ -219,6 +220,12 @@ export function createScanModel(options: ScanModelOptions) {
     for (const listener of listeners) listener();
   }
 
+  /** Every failed scan reaches the same two places: the phase and the Live Activity. */
+  function fail(failure: ScanFailure): void {
+    set({ phase: { kind: 'failed', failure } });
+    updateScanActivity('failed');
+  }
+
   // MARK: - Analyze
 
   function startAnalyzing(thumb: ThumbSource | null | undefined, request: ReturnType<typeof buildScanRequest>): void {
@@ -298,11 +305,13 @@ export function createScanModel(options: ScanModelOptions) {
       set({ phase: { kind: 'quotaReached', entitlement: error.entitlement ?? null } });
       void endScanActivity();
     } else if (isScanApiError(error) && error.isBarcodeNotFound) {
-      set({ phase: { kind: 'failed', failure: 'barcodeNotFound' } });
-      updateScanActivity('failed');
+      fail('barcodeNotFound');
+    } else if (isScanApiError(error) && error.kind === 'envelope' && error.code === 'UPSTREAM_ERROR') {
+      fail('serviceUnavailable');
+    } else if (isScanApiError(error) && error.kind === 'network') {
+      fail(error.timedOut ? 'requestTimedOut' : 'connectionLost');
     } else {
-      set({ phase: { kind: 'failed', failure: 'analysisFailure' } });
-      updateScanActivity('failed');
+      fail('analysisFailure');
     }
   }
 

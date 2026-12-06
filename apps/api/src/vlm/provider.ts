@@ -1,3 +1,4 @@
+import { CloudflareProvider } from './cloudflare';
 import { FallbackProvider } from './fallback';
 import { FixtureProvider } from './fixture';
 import { GeminiProvider } from './gemini';
@@ -35,12 +36,13 @@ export function overrideVlmProvider(provider: VlmProvider | null): void {
 function namedProvider(name: string | undefined): VlmProvider | null {
   if (name === 'gemini') return new GeminiProvider();
   if (name === 'openrouter') return new OpenRouterProvider();
+  if (name === 'cloudflare') return new CloudflareProvider();
   return null;
 }
 
 /**
- * VLM_PROVIDER picks the primary (gemini | openrouter; anything else is the
- * fixture). VLM_FALLBACK_PROVIDER (gemini | openrouter) optionally wraps it:
+ * VLM_PROVIDER picks the primary (gemini | openrouter | cloudflare; anything else is the
+ * fixture). VLM_FALLBACK_PROVIDER (one of the same three) optionally wraps it:
  * the fallback answers the same tier when the primary fails upstream.
  */
 export function getVlmProvider(): VlmProvider {

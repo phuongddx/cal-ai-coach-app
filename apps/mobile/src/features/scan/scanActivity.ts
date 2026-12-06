@@ -22,9 +22,19 @@ export const noopScanActivity: ScanActivityPort = {
 
 /** The body of the "Couldn't read this photo" card (frame 107). The error-code reasons ("too dark") are U-72's. */
 export function activityFailureReason(failure: ScanFailure): string {
-  return failure === 'barcodeNotFound'
-    ? 'No match for that barcode. Search for the food instead.'
-    : 'Retake it or describe it.';
+  switch (failure) {
+    case 'barcodeNotFound':
+      return 'No match for that barcode. Search for the food instead.';
+    // The service failures below are not the photo's fault: no line asks for a retake.
+    case 'serviceUnavailable':
+      return "Our food service didn't respond. Try again.";
+    case 'requestTimedOut':
+      return "The scan didn't finish in time. Try again.";
+    case 'connectionLost':
+      return 'Check your connection and try again.';
+    default:
+      return 'Retake it or describe it.';
+  }
 }
 
 /** The slice of expo-widgets' `LiveActivity` the port uses. */

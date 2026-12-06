@@ -203,9 +203,17 @@ export async function runScan(deps: ScanDeps, userId: string, request: ScanReque
   return json(200, response);
 }
 
-/** Maps a thrown error to the typed envelope: UpstreamError -> 502, anything else -> 500. */
+/**
+ * Maps a thrown error to the typed envelope: UpstreamError -> 502, anything else -> 500. A 502
+ * leaves one line naming the failed upstream: with a primary and a fallback provider, and a
+ * grounding cascade that can also fail, the status alone cannot say which one went down.
+ */
 export function scanErrorResponse(error: unknown): Response {
-  if (error instanceof UpstreamError) return errorJson(502, 'UPSTREAM_ERROR');
+  if (error instanceof UpstreamError) {
+    // The message names the failure class only; no URL, key or payload.
+    console.warn(`[api] 502 UPSTREAM_ERROR: ${error.message}`);
+    return errorJson(502, 'UPSTREAM_ERROR');
+  }
   console.error(`[api] 500 INTERNAL: ${error instanceof Error ? error.stack : String(error)}`);
   return errorJson(500, 'INTERNAL');
 }

@@ -200,6 +200,78 @@ describe('cascade', () => {
     }
   });
 
+  it('fdc: a label the search refuses (HTTP 400, like "arugula/leafy greens") is searched once more without punctuation', async () => {
+    let call = 0;
+    const stub = stubFdcFetch(() => {
+      call += 1;
+      return call === 1
+        ? new Response(JSON.stringify({ error: 'Bad Request' }), { status: 400 })
+        : jsonResponse({ foods: [butterFixture] });
+    });
+    try {
+      const result = await resolveSearch('arugula/leafy greens');
+      expect('per100g' in result).toBe(true);
+      if (!('per100g' in result)) return;
+      expect(result.source).toBe('fdc');
+      expect(result.cacheKey).toBe(searchCacheKey('arugula/leafy greens'));
+      expect(stub.urls.map((url) => new URL(url).searchParams.get('query'))).toEqual([
+        'arugula/leafy greens',
+        'arugula leafy greens',
+      ]);
+    } finally {
+      stub.restore();
+    }
+  });
+
+  it('fdc: a query that stays refused is a typed miss with one warn line, never a 502 for the whole scan', async () => {
+    const stub = stubFdcFetch(() => new Response(JSON.stringify({ error: 'Bad Request' }), { status: 400 }));
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      expect(await resolveSearch('eggs (bacon)')).toEqual({ kind: 'not_found' });
+      expect(stub.urls.map((url) => new URL(url).searchParams.get('query'))).toEqual(['eggs (bacon)', 'eggs bacon']);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0]?.[0])).toContain('400');
+      expect(String(warn.mock.calls[0]?.[0])).not.toContain('eggs'); // a label is meal content: it stays out of the log
+    } finally {
+      warn.mockRestore();
+      stub.restore();
+    }
+  });
+
+  it('fdc: a label that is punctuation only makes no second request and logs nothing', async () => {
+    const stub = stubFdcFetch(() => new Response(JSON.stringify({ error: 'Bad Request' }), { status: 400 }));
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      expect(await resolveSearch('"~"')).toEqual({ kind: 'not_found' });
+      expect(stub.urls).toHaveLength(1);
+      expect(warn).not.toHaveBeenCalled(); // no second search ran, so no line says one did
+    } finally {
+      warn.mockRestore();
+      stub.restore();
+    }
+  });
+
+  it('fdc: a refused barcode query is a miss for the FDC tier, not an error', async () => {
+    const stub = stubFdcFetch(() => new Response(JSON.stringify({ error: 'Bad Request' }), { status: 400 }));
+    try {
+      expect(await resolveBarcode('037600309806')).toEqual({ kind: 'not_found' });
+    } finally {
+      stub.restore();
+    }
+  });
+
+  it('fdc: other non-OK statuses stay the typed UpstreamError', async () => {
+    for (const status of [403, 429, 500, 503]) {
+      const stub = stubFdcFetch(() => new Response('no', { status }));
+      try {
+        await expect(resolveSearch('butter')).rejects.toBeInstanceOf(UpstreamError);
+        expect(stub.urls).toHaveLength(1);
+      } finally {
+        stub.restore();
+      }
+    }
+  });
+
   it('fdc: provider failure raises the typed UpstreamError', async () => {
     const httpError = stubFdcFetch(() => new Response('service unavailable', { status: 503 }));
     try {
