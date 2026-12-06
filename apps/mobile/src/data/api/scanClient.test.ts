@@ -102,7 +102,7 @@ describe('LiveScanApi', () => {
     expect(error.isSchemaError).toBe(true);
   });
 
-  it('fast response reports tier 1 telemetry without escalation', async () => {
+  it('reports the observed duration; the response has no tier field, so the event does not claim one', async () => {
     const events: ScanTelemetryEvent[] = [];
     let now = 1_000;
     const fetchImpl = createMockFetch(() => {
@@ -113,10 +113,10 @@ describe('LiveScanApi', () => {
 
     await client.analyzeFood(buildScanRequest({ kind: 'text', text: 'chicken and rice' }));
 
-    expect(events).toEqual([{ tier: 'tier1', durationMs: 800, escalated: false }]);
+    expect(events).toEqual([{ durationMs: 800 }]);
   });
 
-  it('slow response over five seconds reports tier 2 telemetry as escalated', async () => {
+  it('a slow scan reports its duration only: past 5 s used to be read as an escalation, and a single Cloudflare pass takes 5 s at the median', async () => {
     const events: ScanTelemetryEvent[] = [];
     let now = 0;
     const fetchImpl = createMockFetch(() => {
@@ -127,7 +127,9 @@ describe('LiveScanApi', () => {
 
     await client.analyzeFood(photoRequest());
 
-    expect(events).toEqual([{ tier: 'tier2', durationMs: 5_001, escalated: true }]);
+    expect(events).toEqual([{ durationMs: 5_001 }]);
+    expect(events[0]).not.toHaveProperty('tier');
+    expect(events[0]).not.toHaveProperty('escalated');
   });
 
   it('sends the wire keys text description and image base64', async () => {

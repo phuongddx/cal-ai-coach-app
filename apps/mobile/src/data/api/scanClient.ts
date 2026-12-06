@@ -78,10 +78,13 @@ export function buildScanRequest(input: ScanRequestInput): ScanRequest {
   };
 }
 
-export type ScanTelemetryEvent = { tier: 'tier1' | 'tier2'; durationMs: number; escalated: boolean };
-
-/** Past this the server almost certainly ran a tier-2 escalation: the wire response has no tier field. */
-const ESCALATION_THRESHOLD_MS = 5_000;
+/**
+ * What the scan client can tell about a finished call. The response has no tier field, so the client
+ * cannot tell a tier-2 scan (two model passes) from a slow tier-1 scan: until 2026-12-06 anything
+ * past 5 s was reported as an escalation, which would label about half of the single-pass Cloudflare
+ * scans. Only the observed duration is reported.
+ */
+export type ScanTelemetryEvent = { durationMs: number };
 
 export type LiveScanApiOptions = {
   auth: BearerAuth;
@@ -122,8 +125,7 @@ export class LiveScanApi implements CoachCalApi {
     }
 
     const durationMs = now() - startedAt;
-    const escalated = durationMs > ESCALATION_THRESHOLD_MS;
-    this.options.onTelemetry?.({ tier: escalated ? 'tier2' : 'tier1', durationMs, escalated });
+    this.options.onTelemetry?.({ durationMs });
     return response;
   }
 }

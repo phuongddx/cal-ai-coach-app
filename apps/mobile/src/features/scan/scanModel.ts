@@ -300,6 +300,12 @@ export function createScanModel(options: ScanModelOptions) {
     } else if (isScanApiError(error) && error.isBarcodeNotFound) {
       set({ phase: { kind: 'failed', failure: 'barcodeNotFound' } });
       updateScanActivity('failed');
+    } else if (isScanApiError(error) && error.kind === 'envelope' && error.code === 'UPSTREAM_ERROR') {
+      set({ phase: { kind: 'failed', failure: 'serviceUnavailable' } });
+      updateScanActivity('failed');
+    } else if (isScanApiError(error) && error.kind === 'network') {
+      set({ phase: { kind: 'failed', failure: error.timedOut ? 'requestTimedOut' : 'connectionLost' } });
+      updateScanActivity('failed');
     } else {
       set({ phase: { kind: 'failed', failure: 'analysisFailure' } });
       updateScanActivity('failed');

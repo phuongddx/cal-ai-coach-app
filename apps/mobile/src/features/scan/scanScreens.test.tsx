@@ -514,6 +514,41 @@ describe('ScanFlowView (scan-viewfinder, scan-404 and the phase switch)', () => 
     expect(screen.getByTestId('scan.errorCard')).toBeOnTheScreen();
   });
 
+  it.each([
+    [
+      { kind: 'envelope', status: 502, code: 'UPSTREAM_ERROR' },
+      "CoachCal didn't get an answer",
+      "Our food service didn't respond just now. Try again, or add the food manually.",
+    ],
+    [
+      { kind: 'network', message: 'no answer within 30000 ms', timedOut: true },
+      'That took too long',
+      "The scan didn't finish in time. Try again, or add the food manually.",
+    ],
+    [
+      { kind: 'network', message: 'Network request failed' },
+      'No connection',
+      "The scan didn't reach CoachCal. Check your connection and try again.",
+    ],
+  ])('a %s failure shows its own card copy and never blames the photo', async (failure, heading, message) => {
+    const model = makeModel({
+      api: {
+        analyzeFood: async () => {
+          throw { name: 'ScanApiError', isQuotaReached: false, isBarcodeNotFound: false, isSchemaError: false, ...failure };
+        },
+      },
+    });
+    model.analyze({ thumb: null, request: buildScanRequest({ kind: 'photo', imageBase64: 'bW9jaw==' }) });
+    await waitUntil(() => model.getState().phase.kind === 'failed');
+    await render(flow(model));
+    expect(screen.getByTestId('scan.errorCard')).toBeOnTheScreen();
+    expect(screen.getByText(heading)).toBeOnTheScreen();
+    expect(screen.getByText(message)).toBeOnTheScreen();
+    expect(screen.queryByText("We couldn't analyze that photo")).not.toBeOnTheScreen();
+    expect(screen.getByText('Try again')).toBeOnTheScreen();
+    expect(screen.getByText('Search manually')).toBeOnTheScreen();
+  });
+
   it('switches to analyzing, review, and saved as the phase moves', async () => {
     const api = new GateApi();
     const real = await makeRealPersistence();

@@ -129,11 +129,47 @@ describe('ScanModel transitions', () => {
   it('only a FREE_LIMIT_REACHED envelope routes to quota: a flagged non-envelope error and other envelopes fail', async () => {
     const flagged = { name: 'ScanApiError', kind: 'network', message: 'x', isQuotaReached: true, isBarcodeNotFound: false, isSchemaError: false };
     const other = { name: 'ScanApiError', kind: 'envelope', status: 500, code: 'INTERNAL', isQuotaReached: false, isBarcodeNotFound: false, isSchemaError: false };
-    for (const error of [flagged, other]) {
-      const model = makeModel({ api: { analyzeFood: async () => Promise.reject(error) }, timing: FAST });
-      await analyzeToEnd(model, '422');
-      expect(model.getState().phase).toEqual({ kind: 'failed', failure: 'analysisFailure' });
-    }
+    const flaggedModel = makeModel({ api: { analyzeFood: async () => Promise.reject(flagged) }, timing: FAST });
+    await analyzeToEnd(flaggedModel, '422');
+    expect(flaggedModel.getState().phase.kind).toBe('failed'); // not quota: the flag alone does not decide
+    const otherModel = makeModel({ api: { analyzeFood: async () => Promise.reject(other) }, timing: FAST });
+    await analyzeToEnd(otherModel, '422');
+    expect(otherModel.getState().phase).toEqual({ kind: 'failed', failure: 'analysisFailure' });
+  });
+
+  const scanApiError = (failure: Record<string, unknown>) => ({
+    name: 'ScanApiError',
+    isQuotaReached: false,
+    isBarcodeNotFound: false,
+    isSchemaError: false,
+    ...failure,
+  });
+
+  it('a 502 UPSTREAM_ERROR becomes failed(serviceUnavailable): the service behind the API did not answer, not the photo', async () => {
+    const model = makeModel({
+      api: { analyzeFood: async () => Promise.reject(scanApiError({ kind: 'envelope', status: 502, code: 'UPSTREAM_ERROR' })) },
+      timing: FAST,
+    });
+    await analyzeToEnd(model, '422');
+    expect(model.getState().phase).toEqual({ kind: 'failed', failure: 'serviceUnavailable' });
+  });
+
+  it('a request the app abandoned at its deadline becomes failed(requestTimedOut)', async () => {
+    const model = makeModel({
+      api: { analyzeFood: async () => Promise.reject(scanApiError({ kind: 'network', message: 'no answer within 30000 ms', timedOut: true })) },
+      timing: FAST,
+    });
+    await analyzeToEnd(model, '422');
+    expect(model.getState().phase).toEqual({ kind: 'failed', failure: 'requestTimedOut' });
+  });
+
+  it('a dropped connection becomes failed(connectionLost)', async () => {
+    const model = makeModel({
+      api: { analyzeFood: async () => Promise.reject(scanApiError({ kind: 'network', message: 'Network request failed' })) },
+      timing: FAST,
+    });
+    await analyzeToEnd(model, '422');
+    expect(model.getState().phase).toEqual({ kind: 'failed', failure: 'connectionLost' });
   });
 
   it('a 404 becomes failed(barcodeNotFound)', async () => {
@@ -531,6 +567,24 @@ describe('ScanModel transitions', () => {
     await waitUntil(() => activity.update.mock.calls.length === 1);
     expect(activity.update.mock.calls[0][1]).toEqual(
       expect.objectContaining({ stage: 'failed', failureReason: 'Retake it or describe it.', kcal: null }),
+    );
+  });
+
+  it('a 502 updates the activity with the service reason, which does not blame the photo', async () => {
+    const activity = activityPort();
+    const model = makeModel({
+      api: {
+        analyzeFood: async () => {
+          throw { name: 'ScanApiError', kind: 'envelope', status: 502, code: 'UPSTREAM_ERROR', isQuotaReached: false, isBarcodeNotFound: false, isSchemaError: false };
+        },
+      },
+      activity,
+      timing: LONG,
+    });
+    model.analyze(photo);
+    await waitUntil(() => activity.update.mock.calls.length === 1);
+    expect(activity.update.mock.calls[0][1]).toEqual(
+      expect.objectContaining({ stage: 'failed', failureReason: 'Our food service didn\'t respond. Try again.', kcal: null }),
     );
   });
 

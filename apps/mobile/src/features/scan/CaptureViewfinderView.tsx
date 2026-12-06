@@ -302,10 +302,20 @@ export function CameraPermissionCard({ onOpenSettings }: { onOpenSettings: () =>
   );
 }
 
+/** The error card, one heading and one line per failure. A service failure never blames the photo. */
 export function scanErrorCopy(failure: ScanFailure): { heading: string; message: string } {
-  return failure === 'barcodeNotFound'
-    ? { heading: "We couldn't find that barcode", message: 'Search the food database or add it as a custom food.' }
-    : { heading: "We couldn't analyze that photo", message: 'Try again, or add the food manually.' };
+  switch (failure) {
+    case 'barcodeNotFound':
+      return { heading: "We couldn't find that barcode", message: 'Search the food database or add it as a custom food.' };
+    case 'serviceUnavailable':
+      return { heading: "CoachCal didn't get an answer", message: "Our food service didn't respond just now. Try again, or add the food manually." };
+    case 'requestTimedOut':
+      return { heading: 'That took too long', message: "The scan didn't finish in time. Try again, or add the food manually." };
+    case 'connectionLost':
+      return { heading: 'No connection', message: "The scan didn't reach CoachCal. Check your connection and try again." };
+    default:
+      return { heading: "We couldn't analyze that photo", message: 'Try again, or add the food manually.' };
+  }
 }
 
 /** Inline error card: never a system alert. Verbatim copy per failure, with Try again / Search manually. */
