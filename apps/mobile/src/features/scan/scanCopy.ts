@@ -65,10 +65,10 @@ export const ANALYZING_BARCODE_TITLE = 'Looking up the product';
 /**
  * The time line under the title. A barcode lookup never asks the vision model and keeps the frame's
  * "Usually under 5 seconds". A photo scan takes longer: measured end to end on 2026-12-06 against
- * the local API (40 plates, Cloudflare as the vision model, cold food cache) it answered at a median
- * of 6.9 s and a 95th percentile of 12.6 s, 7 of 40 past 10 s and none past 20 s, so the photo line
- * names 10 seconds and two later lines answer a long wait instead of repeating a claim the wait
- * has broken.
+ * the local API (40 plates, Cloudflare as the vision model, cold food cache) 36 answered, at a
+ * median of 6.9 s and a 95th percentile of 12.6 s; 6 of the 36 passed 10 s and none passed 20 s.
+ * So the photo line names 10 seconds, and two later lines answer a long wait instead of repeating
+ * a claim the wait has broken.
  */
 export const ANALYZING_TIME_LINE = 'Usually under 10 seconds';
 export const ANALYZING_BARCODE_TIME_LINE = 'Usually under 5 seconds';
