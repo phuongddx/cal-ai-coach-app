@@ -68,11 +68,30 @@ function nutrientValue(food: FdcFood, id: number): FdcNutrient | undefined {
   return food.foodNutrients?.find((n) => (n.nutrientId ?? n.nutrient?.id) === id);
 }
 
+/** The search refused the query itself (HTTP 400), as opposed to failing: not an outage. */
+class RejectedQueryError extends Error {
+  constructor() {
+    super('fdc search rejected the query');
+    this.name = 'RejectedQueryError';
+  }
+}
+
+function plainQuery(label: string): string {
+  return label.replace(/[^a-z0-9 '&]+/gi, ' ').replace(/\s+/g, ' ').trim();
+}
+
 export async function resolveBarcode(barcode: string): Promise<GroundingResult> {
   const key = barcodeCacheKey(toEan13(barcode));
   const variants = barcodeVariants(barcode);
   for (const variant of variants) {
-    const response = await fdcSearch({ query: variant, dataType: 'Branded' });
+    let response: FdcSearchResponse;
+    try {
+      response = await fdcSearch({ query: variant, dataType: 'Branded' });
+    } catch (error) {
+      // A barcode is digits: a refused query is never about this label, and the next tier decides.
+      if (error instanceof RejectedQueryError) return { kind: 'not_found' };
+      throw error;
+    }
     const match = findGtinMatch(response, variants);
     if (!match) continue;
     const per100g = mapFdcNutrients(match);
@@ -83,12 +102,36 @@ export async function resolveBarcode(barcode: string): Promise<GroundingResult> 
   return { kind: 'not_found' };
 }
 
+/**
+ * FDC parses a query with Lucene syntax, so a label that carries one of its special characters
+ * ("arugula/leafy greens", "eggs (bacon)") is refused with a 400. Vision models write such labels
+ * often (10 of 40 test plates on 2026-12-06). This is the label as written and, on a refusal, once
+ * more with only words left. Null when the label stays refused or has nothing left to retry.
+ */
+async function searchLabel(label: string, params: Record<string, string>): Promise<FdcSearchResponse | null> {
+  try {
+    return await fdcSearch({ query: label, ...params });
+  } catch (error) {
+    if (!(error instanceof RejectedQueryError)) throw error;
+  }
+  const plain = plainQuery(label);
+  if (plain === '' || plain === label) return null;
+  // The label is meal content: the log names the refusal, never the label.
+  console.warn('[grounding] fdc search refused a query (HTTP 400); searching once more without punctuation');
+  try {
+    return await fdcSearch({ query: plain, ...params });
+  } catch (error) {
+    if (!(error instanceof RejectedQueryError)) throw error;
+    return null;
+  }
+}
+
 export async function resolveSearch(label: string): Promise<GroundingResult> {
   const query = label.trim();
   // Plain USDA rows first: a plate holds the generic (usually cooked) food, and FDC's own
   // order puts dry branded packages ahead of it (genericPick.ts holds the rule).
-  const generic = await fdcSearch({ query, dataType: 'Foundation,SR Legacy', pageSize: '50' });
-  const rows = (generic.foods ?? []).flatMap((food) => {
+  const generic = await searchLabel(query, { dataType: 'Foundation,SR Legacy', pageSize: '50' });
+  const rows = (generic?.foods ?? []).flatMap((food) => {
     const per100g = mapFdcNutrients(food);
     return per100g && food.description ? [{ description: food.description, per100g }] : [];
   });
@@ -103,10 +146,7 @@ export async function resolveSearch(label: string): Promise<GroundingResult> {
   }
 
   // No generic row names this food (a brand, a dish): the earlier first-hit rule.
-  const response = await fdcSearch({
-    query,
-    dataType: 'Foundation,SR Legacy,Branded',
-  });
+  const response = (await searchLabel(query, { dataType: 'Foundation,SR Legacy,Branded' })) ?? { foods: [] };
   for (const food of response.foods ?? []) {
     const per100g = mapFdcNutrients(food);
     if (!per100g) continue;
@@ -135,6 +175,7 @@ async function fdcSearch(params: Record<string, string>): Promise<FdcSearchRespo
   } catch {
     throw new UpstreamError('fdc search request failed');
   }
+  if (response.status === 400) throw new RejectedQueryError();
   if (!response.ok) throw new UpstreamError('fdc search returned a non-OK status');
   let body: FdcSearchResponse;
   try {

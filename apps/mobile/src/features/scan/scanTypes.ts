@@ -14,7 +14,14 @@ export const MEAL_SLOTS: readonly MealSlot[] = ['breakfast', 'lunch', 'dinner', 
 /** `ScanMode` of the Swift app: the viewfinder pills plus the describe (text) path. */
 export type ScanMode = 'photo' | 'barcode' | 'label' | 'text';
 
-export type ScanFailure = 'barcodeNotFound' | 'analysisFailure';
+/**
+ * How a scan ended in `failed`. `barcodeNotFound` and `analysisFailure` are the scan's own answers;
+ * the last three mean the request did not get as far as an answer, so their copy never blames the
+ * photo: `serviceUnavailable` is the 502 `UPSTREAM_ERROR` (the vision model or the food data behind
+ * the API did not answer), `requestTimedOut` the app's own deadline, `connectionLost` a request
+ * that never reached the API.
+ */
+export type ScanFailure = 'barcodeNotFound' | 'analysisFailure' | 'serviceUnavailable' | 'requestTimedOut' | 'connectionLost';
 
 export type ScanPhase =
   | { kind: 'capture' }

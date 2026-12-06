@@ -204,6 +204,9 @@ describe('activity copy and the no-op port', () => {
   it('names a reason for each failure, without a kilocalorie figure', () => {
     expect(activityFailureReason('analysisFailure')).toBe('Retake it or describe it.');
     expect(activityFailureReason('barcodeNotFound')).toBe('No match for that barcode. Search for the food instead.');
+    expect(activityFailureReason('serviceUnavailable')).toBe("Our food service didn't respond. Try again.");
+    expect(activityFailureReason('requestTimedOut')).toBe('The scan didn\'t finish in time. Try again.');
+    expect(activityFailureReason('connectionLost')).toBe('Check your connection and try again.');
   });
 
   it('the no-op port refuses to start', async () => {

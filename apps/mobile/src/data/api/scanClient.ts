@@ -1,7 +1,7 @@
 /**
  * The scan seam (`CoachCalAPI` in the Swift app): one `analyzeFood` over `POST /v1/scan`, parsed
  * with `ScanResponseSchema`, with the error envelope turned into `ScanApiError` and an optional
- * telemetry callback that reports the inferred tier. The wire contract is the relocated
+ * telemetry callback that reports the call's duration. The wire contract is the relocated
  * `analyze-food` one: `textDescription` and `imageBase64` are the wire keys.
  */
 import {
@@ -78,10 +78,8 @@ export function buildScanRequest(input: ScanRequestInput): ScanRequest {
   };
 }
 
-export type ScanTelemetryEvent = { tier: 'tier1' | 'tier2'; durationMs: number; escalated: boolean };
-
-/** Past this the server almost certainly ran a tier-2 escalation: the wire response has no tier field. */
-const ESCALATION_THRESHOLD_MS = 5_000;
+/** No tier is reported: the response has no tier field, so a tier-2 scan (two model passes) cannot be told from a slow tier-1 scan. */
+export type ScanTelemetryEvent = { durationMs: number };
 
 export type LiveScanApiOptions = {
   auth: BearerAuth;
@@ -122,8 +120,7 @@ export class LiveScanApi implements CoachCalApi {
     }
 
     const durationMs = now() - startedAt;
-    const escalated = durationMs > ESCALATION_THRESHOLD_MS;
-    this.options.onTelemetry?.({ tier: escalated ? 'tier2' : 'tier1', durationMs, escalated });
+    this.options.onTelemetry?.({ durationMs });
     return response;
   }
 }
