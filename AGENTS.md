@@ -20,7 +20,7 @@ Monorepo (`package.json` workspaces `apps/*` and `packages/*`): `apps/mobile/` (
 
 - **`@coachcal/core`** (`packages/core/src`) — pure domain, imports nothing but its own files, runs in Node (Jest) and Hermes (Metro): `arithmetic` (kcal/macro rule), `kcal`, `targets` (Mifflin-St Jeor, clamps instead of throwing), `streak`, `dayKey`, `widgetSnapshot`, `canonicalVersion` (the LWW comparator), `syncEnvelope`, `notificationSchedule`, `proofRecord`.
 - **`@coachcal/api-contract`** (`packages/api-contract/src`) — zod `strictObject` wire contracts shared by app and API: `contracts/` (scan, lookup, food, VLM vocabulary, errors, billing), `sync.ts`, `auth.ts`, and, next to `src/`, `golden/` (eleven golden JSON fixtures, all listed and parsed by `src/golden.test.ts`).
-- **`@coachcal/api`** (`apps/api`) — Hono app built without a listener in `src/app.ts` (`createApp(deps)`), served by `src/index.ts`. Domains: `auth/` (Apple and Google providers, e-mail code, sessions, rate limit, dev tokens), `scan/` (route + pipeline), `grounding/` (cache-first cascade: barcode FDC, Open Food Facts, FatSecret; search FDC, then FatSecret), `lookup/` (barcode, food search), `vlm/` (provider seam, Gemini, OpenRouter, fallback, fixture), `billing/` (App Store notifications and purchase verification, `@apple/app-store-server-library`), `sync.ts`, `quota.ts`, `entitlement.ts`, `entitlementRead.ts` (`GET /v1/entitlement`). `migrations/*.sql` are applied by `src/migrate.ts`; `deploy/` + `Dockerfile` are the VPS kit.
+- **`@coachcal/api`** (`apps/api`) — Hono app built without a listener in `src/app.ts` (`createApp(deps)`), served by `src/index.ts`. Domains: `auth/` (Apple and Google providers, e-mail code, sessions, rate limit, dev tokens), `scan/` (route + pipeline), `grounding/` (cache-first cascade: barcode FDC, Open Food Facts, FatSecret; search FDC, then FatSecret), `lookup/` (barcode, food search), `vlm/` (provider seam, Gemini, OpenRouter, Cloudflare Workers AI, fallback, fixture), `billing/` (App Store notifications and purchase verification, `@apple/app-store-server-library`), `sync.ts`, `quota.ts`, `entitlement.ts`, `entitlementRead.ts` (`GET /v1/entitlement`). `migrations/*.sql` are applied by `src/migrate.ts`; `deploy/` + `Dockerfile` are the VPS kit.
 - **`@coachcal/mobile`** (`apps/mobile`) — Expo Router app. `src/app/` holds route files only (every file there is a route; no tests live there). `src/design/` tokens, components and the ED-safe API. `src/features/<feature>/` per feature (`today`, `diary`, `scan`, `progress`, `coach`, `profile`, `billing`, `onboarding`, `auth`, plus `ember`, the first design canvas): a model/reducer, its views, its tests. `src/data/` `db` (Drizzle schema, bundled migrations), `repos` (repositories), `sync` (outbox engine), `api` (typed clients), `auth` (session), `health` (HealthKit), `widget`. `src/platform/` composition root, telemetry seam, notifications, CSV export, root gate. `src/debug/` launch flags (`launchArgs.ts`) and their tests; the debug console is the route `src/app/debug.tsx`. `src/spike/` the spike registry and deep-link actions that `src/app/_layout.tsx` imports. `src/testing/` fixtures and the fixture scan API. `src/widgets/` the calories widget. `modules/coachcal-launch-arguments/` is the local Expo module (Swift) that hands launch arguments to JS. `plugins/with-coachcal-entitlements.js` is the config plugin. `ios/` and `android/` are never committed (Continuous Native Generation).
 
 ### Composition root
@@ -42,7 +42,7 @@ Monorepo (`package.json` workspaces `apps/*` and `packages/*`): `apps/mobile/` (
 
 Worded as in `docs/rn-migration/spec.md` section 3.
 
-- **The VLM never outputs kcal.** Contract: `packages/api-contract/src/contracts/vlm.ts` rejects a kcal key (`golden.test.ts`). Provider: the Gemini and OpenRouter response schemas and prompts in `apps/api/src/vlm/` carry no kcal field (the OpenRouter schema is generated from the zod contract). Arithmetic: kcal is computed only by `packages/core/src/arithmetic.ts` from grounded per-100g times VLM grams.
+- **The VLM never outputs kcal.** Contract: `packages/api-contract/src/contracts/vlm.ts` rejects a kcal key (`golden.test.ts`). Provider: the Gemini, OpenRouter and Cloudflare response schemas and prompts in `apps/api/src/vlm/` carry no kcal field (the OpenRouter and Cloudflare schemas are generated from the zod contract). Arithmetic: kcal is computed only by `packages/core/src/arithmetic.ts` from grounded per-100g times VLM grams.
 - **The API process holds zero table privileges.** It connects as a role with no privilege on any table and can only execute the SECURITY DEFINER functions it needs (`sync_push`, `sync_pull`, `persist_scan`, `claim_scan_credit`, `quota_status` (U-108), the helper and auth functions in `apps/api/migrations/`). App Store data enters through `appstore_notification_apply` and `appstore_entitlement_bind`. `apps/api/src/privileges.test.ts` and `auth/authPrivileges.test.ts` run as that role.
 - **`500 INTERNAL` only for genuine bugs**; malformed input is a typed `400 VALIDATION_ERROR`, malformed VLM output a typed `422 VLM_SCHEMA_ERROR`; every body uses the uniform envelope `{error:{code,details?}}` (`packages/api-contract/src/contracts/errors.ts`, `apps/api/src/http.ts`).
 - **Only `diary_entries` syncs** (mirror rows and tombstones); every other table is local-only. The sync wire contract has one record type (`packages/api-contract/src/sync.ts`).
@@ -59,7 +59,7 @@ Worded as in `docs/rn-migration/spec.md` section 3.
 | `apps/mobile/modules/` | Local Expo modules in Swift; today `coachcal-launch-arguments` |
 | `apps/api/` | Hono API; `migrations/` SQL, `deploy/` Docker Compose + Caddy + backup, `dev-tokens.json` (dev only), `.env.example` (names only) |
 | `packages/core/`, `packages/api-contract/` | Shared pure domain; wire contracts and `golden/` fixtures |
-| `scripts/rn/` | Gates and tools of the React Native stack: parity gate, token generator, typed routes, API start/stop, smoke scripts, native-module check, artifact compliance, `evidence/` flows |
+| `scripts/rn/` | Gates and tools of the React Native stack: parity gate, token generator, typed routes, API start/stop, smoke scripts, native-module check, artifact compliance, VLM evaluation harness (`vlm-eval.ts`), `evidence/` flows |
 | `docs/rn-migration/` | The migration record: spec, plan, parity table, findings, evidence, build recipe, VPS deploy steps |
 | `docs/design/ember/` | The Ember design: `tokens.css` (token source), `tokens.json`, `design-system.md`, the frame canvas and `frames/` |
 | `docs/engineering/` | Stable engineering knowledge: conventions, infrastructure, tech stack |
@@ -93,6 +93,11 @@ bash scripts/rn/start-api.sh stop
 # Live smoke of the grounding tiers against the real FoodData Central and Open Food Facts (opt-in, never in CI)
 op run --env-file=apps/api/.env.op -- bash scripts/rn/smoke-grounding.sh   # copy apps/api/.env.op.example to .env.op first
 
+# VLM evaluation on the Nutrition5k plates through the real adapters (opt-in, never in CI; spends provider quota)
+npx tsx scripts/rn/vlm-eval.ts fetch --dir <images-dir>                     # the same 40 plates every time; macOS (sips)
+op run --env-file=<env> -- npx tsx scripts/rn/vlm-eval.ts run --dir <images-dir> --out <results.json> --models gemma,qwen,nemotron,gemini
+npx tsx scripts/rn/vlm-eval.ts report --results <results.json>             # the tables and the gemma-against-nemotron gate
+
 # Simulator, native build and evidence (macOS, Xcode)
 bash scripts/rn/check-native-modules.sh [<path to the .app>]   # which native module the code needs and the build lacks
 . scripts/rn/sim-udid.sh && sim_udid                           # the evidence Simulator by name (the file only defines `sim_udid`: source it)
@@ -118,7 +123,7 @@ deno run --allow-all scripts/verify-e2e-sync.ts
 node --test scripts/measure-phase1-sync.test.mjs
 ```
 
-Not part of the gate and not run by `npm test`: `start-api.sh` (needs the API slot; CI uses `scripts/rn/ci/start-api.sh`), `sim-udid.sh`, `evidence/run-all.sh` (on GitHub the `RN Evidence` workflow runs it) and `npm run mobile` (Simulator or Metro), `npm run api` (long-running), `parity:write` (rewrites a document), `smoke-grounding.sh` (live FoodData Central and Open Food Facts; the Jest file it runs is skipped without `GROUNDING_LIVE=1`) and the legacy Supabase block (needs the local Supabase stack and Deno). `docs/rn-migration/findings/U-70.md` records which commands were run for this document and which were not.
+Not part of the gate and not run by `npm test`: `start-api.sh` (needs the API slot; CI uses `scripts/rn/ci/start-api.sh`), `sim-udid.sh`, `evidence/run-all.sh` (on GitHub the `RN Evidence` workflow runs it) and `npm run mobile` (Simulator or Metro), `npm run api` (long-running), `parity:write` (rewrites a document), `smoke-grounding.sh` (live FoodData Central and Open Food Facts; the Jest file it runs is skipped without `GROUNDING_LIVE=1`), `vlm-eval.ts` (live VLM providers, daily budgets: it parks a provider that answers 429 and continues at the next wake point) and the legacy Supabase block (needs the local Supabase stack and Deno). `docs/rn-migration/findings/U-70.md` records which commands were run for this document and which were not.
 
 ## Code Conventions & Common Patterns
 
