@@ -8,7 +8,7 @@
 # Launch arguments: --ccFixtureCapture (the fixture feed, no camera) and --ccScanScenario 200.
 # A tap right after a launch can be lost on a slow machine (flow 02 once waited 10 s for the
 # Progress title): wait for the screen, tap, and when the expected text is not there in 10 s
-# tap once more before failing.
+# tap again before failing.
 # Saves: PL-12/ci-scan-kcal-464.png, PL-12/ci-scan-kcal-508.png
 set -uo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib.sh"
@@ -94,19 +94,23 @@ sleep 2
 # The capture screen has no title; its guidance line is the proof that it mounted.
 wait_for_text "Fit the whole plate in the frame" 30 || true
 shot PL-12 ci-scan-kcal-capture || true
-tap_shutter
+retry_tap 6 tap_shutter || true
 if ! wait_for_text "464 kcal" 10; then
-  tap_shutter
-  require_text "464 kcal" 20
+  retry_tap 6 tap_shutter || true
+  if ! wait_for_text "464 kcal" 20; then
+    shot PL-12 ci-scan-kcal-no-review || true
+    _wedge_report "after the shutter" || true
+    fatal "the app never showed '464 kcal' — cannot continue"
+  fi
 fi
 shot PL-12 ci-scan-kcal-464
 
 step "three taps on the plus: 320 g -> 350 g, 145 kcal/100 g -> 508"
-tap_plus
-tap_plus
-tap_plus
+retry_tap 4 tap_plus || true
+retry_tap 4 tap_plus || true
+retry_tap 4 tap_plus || true
 if ! wait_for_text "508 kcal" 10; then
-  tap_plus || true
+  retry_tap 4 tap_plus || true
   require_text "508 kcal" 20
 fi
 shot PL-12 ci-scan-kcal-508

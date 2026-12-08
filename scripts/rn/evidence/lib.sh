@@ -576,10 +576,35 @@ link() {
 
 # --- accessibility tree ------------------------------------------------------------------------
 
+# Every failed dump is a line of axe-failures.log; stderr gets a note for the first failure of a flow
+# and then every fifth, so a flaky axe does not flood the transcript (run-all copies stderr there:
+# the callers of ui_dump discard its stdout). The count is read back from the file, per flow: ui_dump
+# also runs in subshells, where a shell variable would start again at zero.
+AXE_FAILURES_FILE="$TMP_DIR/axe-failures.log"
+AXE_STDERR_FILE="$TMP_DIR/axe-stderr.txt"
+
+_axe_failure() {
+  local flow="${CC_FLOW:-${0:-flow}}" count words
+  words="$(head -c 300 "$AXE_STDERR_FILE" 2>/dev/null | tr '\n\t' '  ')"
+  printf '%s\t%s\tflow=%s\t%s\n' "$(date -u +%FT%TZ)" "$1" "$flow" "$words" >>"$AXE_FAILURES_FILE" 2>/dev/null || true
+  count="$(grep -c "	flow=$flow	" "$AXE_FAILURES_FILE" 2>/dev/null || true)"
+  count="${count:-0}"
+  (( count == 0 )) && count=1
+  if (( count == 1 || count % 5 == 0 )); then
+    echo "  note: accessibility dump failed ($1), ${count} so far in this flow${words:+: $words}" >&2
+  fi
+}
+
 # Dump the accessibility tree into a file, print the file name. Empty output is an error.
 ui_dump() {
-  _bounded "$CC_AXE_TIMEOUT" axe describe-ui --udid "$UDID" >"$DUMP_FILE" 2>/dev/null || return 1
-  [ -s "$DUMP_FILE" ] || return 1
+  local rc=0
+  : >"$AXE_STDERR_FILE" 2>/dev/null
+  _bounded "$CC_AXE_TIMEOUT" axe describe-ui --udid "$UDID" >"$DUMP_FILE" 2>"$AXE_STDERR_FILE" || rc=$?
+  if (( rc != 0 )); then
+    _axe_failure "axe describe-ui ended with status $rc within its limit of ${CC_AXE_TIMEOUT}s (124 is the watchdog)"
+    return 1
+  fi
+  [ -s "$DUMP_FILE" ] || { _axe_failure "axe describe-ui wrote an empty tree"; return 1; }
   # U-90 (PL-10): the first write of a fresh install makes the app ask for the notification
   # permission, and iOS draws a system alert over every screen until it is answered. Every wait
   # and tap of every flow reads the tree through this function, so the alert is answered here, once.
@@ -655,6 +680,20 @@ tap_label() {
 tap_xy() {
   axe tap -x "$1" -y "$2" --udid "$UDID" >/dev/null 2>&1 && { ok "tap at ($1, $2)"; return 0; }
   bad "tap at ($1, $2) failed"
+  return 1
+}
+
+# A tap that reads the tree answers 1 when its dump failed as well as when the target is gone, and
+# a failed dump can pass on its own: so the tap is run again (runs 47524281540 and 47610431869).
+#   retry_tap <attempts> <function> [argument ...]
+retry_tap() {
+  local attempts="$1" function="$2" attempt
+  shift 2
+  for attempt in $(seq 1 "$attempts"); do
+    "$function" "$@" && return 0
+    (( attempt < attempts )) && sleep 3
+  done
+  bad "$function did not tap in $attempts attempts"
   return 1
 }
 

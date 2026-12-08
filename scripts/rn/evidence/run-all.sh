@@ -18,6 +18,7 @@ RUN_LOG="$TRANSCRIPTS_DIR/run-all.txt"
 mkdir -p "$TRANSCRIPTS_DIR" "$TMP_DIR"
 : >"$RUN_LOG"
 rm -f "$TMP_DIR"/*.png 2>/dev/null || true   # last run's full-size shots; disk is tight
+rm -f "$TMP_DIR/axe-failures.log"            # the dump failures of the last run would count for this one
 
 log() { echo "$@" | tee -a "$RUN_LOG"; }
 
@@ -64,6 +65,10 @@ for flow_file in "${flows[@]}"; do
   TOTAL=$((TOTAL + rc))
   log "########## flow $flow_name: $rc failed ##########"
 done
+
+# The failures of the accessibility dumps of every flow (ui_dump), for the artifact: the tmp folder
+# where they are written is ignored.
+[ -s "$TMP_DIR/axe-failures.log" ] && cp "$TMP_DIR/axe-failures.log" "$TRANSCRIPTS_DIR/axe-failures.log"
 
 metro_stop || TOTAL=$((TOTAL + 1))
 
