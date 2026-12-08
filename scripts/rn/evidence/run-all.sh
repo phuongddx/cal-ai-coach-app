@@ -65,6 +65,10 @@ for flow_file in "${flows[@]}"; do
   log "########## flow $flow_name: $rc failed ##########"
 done
 
+# The failures of the accessibility dumps of every flow (ui_dump), for the artifact: the tmp folder
+# where they are written is ignored.
+[ -s "$TMP_DIR/axe-failures.log" ] && cp "$TMP_DIR/axe-failures.log" "$TRANSCRIPTS_DIR/axe-failures.log"
+
 metro_stop || TOTAL=$((TOTAL + 1))
 
 log ""
