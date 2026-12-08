@@ -12,8 +12,9 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 
 import { ChipOption, darkColors, GlassIconButton, PrimaryButton, radius, Segment, Sheet, size, space, typography, useTokens } from '../../design';
 import { useEntitlement } from '../billing/entitlementStore';
+import { useAnalyzingTimeLine } from './AnalyzingView';
 import { ScanErrorCard } from './CaptureViewfinderView';
-import { ANALYZING_TIME_LINE, drawableQuota, mealName, quotaLineText, MEAL_SEGMENT_OPTIONS } from './scanCopy';
+import { drawableQuota, mealName, quotaLineText, MEAL_SEGMENT_OPTIONS } from './scanCopy';
 import type { ScanModel } from './scanModel';
 import type { MealSlot } from './scanTypes';
 import { useScanState } from './useScanModel';
@@ -167,7 +168,7 @@ export function DescribeMealSheet({ model, onSearchManually, onBackToCamera }: D
                   <Text accessibilityRole="header" style={[typography.headline, { color: colors.text }]}>
                     Reading your description
                   </Text>
-                  <Text style={[typography.subhead, { color: colors.text2 }]}>{ANALYZING_TIME_LINE}</Text>
+                  <EstimatingTimeLine />
                 </View>
               </View>
             ) : null}
@@ -220,6 +221,13 @@ export function DescribeMealSheet({ model, onSearchManually, onBackToCamera }: D
       ) : null}
     </View>
   );
+}
+
+/** Mounted only while the wait runs, so the line counts from the start of the wait. */
+function EstimatingTimeLine() {
+  const { colors } = useTokens();
+  const line = useAnalyzingTimeLine();
+  return <Text style={[typography.subhead, { color: colors.text2 }]}>{line}</Text>;
 }
 
 const styles = StyleSheet.create({

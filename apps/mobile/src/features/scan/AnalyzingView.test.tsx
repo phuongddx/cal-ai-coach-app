@@ -84,10 +84,10 @@ describe('AnalyzingView, photo scan (frame 02)', () => {
     expect(screen.queryByTestId('scan.analyzing.barcodeTile')).toBeNull();
   });
 
-  it('shows the time line and Cancel', async () => {
+  it('shows "Usually under 10 seconds" and Cancel, not the barcode lookup\'s 5 second line', async () => {
     await render(<AnalyzingView model={analyzingModel(PHOTO)} animationsDisabled />);
     expect(screen.getByText('Usually under 10 seconds')).toBeOnTheScreen();
-    expect(screen.queryByText('Usually under 5 seconds')).not.toBeOnTheScreen(); // the 5 s line belongs to the barcode lookup
+    expect(screen.queryByText('Usually under 5 seconds')).not.toBeOnTheScreen();
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
   });
 
