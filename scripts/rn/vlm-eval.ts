@@ -9,7 +9,7 @@
  *             per (plate, model, repeat). Re-running skips records that already exist.
  *   reground  re-run only the offline grounding and matching over the stored outputs (no network).
  *   report    print the summary tables and the gate from a results file (no network).
- *   export    write one tab separated line per run: every number the report reads, no reply text.
+ *   export    write one tab separated line per run: every figure the report reads, no reply text.
  *   selfcheck assert the grounding, the recall matcher and the export row on hand-computed cases.
  *
  * Daily budgets are learned, not assumed. A provider that answers 429 is parked until the next wake
@@ -1067,14 +1067,19 @@ async function selfCheck(dir: string): Promise<void> {
   assert(cell('ok') === '1' && cell('error') === '', 'a successful run reads ok=1 and no error');
   assert(cell('latencyMs') === '1500' && cell('http') === '200', 'the exported latency is the first call\'s');
   assert(cell('neurons') === '6.25' && cell('promptTokens') === '370' && cell('completionTokens') === '80', 'usage is exported as measured');
+  assert(cell('calls') === '1' && cell('jsonOk') === '1' && cell('schemaOk') === '1' && cell('schemaIssue') === '', 'the validity columns of the first call are exported');
   assert(cell('recallKcal') === '1' && cell('recallGrams') === '1' && cell('recallCount') === '1', 'recall is exported');
   assert(cell('pairGramApes') === '0;12.346' && cell('totalMassError') === '0' && cell('massRatio') === '1', 'gram errors keep three decimals');
   assert(cell('itemCount') === '1' && cell('ungrounded') === '0' && cell('estKcal') === '143' && cell('escalation') === 'tier1', 'items and kcal are exported');
+  assert(cell('estProteinG') === '12.6' && cell('estFatG') === '9.5' && cell('estCarbG') === '0.7', 'the estimated macros are exported');
   assert(exportRow(groundedRun).indexOf('{"isFood"') === -1, 'the raw reply text is not exported');
   const failedRow = exportRow({ ...groundedRun, ok: false, error: 'upstream: no answer', output: null, items: [], est: null, match: null, escalation: null, neurons: 0, calls: [{ ...groundedRun.calls[0]!, http: null, neurons: null, promptTokens: null, completionTokens: null, jsonOk: false, schemaOk: false }] }).split('\t');
   const failedCell = (name: (typeof EXPORT_COLUMNS)[number]): string => failedRow[EXPORT_COLUMNS.indexOf(name)] ?? '';
   assert(failedCell('ok') === '0' && failedCell('error') === 'upstream: no answer', 'a failed run reads ok=0 with its error');
   assert(failedCell('http') === '' && failedCell('neurons') === '' && failedCell('recallKcal') === '' && failedCell('estKcal') === '', 'what a failed run never measured is an empty cell');
+  assert(failedCell('calls') === '1' && failedCell('jsonOk') === '0' && failedCell('schemaOk') === '0', 'a failed run still counts its call and reads as invalid');
+  const refused = exportRow({ ...groundedRun, calls: [{ ...groundedRun.calls[0]!, jsonOk: true, schemaOk: false, schemaIssue: 'items.0.grams: too_small' }] }).split('\t');
+  assert(refused[EXPORT_COLUMNS.indexOf('schemaIssue')] === 'items.0.grams: too_small', 'the schema issue of a refused reply is exported');
 
   // 2026-12-06 04:00 UTC is 11:00 in Vietnam: the next wake point is 15:25 that day.
   const wake = nextWake(Date.UTC(2026, 11, 6, 4, 0));
@@ -1448,11 +1453,15 @@ const EXPORT_COLUMNS = [
   'at',
   'ok',
   'error',
+  'calls',
   'latencyMs',
   'http',
   'neurons',
   'promptTokens',
   'completionTokens',
+  'jsonOk',
+  'schemaOk',
+  'schemaIssue',
   'recallKcal',
   'recallGrams',
   'recallCount',
@@ -1464,6 +1473,9 @@ const EXPORT_COLUMNS = [
   'itemCount',
   'ungrounded',
   'estKcal',
+  'estProteinG',
+  'estFatG',
+  'estCarbG',
   'escalation',
 ] as const;
 
@@ -1472,9 +1484,8 @@ function exportCell(value: number | null | undefined): string {
 }
 
 /**
- * One run as a tab separated line: every number the report's tables read, and no reply text and no
- * food label. A full results file is megabytes of model output; this is what a reader needs to
- * compute the gate and the tables again.
+ * One run as a tab separated line: every figure the report's tables read, and no reply text and no
+ * food label. A full results file is megabytes of model output; this is small enough to commit.
  */
 export function exportRow(record: RunRecord): string {
   const first = record.calls[0];
@@ -1486,11 +1497,15 @@ export function exportRow(record: RunRecord): string {
     record.at,
     record.ok ? '1' : '0',
     (record.error ?? '').replace(/[\t\n\r]+/g, ' '),
+    String(record.calls.length),
     first ? String(first.latencyMs) : '',
     first?.http === null || first?.http === undefined ? '' : String(first.http),
     exportCell(first?.neurons),
     exportCell(first?.promptTokens),
     exportCell(first?.completionTokens),
+    first?.jsonOk ? '1' : '0',
+    first?.schemaOk ? '1' : '0',
+    (first?.schemaIssue ?? '').replace(/[\t\n\r]+/g, ' '),
     exportCell(match?.recallKcal),
     exportCell(match?.recallGrams),
     exportCell(match?.recallCount),
@@ -1502,6 +1517,9 @@ export function exportRow(record: RunRecord): string {
     String(record.items.length),
     String(record.ungrounded),
     exportCell(record.est?.kcal),
+    exportCell(record.est?.proteinG),
+    exportCell(record.est?.fatG),
+    exportCell(record.est?.carbG),
     record.escalation ?? '',
   ].join('\t');
 }
