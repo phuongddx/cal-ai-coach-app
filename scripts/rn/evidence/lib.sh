@@ -576,11 +576,10 @@ link() {
 
 # --- accessibility tree ------------------------------------------------------------------------
 
-# Failures of the dump leave a trace: one line each in evidence/tmp/axe-failures.log, and a note in
-# the transcript for the first of a flow and then every fifth. A failed dump used to be silent, and
-# a tap that gives up on one looked like an app that never answered (runs 47524281540 and 47610431869:
-# the shutter of ci-scan-kcal was never tapped). The count lives in the file and is kept per flow:
-# a dump also runs in subshells, where a shell variable would start again at zero.
+# Every failed dump is a line of axe-failures.log; stderr gets a note for the first failure of a flow
+# and then every fifth, so a flaky axe does not flood the transcript (run-all copies stderr there:
+# the callers of ui_dump discard its stdout). The count is read back from the file, per flow: ui_dump
+# also runs in subshells, where a shell variable would start again at zero.
 AXE_FAILURES_FILE="$TMP_DIR/axe-failures.log"
 AXE_STDERR_FILE="$TMP_DIR/axe-stderr.txt"
 
@@ -592,7 +591,7 @@ _axe_failure() {
   count="${count:-0}"
   (( count == 0 )) && count=1
   if (( count == 1 || count % 5 == 0 )); then
-    echo "  note: accessibility dump failed ($1), ${count} so far in this flow${words:+: $words}"
+    echo "  note: accessibility dump failed ($1), ${count} so far in this flow${words:+: $words}" >&2
   fi
 }
 
@@ -684,10 +683,8 @@ tap_xy() {
   return 1
 }
 
-# Run a tap function until it really tapped. A tap finds its target in a dump, and a dump can fail
-# on its own (an empty tree, a slow axe); a tap that returns 1 without a word leaves the flow
-# waiting for a screen that never comes (runs 47524281540 and 47610431869: ci-scan-kcal waited
-# 30 s for a review its shutter had never asked for).
+# A tap that reads the tree answers 1 when its dump failed as well as when the target is gone, and
+# a failed dump can pass on its own: so the tap is run again (runs 47524281540 and 47610431869).
 #   retry_tap <attempts> <function> [argument ...]
 retry_tap() {
   local attempts="$1" function="$2" attempt
@@ -696,7 +693,7 @@ retry_tap() {
     "$function" "$@" && return 0
     (( attempt < attempts )) && sleep 3
   done
-  bad "$function never tapped: no accessibility dump of $attempts attempts gave it a target"
+  bad "$function did not tap in $attempts attempts"
   return 1
 }
 

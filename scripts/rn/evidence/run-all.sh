@@ -18,6 +18,7 @@ RUN_LOG="$TRANSCRIPTS_DIR/run-all.txt"
 mkdir -p "$TRANSCRIPTS_DIR" "$TMP_DIR"
 : >"$RUN_LOG"
 rm -f "$TMP_DIR"/*.png 2>/dev/null || true   # last run's full-size shots; disk is tight
+rm -f "$TMP_DIR/axe-failures.log"            # the dump failures of the last run would count for this one
 
 log() { echo "$@" | tee -a "$RUN_LOG"; }
 
