@@ -61,3 +61,25 @@ export function abbreviatedDate(iso: string): string {
 /** Analyzing (Ember frames 02 and 120): the photo scan reads a plate, a barcode scan looks a product up. */
 export const ANALYZING_TITLE = 'Reading your plate';
 export const ANALYZING_BARCODE_TITLE = 'Looking up the product';
+
+/**
+ * The time line under the title. A barcode lookup never asks the vision model and keeps the frame's
+ * "Usually under 5 seconds". A photo scan takes longer: measured end to end on 2026-12-06 against
+ * the local API (40 plates, Cloudflare as the vision model, cold food cache) 36 answered, at a
+ * median of 6.9 s and a 95th percentile of 12.6 s; 6 of the 36 passed 10 s and none passed 20 s.
+ * So the photo line names 10 seconds, and two later lines answer a long wait instead of repeating
+ * a claim the wait has broken.
+ */
+export const ANALYZING_TIME_LINE = 'Usually under 10 seconds';
+export const ANALYZING_BARCODE_TIME_LINE = 'Usually under 5 seconds';
+export const ANALYZING_SLOW_AFTER_MS = 10_000;
+export const ANALYZING_SLOW_LINE = 'Still working. Some meals take a little longer.';
+export const ANALYZING_VERY_SLOW_AFTER_MS = 20_000;
+export const ANALYZING_VERY_SLOW_LINE = 'Taking longer than usual.';
+
+/** The time line of a photo scan after `elapsedMs`. */
+export function analyzingTimeLine(elapsedMs: number): string {
+  if (elapsedMs >= ANALYZING_VERY_SLOW_AFTER_MS) return ANALYZING_VERY_SLOW_LINE;
+  if (elapsedMs >= ANALYZING_SLOW_AFTER_MS) return ANALYZING_SLOW_LINE;
+  return ANALYZING_TIME_LINE;
+}

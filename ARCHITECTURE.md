@@ -16,7 +16,7 @@ iOS app (apps/mobile)  ── HTTPS, bearer session ──►  Hono API (apps/ap
   local SQLite (Drizzle)                               auth, scan, lookup,       SECURITY DEFINER functions;
   outbox + sync engine                                 sync, account, billing    the API role has no table privilege
   design system (Ember tokens)                            │
-  HealthKit, camera, widget                               └── VLM (OpenRouter Nemotron; Cloudflare Workers AI and Gemini in the seam, switched off), FDC / Open Food Facts / FatSecret
+  HealthKit, camera, widget                               └── VLM (Cloudflare Gemma; OpenRouter Nemotron as the fallback; Gemini in the seam, off), FDC / Open Food Facts / FatSecret
                                                               App Store notifications in, Apple/Google sign-in
 ```
 

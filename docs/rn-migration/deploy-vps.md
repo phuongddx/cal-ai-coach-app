@@ -107,20 +107,21 @@ Cần cho đăng nhập Apple (thiếu bất kỳ biến nào thì route trả 5
 
 Cần cho đăng nhập Google: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (xem mục 11).
 
-Cần cho scan: `VLM_PROVIDER=openrouter` (mặc định của compose), `OPENROUTER_API_KEY`
-(`op://Work/OpenRouter API key/credential`), `USDA_FDC_API_KEY`; tuỳ chọn `OPENROUTER_MODEL`,
-`OPENROUTER_ESCALATION_MODEL`, `FATSECRET_CLIENT_ID`, `FATSECRET_CLIENT_SECRET`, `OFF_USER_AGENT`.
-Từ 05/12/2026 (Phương chốt) scan chỉ dùng Nvidia Nemotron 3.5 Super VL `:free` qua OpenRouter, không có dự phòng:
-tài khoản OpenRouter chưa nạp credit nên giới hạn 20 request/phút và 50 request/ngày; lượt scan độ tin cậy thấp
-gọi model hai lần. Bản `:free` dùng ảnh để train: chỉ chấp nhận khi chưa có người dùng thật.
-Cloudflare Workers AI đã nằm trong code nhưng chưa là mặc định (đang đo trên 40 đĩa, xem `scripts/rn/vlm-eval.ts`):
-bật bằng `VLM_PROVIDER=cloudflare`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`
-(`op://Work/y5lk45r3eadwaqxtadqelattre/account_id` và `.../credential`), model mặc định
-`@cf/google/gemma-4-26b-a4b-it` cho cả hai lượt. Gói Workers Free cho 10.000 neurons/ngày (đo 29/11: 5,5 đến 8
-neurons mỗi đĩa với Gemma), quá hạn mức thì request bị lỗi chứ không bị tính tiền. Compose đặt
-`CLOUDFLARE_VLM_TIMEOUT_MS=10000`, `OPENROUTER_TIMEOUT_MS=10000` và `VLM_FALLBACK_PROVIDER=openrouter`: khi
-`VLM_PROVIDER=cloudflare` mà model chính treo quá 10 s thì Nemotron trả lời lượt đó (tốn ngân sách ngày của OpenRouter);
-với `VLM_PROVIDER=openrouter` dự phòng trùng với model chính nên không có dự phòng.
+Cần cho scan: `VLM_PROVIDER=cloudflare` (mặc định của compose), `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`
+(`op://Work/y5lk45r3eadwaqxtadqelattre/account_id` và `.../credential`), `USDA_FDC_API_KEY`; dự phòng:
+`VLM_FALLBACK_PROVIDER=openrouter` (mặc định của compose) và `OPENROUTER_API_KEY`
+(`op://Work/OpenRouter API key/credential`); tuỳ chọn `CLOUDFLARE_VLM_MODEL`, `CLOUDFLARE_VLM_ESCALATION_MODEL`,
+`OPENROUTER_MODEL`, `OPENROUTER_ESCALATION_MODEL`, `FATSECRET_CLIENT_ID`, `FATSECRET_CLIENT_SECRET`, `OFF_USER_AGENT`.
+Từ 06/12/2026 (Phương chốt) model chính là `@cf/google/gemma-4-26b-a4b-it` trên Cloudflare Workers AI, cho cả hai lượt.
+Gói Workers Free cho 10.000 neurons/ngày, quá hạn mức thì request bị lỗi chứ không bị tính tiền. Đo 06/12 trên 120 lượt
+(`docs/rn-migration/vlm-eval-2026-12.md`): trung bình 8,1 neurons mỗi lượt (khoảng 1.200 đĩa/ngày), p50 4,5 s, p95 10,2 s.
+Compose đặt `CLOUDFLARE_VLM_TIMEOUT_MS=10000` và `OPENROUTER_TIMEOUT_MS=10000`: model chính treo quá 10 s thì Nemotron
+trả lời lượt đó. Tài khoản OpenRouter chưa nạp credit nên giới hạn 20 request/phút và 50 request/ngày; khoảng 7% lượt
+quá 10 s nên ở 150 scan/ngày dự phòng tốn khoảng 11 lượt/ngày (suy ra). Lượt scan độ tin cậy thấp gọi model hai lần.
+Token Cloudflare đang dùng là token rộng của tài khoản: trên production nên dùng token riêng chỉ có quyền Workers AI Read
+(quyền tối thiểu này chưa kiểm). Nemotron `:free` dùng ảnh để train: chỉ chấp nhận khi chưa có người dùng thật, và chính sách
+riêng cùng nhãn App Store phải nêu điều đó trước khi phát hành công khai. Trước 06/12/2026 scan chỉ dùng Nemotron
+(quyết định 05/12/2026), vẫn bật được bằng `VLM_PROVIDER=openrouter` và bỏ `VLM_FALLBACK_PROVIDER`.
 Gemini để sẵn, chưa bật: khi có doanh thu thì đặt `VLM_PROVIDER=gemini`, `GEMINI_API_KEY`
 (`op://Work/Gemini API key/credential`) và chọn model trả phí qua `GEMINI_MODEL`/`GEMINI_ESCALATION_MODEL`;
 có thể giữ Nemotron làm dự phòng bằng `VLM_FALLBACK_PROVIDER=openrouter`. Lý do chưa dùng Gemini free: đo 05/12/2026,

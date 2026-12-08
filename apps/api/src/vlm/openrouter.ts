@@ -3,10 +3,9 @@ import { z } from 'zod';
 import type { VlmInput, VlmOutputLike, VlmProvider, VlmTier } from './provider';
 
 /**
- * OpenRouter VLM provider (OpenAI-compatible chat completions). Production
- * runs it alone (VLM_PROVIDER=openrouter, Phương 2026-12-05: Nemotron :free
- * until there is revenue); it can also be the fallback behind Gemini or
- * Cloudflare Workers AI (VLM_FALLBACK_PROVIDER=openrouter).
+ * OpenRouter VLM provider (OpenAI-compatible chat completions), as the first provider
+ * (VLM_PROVIDER=openrouter) or as the fallback behind another provider through
+ * VLM_FALLBACK_PROVIDER=openrouter.
  *
  * Same contract as GeminiProvider: analyze() returns the model's JSON
  * UNVALIDATED and the caller's VlmOutputSchema.parse() stays the single
@@ -22,8 +21,9 @@ export type FetchSeam = (url: string, init?: RequestInit) => Promise<Response>;
 export const openRouterFetch: { impl: FetchSeam } = { impl: (url, init) => fetch(url, init) };
 
 export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
-// Measured 2026-12-05 on 10 Nutrition5k plates: 10/10 schema-valid, p50 2.4 s,
-// kcal MAPE 32.9% (median error 24.8%). n=10 is too small for a quality verdict.
+// Measured 2026-12-06 to 08 on 40 Nutrition5k plates, 3 runs each
+// (docs/rn-migration/vlm-eval-2026-12.md): 120/120 schema-valid, p50 1.9 s,
+// p95 3.5 s, kcal MAPE 40.3% (median error 37.5%).
 // The :free variant trains on inputs (OpenRouter refuses it under data_collection
 // deny), which is accepted only while there are no users.
 const DEFAULT_MODEL = 'nvidia/nemotron-3.5-super-vl:free';

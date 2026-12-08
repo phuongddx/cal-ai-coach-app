@@ -27,6 +27,7 @@ import { DescribeMealSheet, insertDescribePrompt } from './DescribeMealSheet';
 import { QuotaReachedView } from './QuotaReachedView';
 import { ReviewSheetView } from './ReviewSheetView';
 import { ScanFlowView } from './ScanFlowView';
+import { ANALYZING_SLOW_AFTER_MS, ANALYZING_VERY_SLOW_AFTER_MS } from './scanCopy';
 import { ScanSavedView } from './ScanSavedView';
 import { createFixtureCaptureService } from './scanCapture';
 import { GateApi, makeModel, makeRealPersistence, twoItemResponse, waitUntil } from './scanTestKit';
@@ -71,7 +72,7 @@ describe('AnalyzingView (scan-analyzing)', () => {
     model.analyze({ thumb: null, request: buildScanRequest({ kind: 'photo', imageBase64: 'bW9jaw==' }) });
     await render(<AnalyzingView model={model} animationsDisabled />);
     expect(screen.getByText('Reading your plate')).toBeOnTheScreen();
-    expect(screen.getByText('Usually under 5 seconds')).toBeOnTheScreen();
+    expect(screen.getByText('Usually under 10 seconds')).toBeOnTheScreen();
     expect(screen.getByTestId('scan.analyzing.thumb')).toBeOnTheScreen();
     expect(screen.queryByTestId('scan.checklist')).not.toBeOnTheScreen();
     expect(screen.queryByText('Detecting food')).not.toBeOnTheScreen();
@@ -675,6 +676,49 @@ describe('DescribeMealSheet (s-describe-light / dark / estimating)', () => {
     await userEvent.press(screen.getByTestId('scan.cancel'));
     expect(model.getState().phase.kind).toBe('capture');
     expect(model.getState().describeText).toBe('two eggs on toast');
+  });
+
+  it('the estimating row answers a long wait with a new line at 10 s and at 20 s, like the Analyzing screen', async () => {
+    const model = makeModel({ api: new GateApi() });
+    model.setDescribeText('two eggs on toast');
+    model.analyzeDescription('two eggs on toast');
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
+    try {
+      await render(<DescribeMealSheet model={model} />);
+      expect(screen.getByText('Usually under 10 seconds')).toBeOnTheScreen();
+      await act(async () => {
+        jest.advanceTimersByTime(ANALYZING_SLOW_AFTER_MS - 1);
+      });
+      expect(screen.getByText('Usually under 10 seconds')).toBeOnTheScreen();
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(screen.getByText('Still working. Some meals take a little longer.')).toBeOnTheScreen();
+      await act(async () => {
+        jest.advanceTimersByTime(ANALYZING_VERY_SLOW_AFTER_MS - ANALYZING_SLOW_AFTER_MS);
+      });
+      expect(screen.getByText('Taking longer than usual.')).toBeOnTheScreen();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('the estimating line counts from the start of the wait, not from the opening of the sheet', async () => {
+    const model = makeModel({ api: new GateApi() });
+    model.setDescribeText('two eggs on toast');
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
+    try {
+      await render(<DescribeMealSheet model={model} />);
+      await act(async () => {
+        jest.advanceTimersByTime(ANALYZING_VERY_SLOW_AFTER_MS + 1);
+      });
+      await act(async () => {
+        model.analyzeDescription('two eggs on toast');
+      });
+      expect(screen.getByText('Usually under 10 seconds')).toBeOnTheScreen();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('a failure overlays the error card and Back to description returns to capture', async () => {

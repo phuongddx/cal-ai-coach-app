@@ -28,9 +28,9 @@ import type { VlmInput, VlmOutputLike, VlmProvider, VlmTier } from './provider';
 export type FetchSeam = (url: string, init?: RequestInit) => Promise<Response>;
 export const cloudflareFetch: { impl: FetchSeam } = { impl: (url, init) => fetch(url, init) };
 
-// Measured 2026-12-06 with scripts/rn/vlm-eval.ts on 40 Nutrition5k plates, 3 runs each:
-// 120/120 schema-valid, p50 4.5 s, p95 10.2 s, 8.1 neurons a call on the Workers Free
-// plan (10,000 neurons a day).
+// Measured 2026-12-06 with scripts/rn/vlm-eval.ts on 40 Nutrition5k plates, 3 runs each
+// (docs/rn-migration/vlm-eval-2026-12.md): 120/120 schema-valid, p50 4.5 s, p95 10.2 s,
+// 8.1 neurons a call on the Workers Free plan (10,000 neurons a day).
 const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 // Both passes ask the same vision model, as the Nemotron and Gemini defaults do: llama-4-scout
 // was 4x slower, 3.7x the neurons and less accurate, and the second pass of the same photo
