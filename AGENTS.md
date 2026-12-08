@@ -97,6 +97,7 @@ op run --env-file=apps/api/.env.op -- bash scripts/rn/smoke-grounding.sh   # cop
 npx tsx scripts/rn/vlm-eval.ts fetch --dir <images-dir>                     # the same 40 plates every time; macOS (sips)
 op run --env-file=<env> -- npx tsx scripts/rn/vlm-eval.ts run --dir <images-dir> --out <results.json> --models gemma,qwen,nemotron,gemini
 npx tsx scripts/rn/vlm-eval.ts report --results <results.json>             # the tables and the gemma-against-nemotron gate
+npx tsx scripts/rn/vlm-eval.ts export --results <results.json> --out <runs.tsv>   # one line per run, small enough to commit (docs/rn-migration/vlm-eval-2026-12.tsv)
 
 # Simulator, native build and evidence (macOS, Xcode)
 bash scripts/rn/check-native-modules.sh [<path to the .app>]   # which native module the code needs and the build lacks

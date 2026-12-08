@@ -9,7 +9,8 @@
  *             per (plate, model, repeat). Re-running skips records that already exist.
  *   reground  re-run only the offline grounding and matching over the stored outputs (no network).
  *   report    print the summary tables and the gate from a results file (no network).
- *   selfcheck assert the grounding and the recall matcher on hand-computed cases.
+ *   export    write one tab separated line per run: every number the report reads, no reply text.
+ *   selfcheck assert the grounding, the recall matcher and the export row on hand-computed cases.
  *
  * Daily budgets are learned, not assumed. A provider that answers 429 is parked until the next wake
  * point (07:25 and 15:25 Vietnam time: OpenRouter and Workers AI reset at 00:00 UTC, the Gemini free
@@ -31,6 +32,7 @@
  *     --models gemma,qwen,nemotron,gemini [--repeats 3] [--limit 1] [--max-hours 150] [--done-file <path>]
  *   npx tsx scripts/rn/vlm-eval.ts reground --dir <images-dir> --out <results.json>
  *   npx tsx scripts/rn/vlm-eval.ts report --results <results.json> [--dir <images-dir>]
+ *   npx tsx scripts/rn/vlm-eval.ts export --results <results.json> [--results <more.json>] --out <runs.tsv>
  */
 
 import { execFile } from 'node:child_process';
@@ -991,6 +993,89 @@ async function selfCheck(dir: string): Promise<void> {
   );
   assert(geminiDay.park, 'a Gemini daily quota parks the provider');
 
+  const groundedRun: RunRecord = {
+    dishId: 'dish_1',
+    model: 'gemma',
+    repeat: 2,
+    at: '2026-12-06T04:00:00.000Z',
+    latencyMs: 1502,
+    neurons: 6.25,
+    ok: true,
+    error: null,
+    escalation: 'tier1',
+    ungrounded: 0,
+    output: { isFood: true, items: [{ label: 'eggs', grams: 100, gramsBasis: 'estimated', confidence: 0.9 }], scanConfidence: 0.9 },
+    calls: [
+      {
+        provider: 'cloudflare',
+        model: '@cf/google/gemma-4-26b-a4b-it',
+        at: '2026-12-06T04:00:00.000Z',
+        latencyMs: 1500,
+        http: 200,
+        neurons: 6.25,
+        promptTokens: 370,
+        completionTokens: 80,
+        finishReason: 'stop',
+        error: null,
+        rateLimit: null,
+        text: '{"isFood":true}',
+        jsonOk: true,
+        schemaOk: true,
+        schemaIssue: null,
+      },
+    ],
+    items: [
+      {
+        label: 'eggs',
+        grams: 100,
+        confidence: 0.9,
+        matched: 'eggs',
+        per100g: { kcal: 143, fatG: 9.5, carbG: 0.7, proteinG: 12.6 },
+        kcal: 143,
+        proteinG: 12.6,
+        fatG: 9.5,
+        carbG: 0.7,
+      },
+    ],
+    est: { kcal: 143, proteinG: 12.6, fatG: 9.5, carbG: 0.7 },
+    match: {
+      ingredients: 1,
+      ingredientGrams: 100,
+      ingredientKcal: 150,
+      matchedIngredients: 1,
+      matchedGrams: 100,
+      matchedKcal: 150,
+      recallCount: 1,
+      recallGrams: 1,
+      recallKcal: 1,
+      predictedItems: 1,
+      predictedGrams: 100,
+      onTargetItems: 1,
+      onTargetGrams: 100,
+      precisionCount: 1,
+      precisionGrams: 1,
+      pairGramApes: [0, 12.3456],
+      totalMassError: 0,
+      massRatio: 1,
+      pairs: [],
+    },
+  };
+  const row = exportRow(groundedRun).split('\t');
+  assert(row.length === EXPORT_COLUMNS.length, 'an export row has one cell per column');
+  const cell = (name: (typeof EXPORT_COLUMNS)[number]): string => row[EXPORT_COLUMNS.indexOf(name)] ?? '';
+  assert(cell('model') === 'gemma' && cell('dishId') === 'dish_1' && cell('repeat') === '2', 'an export row names the run');
+  assert(cell('ok') === '1' && cell('error') === '', 'a successful run reads ok=1 and no error');
+  assert(cell('latencyMs') === '1500' && cell('http') === '200', 'the exported latency is the first call\'s');
+  assert(cell('neurons') === '6.25' && cell('promptTokens') === '370' && cell('completionTokens') === '80', 'usage is exported as measured');
+  assert(cell('recallKcal') === '1' && cell('recallGrams') === '1' && cell('recallCount') === '1', 'recall is exported');
+  assert(cell('pairGramApes') === '0;12.346' && cell('totalMassError') === '0' && cell('massRatio') === '1', 'gram errors keep three decimals');
+  assert(cell('itemCount') === '1' && cell('ungrounded') === '0' && cell('estKcal') === '143' && cell('escalation') === 'tier1', 'items and kcal are exported');
+  assert(exportRow(groundedRun).indexOf('{"isFood"') === -1, 'the raw reply text is not exported');
+  const failedRow = exportRow({ ...groundedRun, ok: false, error: 'upstream: no answer', output: null, items: [], est: null, match: null, escalation: null, neurons: 0, calls: [{ ...groundedRun.calls[0]!, http: null, neurons: null, promptTokens: null, completionTokens: null, jsonOk: false, schemaOk: false }] }).split('\t');
+  const failedCell = (name: (typeof EXPORT_COLUMNS)[number]): string => failedRow[EXPORT_COLUMNS.indexOf(name)] ?? '';
+  assert(failedCell('ok') === '0' && failedCell('error') === 'upstream: no answer', 'a failed run reads ok=0 with its error');
+  assert(failedCell('http') === '' && failedCell('neurons') === '' && failedCell('recallKcal') === '' && failedCell('estKcal') === '', 'what a failed run never measured is an empty cell');
+
   // 2026-12-06 04:00 UTC is 11:00 in Vietnam: the next wake point is 15:25 that day.
   const wake = nextWake(Date.UTC(2026, 11, 6, 4, 0));
   assert(wake === Date.UTC(2026, 11, 6, 8, 25), 'next wake after 11:00 Vietnam time is 15:25 (08:25 UTC)');
@@ -1356,6 +1441,78 @@ function report(resultsPaths: string[], dir: string): void {
   }
 }
 
+const EXPORT_COLUMNS = [
+  'model',
+  'dishId',
+  'repeat',
+  'at',
+  'ok',
+  'error',
+  'latencyMs',
+  'http',
+  'neurons',
+  'promptTokens',
+  'completionTokens',
+  'recallKcal',
+  'recallGrams',
+  'recallCount',
+  'onTargetGrams',
+  'predictedGrams',
+  'pairGramApes',
+  'totalMassError',
+  'massRatio',
+  'itemCount',
+  'ungrounded',
+  'estKcal',
+  'escalation',
+] as const;
+
+function exportCell(value: number | null | undefined): string {
+  return value === null || value === undefined ? '' : String(Math.round(value * 1000) / 1000);
+}
+
+/**
+ * One run as a tab separated line: every number the report's tables read, and no reply text and no
+ * food label. A full results file is megabytes of model output; this is what a reader needs to
+ * compute the gate and the tables again.
+ */
+export function exportRow(record: RunRecord): string {
+  const first = record.calls[0];
+  const match = record.match;
+  return [
+    record.model,
+    record.dishId,
+    String(record.repeat),
+    record.at,
+    record.ok ? '1' : '0',
+    (record.error ?? '').replace(/[\t\n\r]+/g, ' '),
+    first ? String(first.latencyMs) : '',
+    first?.http === null || first?.http === undefined ? '' : String(first.http),
+    exportCell(first?.neurons),
+    exportCell(first?.promptTokens),
+    exportCell(first?.completionTokens),
+    exportCell(match?.recallKcal),
+    exportCell(match?.recallGrams),
+    exportCell(match?.recallCount),
+    match ? String(match.onTargetGrams) : '',
+    match ? String(match.predictedGrams) : '',
+    (match?.pairGramApes ?? []).map(exportCell).join(';'),
+    exportCell(match?.totalMassError),
+    exportCell(match?.massRatio),
+    String(record.items.length),
+    String(record.ungrounded),
+    exportCell(record.est?.kcal),
+    record.escalation ?? '',
+  ].join('\t');
+}
+
+async function exportTsv(resultsPaths: string[], out: string): Promise<void> {
+  if (resultsPaths.length === 0) fail('missing --results');
+  const records = (await Promise.all(resultsPaths.map(async (path) => (await loadResults(path)).records))).flat();
+  await writeFile(out, `${[EXPORT_COLUMNS.join('\t'), ...records.map(exportRow)].join('\n')}\n`);
+  console.log(`exported ${records.length} runs to ${out}`);
+}
+
 async function main(): Promise<void> {
   const command = process.argv[2];
   if (command === 'fetch') {
@@ -1374,10 +1531,12 @@ async function main(): Promise<void> {
     await reground(arg('out'), arg('dir', ''));
   } else if (command === 'report') {
     report(listArg('results'), arg('dir', ''));
+  } else if (command === 'export') {
+    await exportTsv(listArg('results'), arg('out'));
   } else if (command === 'selfcheck') {
     await selfCheck(arg('dir', ''));
   } else {
-    fail('usage: vlm-eval.ts <fetch|run|reground|report|selfcheck> ...');
+    fail('usage: vlm-eval.ts <fetch|run|reground|report|export|selfcheck> ...');
   }
 }
 
