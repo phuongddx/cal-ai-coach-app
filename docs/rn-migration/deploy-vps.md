@@ -286,5 +286,5 @@ luôn backup ngay trước khi migrate.
 - `docker compose` báo thiếu biến: đọc tên biến trong thông báo, thêm vào `.env`.
 - Đăng nhập Apple hoặc Google trả 503: thông báo nêu tên biến chưa đặt.
 - Nhiều người bị 429: giới hạn tốc độ theo IP và e-mail, `Retry-After: 900`; kiểm tra Caddy có chuyển đúng IP thật
-  (API đọc phần tử cuối của `X-Forwarded-For`).
+  (API dùng `CF-Connecting-IP` khi proxy thấy địa chỉ thuộc mạng Cloudflare, còn lại dùng phần tử cuối của `X-Forwarded-For`; quy tắc ở `apps/api/src/auth/clientAddress.ts`).
 - Đã xoá nhầm volume `pgdata`: restore từ dump (mục 9). Dữ liệu chỉ tồn tại trong volume đó và trong các file dump.

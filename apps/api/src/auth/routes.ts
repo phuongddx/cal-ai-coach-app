@@ -24,6 +24,7 @@ import type { Db } from '../db';
 import { errorJson, json, preflight } from '../http';
 import { requireUser, validateJson, type RequireUserOptions, type ScanAppEnv } from '../middleware';
 import { decryptSecret, deriveKey, encryptSecret, hashPassword, hmacHex, randomToken, sha256Hex, verifyPassword } from './crypto';
+import { clientAddress } from './clientAddress';
 import type { OtpSender } from './otpSender';
 import { AppleAuthError, AppleUpstreamError, type AppleProvider } from './providers/apple';
 import { GoogleAuthError, GoogleUpstreamError, type GoogleProvider } from './providers/google';
@@ -76,18 +77,13 @@ export interface AuthDeps {
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
-/**
- * The caller's address behind the reverse proxy: the LAST X-Forwarded-For entry (the one the proxy
- * appended; earlier entries are client-supplied), else the socket address.
- */
+/** The caller's address as the proxies hand it on (`clientAddress.ts` holds the rule). */
 export function clientIp(c: Context): string {
-  const forwarded = c.req.header('x-forwarded-for');
-  if (forwarded) {
-    const last = forwarded.split(',').at(-1)?.trim();
-    if (last) return last;
-  }
   const env = c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined;
-  return env?.incoming?.socket?.remoteAddress ?? 'unknown';
+  return clientAddress(
+    { 'x-forwarded-for': c.req.header('x-forwarded-for'), 'cf-connecting-ip': c.req.header('cf-connecting-ip') },
+    env?.incoming?.socket?.remoteAddress,
+  );
 }
 
 function tooMany(): Response {
