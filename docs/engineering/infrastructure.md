@@ -141,13 +141,43 @@ Environment names and meanings: `apps/api/.env.example` (no values). The mobile 
 
 - Bundle id `com.nextlabs.coachcal`, scheme `coachcal`, App Group `group.com.nextlabs.coachcal`
   (`apps/mobile/app.config.ts`, `apps/mobile/plugins/with-coachcal-entitlements.js`).
-- The Swift era used manual signing (team `K2TYLYAWMK`); no signing asset, App Store Connect record
-  or EAS account is touched by the React Native program. Never commit signing material (`.gitignore`
+- The Swift era used manual signing (team `K2TYLYAWMK`) and never touched an Expo account. The
+  TestFlight builds of the React Native app sign through Expo Build, which keeps the distribution
+  certificate and the App Store profiles (next section). Never commit signing material (`.gitignore`
   ignores `*.p8`, `*.p12`, `*.mobileprovision`, …).
+
+## TestFlight builds (Expo Build)
+
+- The profile is `testflight` in `apps/mobile/eas.json`: store distribution, Node 24.22.3, and
+  `EXPO_PUBLIC_API_URL` in the profile env. Metro inlines `EXPO_PUBLIC_*` when it bundles, so that
+  value is the API address the installed app talks to (`https://coachcal-api.dropitx.site`);
+  `apps/mobile/.env.example` keeps the local `http://127.0.0.1:8787` for the Simulator. The only
+  other build-time variable is `EXPO_PUBLIC_CC_LOG_BOX` (development only), which a TestFlight build
+  leaves unset.
+- Start a build from `apps/mobile` with `eas build -p ios --profile testflight` (Expo CLI 28 or
+  later, an Expo account that can reach the project whose id is in `app.config.ts`). The `cli`
+  section of `eas.json` sets `requireCommit`, so the tree must be committed first. Expo Build runs
+  `expo prebuild` itself, which is why no `ios/` is committed. The TestFlight build of 2026-12-12
+  took about 7 minutes.
+- The Expo account is on the free plan: 15 iOS builds a month, a low-priority queue and a
+  45-minute build timeout (https://expo.dev/pricing). Start a build once its inputs are final.
+- Build number: `ios.buildNumber` in `app.config.ts` is `CFBundleVersion`. App Store Connect
+  refuses a build whose number is not higher than the last one of its version train, so raise it
+  before every new build; `asc builds next-build-number --app <app id> --platform IOS` reads the
+  next free one.
+- Signing: Expo Build keeps the distribution certificate of team `K2TYLYAWMK` and holds one App
+  Store provisioning profile each for `com.nextlabs.coachcal` and
+  `com.nextlabs.coachcal.CoachCalWidget`. The App ID needs every capability the entitlements ask
+  for: Push Notifications was added on 2026-12-12 for the `aps-environment` entitlement, and that
+  made the two App Store profiles of the Swift era invalid. The first build of a project needs the
+  interactive credentials flow (unattended mode stops with "Credentials are not set up"); later
+  builds run unattended.
+- The upload is a separate step after the build: `asc builds upload --app <app id> --ipa <file>`
+  puts the `.ipa` on App Store Connect, where TestFlight serves it to the internal testers.
 
 ## Not configured
 
 - Lint/format tooling (no ESLint, Prettier, `.editorconfig`, or pre-commit).
 - Maestro flows (no `.maestro/`); a GitHub-hosted build that is archived or signed (the Simulator build of `rn-evidence.yml` is not).
-- A tested production deployment of the Hono backend; EAS builds; App Store submission from the
+- A tested production deployment of the Hono backend; App Store submission from the
   React Native app.

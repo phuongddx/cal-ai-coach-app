@@ -148,6 +148,7 @@ Not part of the gate and not run by `npm test`: `start-api.sh` (needs the API sl
 |---|---|
 | `package.json` | Workspaces, the `test`, `typecheck`, `parity:check` scripts |
 | `apps/mobile/app.config.ts` | Native config: identity `com.nextlabs.coachcal`, scheme `coachcal`, privacy manifest, plugins, entitlements |
+| `apps/mobile/eas.json` | Expo Build profile `testflight` for the TestFlight builds: store distribution, Node 24.22.3, `EXPO_PUBLIC_API_URL` in the profile env (the API address the bundle inlines); the build number rule and the free-plan limits are in `docs/engineering/infrastructure.md` |
 | `apps/mobile/src/platform/appEnvironment.tsx`, `rootRuntime.ts` | Composition root — start here for wiring questions |
 | `apps/mobile/src/data/environment.ts` | Database handle + repositories + clock |
 | `apps/mobile/src/debug/launchArgs.ts` | Debug and fixture flags |
