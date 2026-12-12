@@ -4,6 +4,7 @@ import {
   type GroundingResult,
 } from '@coachcal/api-contract';
 import { Per100gSchema, type Per100g } from '@coachcal/api-contract';
+import { pickGenericFood } from './genericPick';
 import { barcodeCacheKey, searchCacheKey, toEan13, toUpca } from './normalize';
 
 /**
@@ -126,7 +127,26 @@ async function searchLabel(label: string, params: Record<string, string>): Promi
 }
 
 export async function resolveSearch(label: string): Promise<GroundingResult> {
-  const response = (await searchLabel(label.trim(), { dataType: 'Foundation,SR Legacy,Branded' })) ?? { foods: [] };
+  const query = label.trim();
+  // Plain USDA rows first: a plate holds the generic (usually cooked) food, and FDC's own
+  // order puts dry branded packages ahead of it (genericPick.ts holds the rule).
+  const generic = await searchLabel(query, { dataType: 'Foundation,SR Legacy', pageSize: '50' });
+  const rows = (generic?.foods ?? []).flatMap((food) => {
+    const per100g = mapFdcNutrients(food);
+    return per100g && food.description ? [{ description: food.description, per100g }] : [];
+  });
+  const picked = pickGenericFood(query, rows);
+  if (picked) {
+    const grounded = parseGroundedFood({
+      source: 'fdc',
+      cacheKey: searchCacheKey(label),
+      per100g: picked.per100g,
+    });
+    if (grounded) return grounded;
+  }
+
+  // No generic row names this food (a brand, a dish): the earlier first-hit rule.
+  const response = (await searchLabel(query, { dataType: 'Foundation,SR Legacy,Branded' })) ?? { foods: [] };
   for (const food of response.foods ?? []) {
     const per100g = mapFdcNutrients(food);
     if (!per100g) continue;

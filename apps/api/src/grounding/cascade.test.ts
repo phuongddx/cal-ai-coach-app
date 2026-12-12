@@ -164,7 +164,7 @@ describe('cascade', () => {
     }
   });
 
-  it('fdc: resolveSearch takes the first parseable food and types the miss', async () => {
+  it('fdc: resolveSearch prefers a generic row, falls back to the first parseable hit, and types the miss', async () => {
     const stub = stubFdcFetch(() =>
       jsonResponse({
         totalHits: 2,
@@ -184,12 +184,30 @@ describe('cascade', () => {
       expect(result.source).toBe('fdc');
       expect(result.cacheKey).toBe('search:butter');
       expect(result.per100g.kcal).toBe(645);
-      const [url] = stub.urls;
-      expect(new URL(url as string).searchParams.get('dataType')).toBe(
-        'Foundation,SR Legacy,Branded',
+      // the generic rows answered, so the branded fallback query never ran
+      expect(stub.urls).toHaveLength(1);
+      expect(new URL(stub.urls[0] as string).searchParams.get('dataType')).toBe(
+        'Foundation,SR Legacy',
       );
     } finally {
       stub.restore();
+    }
+
+    // no generic row names the label: the branded first-hit query runs as before
+    const branded = stubFdcFetch((url) =>
+      new URL(url).searchParams.get('dataType') === 'Foundation,SR Legacy'
+        ? jsonResponse({ totalHits: 0, foods: [] })
+        : jsonResponse({ totalHits: 1, foods: [butterFixture] }),
+    );
+    try {
+      const result = await resolveSearch('kerrygold');
+      expect('per100g' in result && result.per100g.kcal).toBe(645);
+      expect(branded.urls.map((u) => new URL(u).searchParams.get('dataType'))).toEqual([
+        'Foundation,SR Legacy',
+        'Foundation,SR Legacy,Branded',
+      ]);
+    } finally {
+      branded.restore();
     }
 
     const empty = stubFdcFetch(() => jsonResponse({ totalHits: 0, foods: [] }));
@@ -201,20 +219,22 @@ describe('cascade', () => {
   });
 
   it('fdc: a label the search refuses (HTTP 400, like "arugula/leafy greens") is searched once more without punctuation', async () => {
-    let call = 0;
-    const stub = stubFdcFetch(() => {
-      call += 1;
-      return call === 1
+    // The API refuses the label as written on every request and answers the plain form.
+    const stub = stubFdcFetch((url) =>
+      new URL(url).searchParams.get('query') === 'arugula/leafy greens'
         ? new Response(JSON.stringify({ error: 'Bad Request' }), { status: 400 })
-        : jsonResponse({ foods: [butterFixture] });
-    });
+        : jsonResponse({ foods: [butterFixture] }),
+    );
     try {
       const result = await resolveSearch('arugula/leafy greens');
       expect('per100g' in result).toBe(true);
       if (!('per100g' in result)) return;
       expect(result.source).toBe('fdc');
       expect(result.cacheKey).toBe(searchCacheKey('arugula/leafy greens'));
+      // The generic search and the first-hit search each refuse the label and retry it.
       expect(stub.urls.map((url) => new URL(url).searchParams.get('query'))).toEqual([
+        'arugula/leafy greens',
+        'arugula leafy greens',
         'arugula/leafy greens',
         'arugula leafy greens',
       ]);
@@ -228,8 +248,13 @@ describe('cascade', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     try {
       expect(await resolveSearch('eggs (bacon)')).toEqual({ kind: 'not_found' });
-      expect(stub.urls.map((url) => new URL(url).searchParams.get('query'))).toEqual(['eggs (bacon)', 'eggs bacon']);
-      expect(warn).toHaveBeenCalledTimes(1);
+      expect(stub.urls.map((url) => new URL(url).searchParams.get('query'))).toEqual([
+        'eggs (bacon)',
+        'eggs bacon',
+        'eggs (bacon)',
+        'eggs bacon',
+      ]);
+      expect(warn).toHaveBeenCalledTimes(2); // one line for each of the two searches
       expect(String(warn.mock.calls[0]?.[0])).toContain('400');
       expect(String(warn.mock.calls[0]?.[0])).not.toContain('eggs'); // a label is meal content: it stays out of the log
     } finally {
@@ -238,12 +263,12 @@ describe('cascade', () => {
     }
   });
 
-  it('fdc: a label that is punctuation only makes no second request and logs nothing', async () => {
+  it('fdc: a label that is punctuation only gets no retry and logs nothing', async () => {
     const stub = stubFdcFetch(() => new Response(JSON.stringify({ error: 'Bad Request' }), { status: 400 }));
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     try {
       expect(await resolveSearch('"~"')).toEqual({ kind: 'not_found' });
-      expect(stub.urls).toHaveLength(1);
+      expect(stub.urls).toHaveLength(2); // the generic search and the first-hit search, neither retried
       expect(warn).not.toHaveBeenCalled(); // no second search ran, so no line says one did
     } finally {
       warn.mockRestore();
