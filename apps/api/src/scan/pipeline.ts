@@ -15,7 +15,7 @@ import { resolveBarcode, resolveFood, type CascadeTiers } from '../grounding/cas
 import { dbCacheStore } from '../grounding/cacheStore';
 import { flagHiddenFat } from '../hiddenFat';
 import { errorJson, json, zodIssues } from '../http';
-import { claimScanCredit, freeLimitEnvelope } from '../quota';
+import { claimScanCredit, freeLimitEnvelope, releaseScanCredit } from '../quota';
 import { chooseTier } from '../routing';
 import { getVlmProvider, type VlmInput } from '../vlm/provider';
 
@@ -28,7 +28,8 @@ import { getVlmProvider, type VlmInput } from '../vlm/provider';
  * Ported from analyze-food/index.ts.
  *
  * Each database step is its own short `withUser` transaction, never one held across the
- * VLM and provider fetches. Like the original there is no quota refund on an upstream failure.
+ * VLM and provider fetches. `runScan` never refunds a claimed credit itself: the route passes
+ * every non-200 answer through `releaseFailedScanCredit`.
  */
 
 const EMPTY_PER100G = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0 };
@@ -201,6 +202,29 @@ export async function runScan(deps: ScanDeps, userId: string, request: ScanReque
     query('SELECT public.persist_scan($1::jsonb, $2::jsonb)', [pScan, pItems]),
   );
   return json(200, response);
+}
+
+/**
+ * The last step of the scan route. The quota gate spends the credit before the pipeline runs,
+ * so a scan that then answers anything but 200 (a 404, a 422, a 500, a 502) gives it back:
+ * only a scan that returns an estimate uses one of the free scans. A scan that already
+ * persisted a result keeps its credit (`release_scan_credit` checks that).
+ */
+export async function releaseFailedScanCredit(
+  deps: ScanDeps,
+  userId: string,
+  scanId: string,
+  response: Response,
+): Promise<Response> {
+  if (response.status === 200) return response;
+  try {
+    await deps.db.withUser(userId, (query) => releaseScanCredit(query, scanId));
+  } catch (error) {
+    // The user already has the failure answer; a database that is down must not turn it into
+    // a 500. The user keeps one claim fewer until the window moves on.
+    console.warn(`[api] release_scan_credit failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return response;
 }
 
 /**

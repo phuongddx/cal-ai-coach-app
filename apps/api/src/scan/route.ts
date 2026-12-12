@@ -1,10 +1,10 @@
-import { ScanRequestSchema } from '@coachcal/api-contract';
+import { ScanRequestSchema, type ScanRequest } from '@coachcal/api-contract';
 import type { Hono } from 'hono';
 
 import { barcodeLookup, barcodeRequestSchema } from '../lookup/barcode';
 import { foodSearch, searchRequestSchema } from '../lookup/search';
 import { requireUser, validateJson, type RequireUserOptions, type ScanAppEnv } from '../middleware';
-import { runScan, scanErrorResponse, type ScanDeps } from './pipeline';
+import { releaseFailedScanCredit, runScan, scanErrorResponse, type ScanDeps } from './pipeline';
 
 /**
  * The three scan-side routes, all behind one `requireUser`. Per-route chain, in the fixed
@@ -19,10 +19,12 @@ export function registerScanRoutes(
   const user = requireUser(auth);
 
   app.post('/v1/scan', validateJson(ScanRequestSchema), user, async (c) => {
+    const scanId = (c.get('body') as ScanRequest).scanId;
+    const settle = (response: Response) => releaseFailedScanCredit(deps, c.get('userId'), scanId, response);
     try {
-      return await runScan(deps, c.get('userId'), c.get('body') as never);
+      return await settle(await runScan(deps, c.get('userId'), c.get('body') as never));
     } catch (error) {
-      return scanErrorResponse(error);
+      return settle(scanErrorResponse(error));
     }
   });
 

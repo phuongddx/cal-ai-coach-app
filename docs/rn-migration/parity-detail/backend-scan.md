@@ -66,6 +66,11 @@ scope; the owner decides whether to correct it.
 | Claims count per caller | `claim_scan_credit` | `db.ts` | `> claim_scan_credit counts per caller: another user's claim never uses this user's quota` |
 | `persist_scan` succeeds for the caller's own user | `persist_scan` | `scan/pipeline.ts` | `> persist_scan succeeds for the caller's own user` |
 | `persist_scan` rejects rows of another user before any write | `persist_scan` | migration `20260914000000_scan_pipeline.sql` | `> persist_scan rejects another user's rows before any write` |
+| A 502 scan gives its claimed credit back, so a free user who meets an outage still has three scans (not in the Deno function: the credit stayed spent) | `release_scan_credit` | `scan/pipeline.ts` (`releaseFailedScanCredit`), `quota.ts` | `scan/analyze-food.e2e.test.ts > analyze-food: a 502 scan gives its free credit back, so the user still has three scans` |
+| A 422, a 500 and a 404 give the credit back as well | same | same | `> analyze-food: a 422 scan gives its free credit back`, `scan credit of a failed request (SQL-backed) > analyze-food: a 500 scan gives its free credit back`, `> analyze-food: a 404 scan gives its free credit back` |
+| A 200 answer costs no release round trip, and a database that cannot run the release leaves the failure answer as it is | not in the Deno function | `scan/pipeline.ts` | `scan/errorResponse.test.ts > releaseFailedScanCredit` (2 cases) |
+| A replay of a persisted scanId that fails keeps the credit of its result | same | `release_scan_credit` | `> analyze-food: a replay of a persisted scanId that fails keeps the credit of its result` |
+| `release_scan_credit` acts for the caller only and needs an authenticated user | same | migration `20261212000000_release_scan_credit.sql` | `privileges.test.ts > release_scan_credit gives back the caller's own claim and needs an authenticated user`, `> release_scan_credit cannot free another user's credit` |
 
 ## BE-09 VLM provider
 
