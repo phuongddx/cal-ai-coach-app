@@ -1,7 +1,8 @@
 /**
- * Free-tier quota: the API side of the claim_scan_credit SECURITY DEFINER function.
- * The verdict is computed in Postgres keyed by the app.user_id setting; this module
- * only interprets it and shapes the 402 body (ported from _shared/quota.ts).
+ * Free-tier quota: the API side of the claim_scan_credit and release_scan_credit SECURITY
+ * DEFINER functions. Each verdict is computed in Postgres keyed by the app.user_id setting;
+ * this module only interprets it and shapes the 402 body (claim and envelope ported from
+ * _shared/quota.ts).
  */
 import type { Query } from './db';
 
@@ -26,6 +27,20 @@ export async function claimScanCredit(query: Query, scanId: string): Promise<Cla
     limit: Number(data?.limit ?? 0),
     resetAt: typeof data?.resetAt === 'string' ? data.resetAt : undefined,
   };
+}
+
+interface ReleaseRow {
+  verdict: { released?: unknown } | null;
+}
+
+/**
+ * Gives back the credit `claimScanCredit` spent on `scanId`; false when there was none to give
+ * back (an entitled user, a 402, a scan that already persisted a result).
+ * Must run inside `withUser`: the function derives the owner from app.user_id.
+ */
+export async function releaseScanCredit(query: Query, scanId: string): Promise<boolean> {
+  const [row] = await query<ReleaseRow>('SELECT public.release_scan_credit($1::uuid) AS verdict', [scanId]);
+  return row?.verdict?.released === true;
 }
 
 /**

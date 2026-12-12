@@ -149,6 +149,55 @@ describeSql('privileges and migrations (SQL-backed)', (harness) => {
     }
   });
 
+  it('release_scan_credit gives back the caller\'s own claim and needs an authenticated user', async () => {
+    const h = harness();
+    const { userId } = await h.newUser();
+    const scanId = crypto.randomUUID();
+    try {
+      await h.db.withUser(userId, (query) => query('SELECT public.claim_scan_credit($1::uuid)', [scanId]));
+      expect(await h.usageCount(userId)).toBe(1);
+
+      const [row] = await h.db.withUser(userId, (query) =>
+        query<{ verdict: { released: boolean } }>(
+          'SELECT public.release_scan_credit($1::uuid) AS verdict',
+          [scanId],
+        ),
+      );
+      expect(row?.verdict.released).toBe(true);
+      expect(await h.usageCount(userId)).toBe(0);
+
+      const state = await sqlState(
+        h.db.withUser('', (query) =>
+          query('SELECT public.release_scan_credit($1::uuid)', [crypto.randomUUID()]),
+        ),
+      );
+      expect(state).toBe('42501');
+    } finally {
+      await h.deleteScan(scanId, userId);
+    }
+  });
+
+  it('release_scan_credit cannot free another user\'s credit', async () => {
+    const h = harness();
+    const a = await h.newUser();
+    const b = await h.newUser();
+    const scanId = crypto.randomUUID();
+    try {
+      await h.db.withUser(a.userId, (query) => query('SELECT public.claim_scan_credit($1::uuid)', [scanId]));
+
+      const [row] = await h.db.withUser(b.userId, (query) =>
+        query<{ verdict: { released: boolean } }>(
+          'SELECT public.release_scan_credit($1::uuid) AS verdict',
+          [scanId],
+        ),
+      );
+      expect(row?.verdict.released).toBe(false);
+      expect(await h.usageCountForScan(scanId)).toBe(1);
+    } finally {
+      await h.deleteScan(scanId, a.userId);
+    }
+  });
+
   it('migrate(sql) applies every migration to a fresh database and is idempotent', async () => {
     const h = harness();
     const name = `coachcal_migrate_${Date.now()}`;
