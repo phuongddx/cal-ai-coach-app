@@ -49,6 +49,9 @@ Derived from current source. Cite-grade references in parentheses.
   `ERROR_CODES` of `packages/api-contract/src/contracts/errors.ts`. 500 only for genuine bugs
   (`app.onError` in `apps/api/src/app.ts` logs the stack, never returns it); malformed input → typed
   400; malformed VLM output → 422.
+- The address the sign-in limits count a caller under comes from `apps/api/src/auth/clientAddress.ts`:
+  the last `X-Forwarded-For` entry (the one the proxy appended), or `CF-Connecting-IP` when that entry is
+  a Cloudflare network, since behind Cloudflare the last entry is the edge every caller shares.
 - The scan route chain is JSON parse → schema → auth → handler (`apps/api/src/scan/route.ts`), then
   the fixed gate order in `scan/pipeline.ts`.
 - The VLM never outputs kcal: enforced by `packages/api-contract/src/contracts/vlm.ts`, the Gemini
