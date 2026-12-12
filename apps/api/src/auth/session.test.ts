@@ -394,6 +394,24 @@ describeSql('rate limits', (harness) => {
     );
   });
 
+  it('behind Cloudflare each caller has its own limit, though the proxy saw one Cloudflare address for both', async () => {
+    const h = harness();
+    const viaCloudflare = (caller: string) => ({ 'x-forwarded-for': `${caller}, 172.64.155.1`, 'cf-connecting-ip': caller });
+    for (let i = 0; i < 20; i += 1) {
+      const address = email('edge');
+      h.track(crypto.randomUUID(), address);
+      expect((await h.post('/v1/auth/otp/request', { email: address }, undefined, viaCloudflare('198.51.100.9'))).status).toBe(200);
+    }
+    await expectError(
+      await h.post('/v1/auth/otp/request', { email: email('edge') }, undefined, viaCloudflare('198.51.100.9')),
+      429,
+      'VALIDATION_ERROR',
+    );
+    const other = email('edge');
+    h.track(crypto.randomUUID(), other);
+    expect((await h.post('/v1/auth/otp/request', { email: other }, undefined, viaCloudflare('203.0.113.7'))).status).toBe(200);
+  });
+
   it('the eleventh code check for one address within fifteen minutes is 429', async () => {
     const h = harness();
     const address = email('verify');
