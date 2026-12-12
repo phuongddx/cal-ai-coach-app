@@ -2,8 +2,9 @@
 
 ## CI — GitHub Actions
 
-Two workflows live in `.github/workflows/`: `rn-ci.yml` (the contract of every pull request) and
-`rn-evidence.yml` (the evidence harness on a macOS runner).
+Three workflows live in `.github/workflows/`: `rn-ci.yml` (the contract of every pull request),
+`rn-evidence.yml` (the evidence harness on a macOS runner) and `api-image.yml` (the API image of
+each merge to `main`).
 
 ### rn-ci.yml — "RN CI"
 
@@ -41,6 +42,14 @@ Two workflows live in `.github/workflows/`: `rn-ci.yml` (the contract of every p
 
 The SwiftUI workflows (`ci.yml`, `release-ipa.yml`) and the Xcode Cloud hook (`ci_scripts/`) were
 removed in U-70; the tag `archive/swiftui-final` holds them.
+
+### api-image.yml — "API image"
+
+- Runs when `RN CI` completes on `main` (only a run of a push, and only when it succeeded) and on
+  manual dispatch. It builds `apps/api/Dockerfile` from the repository root on `ubuntu-latest` and
+  pushes `ghcr.io/phuongddx/coachcal-api:<full commit sha>` with the job's `GITHUB_TOKEN`
+  (`packages: write`). The tag is the commit, so a server can pin one immutable image.
+- It deploys nothing and runs no test: `RN CI` on the same commit is the gate.
 
 ## Local gates
 
