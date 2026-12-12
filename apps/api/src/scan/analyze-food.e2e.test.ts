@@ -35,6 +35,35 @@ const missTiers: CascadeTiers = {
   },
 };
 
+// Every lookup throws a plain error: the route answers the 500 of a genuine bug.
+const buggyTiers: CascadeTiers = {
+  fdc: {
+    resolveBarcode: () => Promise.reject(new TypeError('bug')),
+    resolveSearch: () => Promise.reject(new TypeError('bug')),
+  },
+  off: { resolveBarcode: () => Promise.reject(new TypeError('bug')) },
+  fatsecret: {
+    resolveBarcode: () => Promise.reject(new TypeError('bug')),
+    resolveSearch: () => Promise.reject(new TypeError('bug')),
+  },
+};
+
+describeSql('scan credit of a failed request (SQL-backed)', (harness) => {
+  it('analyze-food: a 500 scan gives its free credit back', async () => {
+    const h = harness();
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const { userId, token } = await h.newUser();
+    const scanId = crypto.randomUUID();
+    try {
+      expect((await h.post('/v1/scan', photoBody(scanId), token)).status).toBe(500);
+      expect(await h.usageCountForScan(scanId)).toBe(0);
+    } finally {
+      error.mockRestore();
+      await h.deleteScan(scanId, userId);
+    }
+  });
+}, { tiers: buggyTiers });
+
 describeSql('analyze-food e2e (SQL-backed)', (harness) => {
   it('analyze-food: photo scan returns computed kcal end-to-end', async () => {
     const h = harness();
@@ -145,6 +174,84 @@ describeSql('analyze-food e2e (SQL-backed)', (harness) => {
       await h.deleteScan(scanId, userId);
     }
   });
+
+  it('analyze-food: a 502 scan gives its free credit back, so the user still has three scans', async () => {
+    const h = harness();
+    await h.seedPositive(CACHE_KEY, CACHE_PAYLOAD);
+    const { userId, token } = await h.newUser();
+    const failedId = crypto.randomUUID();
+    const ids = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
+    const originalFdc = fdcFetch.impl;
+    try {
+      fdcFetch.impl = () => Promise.resolve(new Response('service unavailable', { status: 503 }));
+      await h.deleteCacheKey(CACHE_KEY);
+      expect((await h.post('/v1/scan', photoBody(failedId), token)).status).toBe(502);
+
+      fdcFetch.impl = originalFdc;
+      await h.seedPositive(CACHE_KEY, CACHE_PAYLOAD);
+      for (const scanId of ids.slice(0, 3)) {
+        expect((await h.post('/v1/scan', photoBody(scanId), token)).status).toBe(200);
+      }
+      const fourth = await h.post('/v1/scan', photoBody(ids[3]!), token);
+      expect(fourth.status).toBe(402);
+      expect(((await fourth.json()) as { error: { entitlement: { scansUsed: number } } }).error.entitlement.scansUsed).toBe(3);
+    } finally {
+      fdcFetch.impl = originalFdc;
+      await h.deleteScan(failedId, userId);
+      for (const scanId of ids) await h.deleteScan(scanId, userId);
+    }
+  }, 15_000);
+
+  it('analyze-food: a 422 scan gives its free credit back', async () => {
+    const h = harness();
+    const { userId, token } = await h.newUser();
+    const scanId = crypto.randomUUID();
+    const restoreEnv = setEnv({ VLM_FIXTURE_MODE: 'malformed' });
+    try {
+      expect((await h.post('/v1/scan', photoBody(scanId), token)).status).toBe(422);
+      expect(await h.usageCountForScan(scanId)).toBe(0);
+    } finally {
+      restoreEnv();
+      await h.deleteScan(scanId, userId);
+    }
+  });
+
+  it('analyze-food: a 404 scan gives its free credit back', async () => {
+    const h = harness();
+    // A valid EAN-13 no source lists; the seeded miss keeps the lookup off the live tiers.
+    const unknownBarcodeKey = 'barcode:4444444444444';
+    await h.seedNegative(unknownBarcodeKey);
+    const { userId, token } = await h.newUser();
+    const scanId = crypto.randomUUID();
+    try {
+      const res = await h.post('/v1/scan', { scanId, kind: 'barcode', barcode: '4444444444444', mealType: 'lunch' }, token);
+      expect(res.status).toBe(404);
+      expect(await h.usageCountForScan(scanId)).toBe(0);
+    } finally {
+      await h.deleteScan(scanId, userId);
+      await h.deleteCacheKey(unknownBarcodeKey);
+    }
+  });
+
+  it('analyze-food: a replay of a persisted scanId that fails keeps the credit of its result', async () => {
+    const h = harness();
+    await h.seedPositive(CACHE_KEY, CACHE_PAYLOAD);
+    const { userId, token } = await h.newUser();
+    const scanId = crypto.randomUUID();
+    const originalFdc = fdcFetch.impl;
+    try {
+      expect((await h.post('/v1/scan', photoBody(scanId), token)).status).toBe(200);
+      expect(await h.usageCountForScan(scanId)).toBe(1);
+
+      fdcFetch.impl = () => Promise.resolve(new Response('service unavailable', { status: 503 }));
+      await h.deleteCacheKey(CACHE_KEY);
+      expect((await h.post('/v1/scan', photoBody(scanId), token)).status).toBe(502);
+      expect(await h.usageCountForScan(scanId)).toBe(1);
+    } finally {
+      fdcFetch.impl = originalFdc;
+      await h.deleteScan(scanId, userId);
+    }
+  }, 15_000);
 
   it('analyze-food: malformed request shapes are 400 VALIDATION_ERROR before auth', async () => {
     const h = harness();
