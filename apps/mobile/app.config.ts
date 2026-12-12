@@ -21,6 +21,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   userInterfaceStyle: 'automatic',
   ios: {
     bundleIdentifier: BUNDLE_ID,
+    // CFBundleVersion of the next TestFlight or App Store build. App Store Connect refuses a build
+    // whose number is not higher than the last one of its version train (1.0 holds 1 to 4), so
+    // raise this before every new build.
+    buildNumber: '5',
     // Icon Composer bundle of the Ember ring: SDK 58 copies it into the Xcode project and sets
     // ASSETCATALOG_COMPILER_APPICON_NAME, so Dark, Clear and Tinted come from the file itself
     // (docs/design/ember/icon/ICON-COMPOSER.md). The top-level icon above stays the flat PNG for
@@ -152,5 +156,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   experiments: {
     typedRoutes: true,
     reactCompiler: true,
+  },
+  // The Expo Build project that builds the TestFlight builds (eas.json next to this file).
+  extra: {
+    eas: {
+      projectId: 'ef190dd7-3c05-48d7-84a4-e9a51dbadd22',
+    },
   },
 });
