@@ -1,0 +1,56 @@
+name: API image
+
+# Runs after RN CI succeeds on a push to main (or by hand): builds apps/api/Dockerfile from the
+# repository root and pushes ghcr.io/phuongddx/coachcal-api:<full commit sha>. Nothing deploys from
+# here; the image a server runs is chosen outside this repository (one immutable tag per commit).
+on:
+  workflow_run:
+    workflows: [RN CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: api-image-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  # workflow_run: the commit RN CI tested; workflow_dispatch: the selected branch head.
+  SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+  IMAGE: ghcr.io/phuongddx/coachcal-api
+
+jobs:
+  build:
+    # Only an RN CI run of a push to main may publish; a pull request run never does.
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the image of this commit
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          sbom: false
+          tags: ${{ env.IMAGE }}:${{ env.SOURCE_SHA }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
